@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>SKM POS — ស្ថានីយ៍តាមផ្នែក (Kitchen / Drinks / Bakery Station)</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700;800&family=Battambang:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b1120; --card: #111827; --card2: #1e293b; --border: rgba(148,163,184,0.24);
+            --text: #f8fafc; --muted: #94a3b8; --primary: #10b981; --info: #38bdf8;
+            --warn: #f59e0b; --danger: #ef4444; --purple: #8b5cf6;
+        }
+        :root.light-mode {
+            --bg: #f1f5f9; --card: #ffffff; --card2: #f8fafc; --border: #cbd5e1;
+            --text: #0f172a; --muted: #475569;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Kantumruy Pro', 'Battambang', sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+        .st-header {
+            position: sticky; top: 0; z-index: 50;
+            background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border); padding: 10px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        }
+        :root.light-mode .st-header { background: rgba(255,255,255,0.95); }
+        .st-brand { display: flex; align-items: center; gap: 9px; }
+        .st-badge {
+            width: 38px; height: 38px; border-radius: 11px;
+            background: linear-gradient(135deg, #10b981, #0284c7); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+        .st-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px;
+            border-radius: 9px; border: 1px solid var(--border); background: var(--card2);
+            color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+        }
+        .btn:hover { filter: brightness(1.08); }
+        .btn-on { background: #10b981 !important; color: #fff !important; border-color: #10b981 !important; }
+        .btn-blue { background: #2563eb !important; color: #fff !important; border-color: #2563eb !important; }
+        .btn-warn { background: #f59e0b !important; color: #0f172a !important; border-color: #f59e0b !important; }
+        .sel {
+            padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border);
+            background: var(--card2); color: var(--text); font-size: 12.5px; font-weight: 800; outline: none;
+        }
+
+        .st-subbar {
+            max-width: 1440px; margin: 12px auto 0; padding: 0 14px;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .st-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+        .st-tab {
+            padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--card); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+        }
+        .st-tab.active { background: #10b981; color: #fff; border-color: #10b981; }
+
+        .st-grid {
+            max-width: 1440px; margin: 14px auto 0; padding: 0 14px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px;
+        }
+        .t-card {
+            background: var(--card); border: 1.5px solid var(--border); border-radius: 16px;
+            overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+        }
+        .t-card.urgent { border-color: #ef4444; box-shadow: 0 0 0 2px rgba(239,68,68,0.28); }
+        .t-card.warn { border-color: #f59e0b; }
+        .t-head {
+            padding: 10px 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            background: rgba(16,185,129,0.16); border-bottom: 1px solid var(--border);
+        }
+        .t-card.urgent .t-head { background: rgba(239,68,68,0.18); }
+        .t-card.warn .t-head { background: rgba(245,158,11,0.18); }
+        .t-body { padding: 10px 13px; flex: 1; display: flex; flex-direction: column; gap: 7px; }
+        .t-item {
+            display: flex; align-items: flex-start; gap: 8px; padding-bottom: 6px;
+            border-bottom: 1px dashed var(--border); font-size: 14px;
+        }
+        .t-qty {
+            min-width: 34px; text-align: center; padding: 2px 6px; border-radius: 8px;
+            background: rgba(56,189,248,0.18); color: #38bdf8; font-weight: 900; font-size: 14px;
+        }
+        :root.light-mode .t-qty { color: #0284c7; }
+        .t-foot {
+            padding: 9px 13px; border-top: 1px solid var(--border); background: var(--card2);
+            display: flex; gap: 7px;
+        }
+
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 9999; background: rgba(2,6,23,0.78);
+            backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 14px;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-box {
+            width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+            background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+            display: flex; flex-direction: column; gap: 11px;
+        }
+        #stToast {
+            position: fixed; bottom: 18px; left: 50%; transform: translate(-50%, 100px);
+            background: #10b981; color: #fff; padding: 10px 20px; border-radius: 999px;
+            font-size: 13px; font-weight: 800; z-index: 10000; transition: transform 0.3s;
+        }
+        #stToast.show { transform: translate(-50%, 0); }
+    </style>
+</head>
+<body>
+    <header class="st-header">
+        <div class="st-brand">
+            <div class="st-badge"><i class="fa-solid fa-fire-burner"></i></div>
+            <div>
+                <div style="font-size:15.5px; font-weight:900;" id="stShopTitle">SKM ស្ថានីយ៍តាមផ្នែក</div>
+                <div style="font-size:11px; color:var(--muted);" id="stSubStatus">⏳ កំពុងភ្ជាប់ Cloud...</div>
+            </div>
+        </div>
+        <div class="st-controls">
+            <select id="stDeptSelect" class="sel" onchange="onDeptSelectChange()" title="ជ្រើសផ្នែករបស់អេក្រង់/ម៉ាស៊ីនព្រីននេះ"></select>
+            <button type="button" class="btn" id="btnCatFilter" onclick="openCatFilterModal()">📂 ប្រភេទទំនិញ</button>
+            <button type="button" class="btn btn-on" id="btnSound" onclick="toggleSound()">🔔 សំឡេង: ON</button>
+            <button type="button" class="btn" id="btnAutoPrint" onclick="toggleAutoPrint()" title="ព្រីនសំបុត្រអូតូពេលមានកម្ម៉ង់ថ្មី (Browser --kiosk-printing ឬ Bluetooth)">🖨️ ព្រីនអូតូ: OFF</button>
+            <button type="button" class="btn" id="btnBtConnect" onclick="connectStationBluetooth()" title="ភ្ជាប់ម៉ាស៊ីនព្រីន Bluetooth 58mm/80mm ផ្ទាល់ពី Chrome Android">🔵 Bluetooth</button>
+            <button type="button" class="btn" onclick="pollStationOrders(true)" title="អាប់ដេតភ្លាម">🔄</button>
+            <button type="button" class="btn" onclick="document.documentElement.classList.toggle('light-mode')" title="ប្តូរពណ៌ភ្លឺ/ងងឹត">🌓</button>
+            <button type="button" class="btn" onclick="toggleFullscreen()" title="ពេញអេក្រង់">⛶</button>
+        </div>
+    </header>
+
+    <div class="st-subbar">
+        <div class="st-tabs">
+            <button type="button" class="st-tab active" data-t="active" onclick="setViewTab('active')">🔥 កំពុងរង់ចាំធ្វើ (<span id="cntActive">0</span>)</button>
+            <button type="button" class="st-tab" data-t="done" onclick="setViewTab('done')">✅ ធ្វើរួចថ្ងៃនេះ (<span id="cntDone">0</span>)</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--muted); flex-wrap:wrap;">
+            <span id="stActiveFilterSummary"></span>
+            <select id="stPaperSel" class="sel" style="padding:4px 7px; font-size:11.5px;" onchange="saveStationPrefs()">
+                <option value="80">🧾 80mm</option>
+                <option value="58">📄 58mm</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="stVoidAlertsWrap" style="max-width:1440px; margin:10px auto 0; padding:0 14px; display:none; flex-direction:column; gap:8px;"></div>
+
+    <main class="st-grid" id="stTicketsGrid">
+        <div style="grid-column:1/-1; text-align:center; padding:50px; color:var(--muted);">⏳ កំពុងទាញកម្ម៉ង់ថ្មីៗពីប្រព័ន្ធ SKM POS...</div>
+    </main>
+
+    <!-- Custom Category Filter Modal -->
+    <div id="stCatModal" class="modal-bg" onclick="if(event.target===this) closeCatModal()">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:15.5px; color:#10b981;">📂 រើសប្រភេទទំនិញសម្រាប់ផ្នែកនេះ</strong>
+                <button type="button" class="btn" style="border:none;" onclick="closeCatModal()">✕</button>
+            </div>
+            <div style="font-size:12px; color:var(--muted);">ធីកប្រភេទទំនិញដែលត្រូវបង្ហាញ &amp; ព្រីនលើស្ថានីយ៍នេះ (ទុកមិនធីកទាំងអស់ = ប្រើតាមការកំណត់ផ្នែក ឬបង្ហាញគ្រប់មុខ)៖</div>
+            <div id="stCatCheckList" style="display:grid; grid-template-columns:1fr 1fr; gap:7px; max-height:46vh; overflow-y:auto;"></div>
+            <div style="display:flex; gap:8px; justify-content:flex-end;">
+                <button type="button" class="btn" onclick="clearCustomCats()">លាងទាំងអស់</button>
+                <button type="button" class="btn btn-on" onclick="saveCustomCats()">💾 រក្សាទុក</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="stToast">OK</div>
+
+    <script>
+        const SUPABASE_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+        const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+        const qs = new URLSearchParams(window.location.search);
+        const BRANCH = (qs.get('branch') || localStorage.getItem('skm_last_branch') || 'branch_1').trim();
+        const PREF_KEY = () => `skm_station_pref_${BRANCH}_${currentDept}`;
+        const DONE_KEY = () => `skm_station_done_${BRANCH}_${new Date().toISOString().slice(0,10)}`;
+        const PRINTED_KEY = () => `skm_station_printed_${BRANCH}_${new Date().toISOString().slice(0,10)}`;
+
+        let currentDept = (qs.get('dept') || 'all').trim();
+        let viewTab = 'active';
+        let deptPrinters = [];
+        let categoryRouting = {};
+        let allBranchCategories = [];
+        let shopName = BRANCH;
+        let customCats = [];
+        let soundOn = true;
+        let autoPrintOn = false;
+        let paperMm = 80;
+        let isFirstPoll = true;
+        let knownTicketIds = new Set();
+        let prevTicketSnapshots = new Map();
+        let activeVoidAlerts = [];
+        let doneTicketIds = new Set();
+        let printedTicketIds = new Set();
+        let lastBuiltTickets = [];
+
+        // Built-in Web Bluetooth ESC/POS state (Android Chrome 58mm/80mm)
+        const BT_SERVICES = [
+            '000018f0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+            'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '0000ff00-0000-1000-8000-00805f9b34fb',
+            '0000ffe0-0000-1000-8000-00805f9b34fb', '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
+        ];
+        let btDevice = null, btChar = null, btNoResp = true;
+
+        const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        let toastTm = null;
+        function toast(msg, err = false) {
+            const el = document.getElementById('stToast');
+            el.textContent = msg;
+            el.style.background = err ? '#ef4444' : '#10b981';
+            el.classList.add('show');
+            clearTimeout(toastTm);
+            toastTm = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        function playChime() {
+            if (!soundOn) return;
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AC();
+                const playTone = (freq, start, dur) => {
+                    const o = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    o.type = 'sine'; o.frequency.value = freq;
+                    g.gain.setValueAtTime(0.001, start);
+                    g.gain.exponentialRampToValueAtTime(0.28, start + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                    o.connect(g); g.connect(ctx.destination);
+                    o.start(start); o.stop(start + dur);
+                };
+                const t = ctx.currentTime;
+                playTone(880, t, 0.24);
+                playTone(1174.66, t + 0.18, 0.38);
+            } catch (e) {}
+        }
+
+        function playVoidAlertSound() {
+            if (!soundOn) return;
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AC();
+                const beep = (freq, start, dur) => {
+                    const o = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    o.type = 'sawtooth'; o.frequency.value = freq;
+                    g.gain.setValueAtTime(0.001, start);
+                    g.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                    o.connect(g); g.connect(ctx.destination);
+                    o.start(start); o.stop(start + dur);
+                };
+                const t = ctx.currentTime;
+                beep(660, t, 0.22);
+                beep(440, t + 0.24, 0.36);
+            } catch (e) {}
+        }
+
+        function renderVoidAlertsBanner() {
+            const wrap = document.getElementById('stVoidAlertsWrap');
+            if (!wrap) return;
+            if (!activeVoidAlerts.length) {
+                wrap.style.display = 'none';
+                wrap.innerHTML = '';
+                return;
+            }
+            wrap.style.display = 'flex';
+            wrap.innerHTML = activeVoidAlerts.map((al, idx) => `
+                <div style="background:rgba(239,68,68,0.18); border:2px solid #ef4444; border-radius:14px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; box-shadow:0 6px 20px rgba(239,68,68,0.25);">
+                    <div>
+                        <div style="font-size:14.5px; font-weight:900; color:#f87171;">🚨 លុបមុខម្ហូប (VOID / ឈប់ធ្វើ) — 🪑 ${esc(al.table)} <span style="font-size:11px; color:var(--muted);">(${esc(al.time)})</span></div>
+                        <div style="font-size:13.5px; font-weight:800; color:var(--text); margin-top:2px;">${al.removed.map(r => `❌ -${r.qty}× ${esc(r.name)}`).join(' &nbsp;•&nbsp; ')}</div>
+                    </div>
+                    <button type="button" class="btn" style="background:#ef4444; color:#fff; border-color:#ef4444; padding:7px 14px;" onclick="dismissVoidAlert(${idx})">✅ ដឹងហើយ</button>
+                </div>
+            `).join('');
+        }
+
+        function dismissVoidAlert(idx) {
+            activeVoidAlerts.splice(idx, 1);
+            renderVoidAlertsBanner();
+        }
+
+        function loadPrefs() {
+            try {
+                const p = JSON.parse(localStorage.getItem(PREF_KEY()) || '{}') || {};
+                soundOn = p.soundOn !== false;
+                autoPrintOn = p.autoPrintOn === true;
+                paperMm = parseInt(p.paperMm) === 58 ? 58 : 80;
+                customCats = Array.isArray(p.customCats) ? p.customCats : [];
+                doneTicketIds = new Set(JSON.parse(localStorage.getItem(DONE_KEY()) || '[]'));
+                printedTicketIds = new Set(JSON.parse(localStorage.getItem(PRINTED_KEY()) || '[]'));
+            } catch (e) {}
+            document.getElementById('stPaperSel').value = String(paperMm);
+            updateControlButtons();
+        }
+
+        function saveStationPrefs() {
+            paperMm = parseInt(document.getElementById('stPaperSel')?.value) === 58 ? 58 : 80;
+            try {
+                localStorage.setItem(PREF_KEY(), JSON.stringify({ soundOn, autoPrintOn, paperMm, customCats }));
+                localStorage.setItem(DONE_KEY(), JSON.stringify(Array.from(doneTicketIds)));
+                localStorage.setItem(PRINTED_KEY(), JSON.stringify(Array.from(printedTicketIds)));
+            } catch (e) {}
+            updateControlButtons();
+        }
+
+        function updateControlButtons() {
+            const bs = document.getElementById('btnSound');
+            bs.className = 'btn' + (soundOn ? ' btn-on' : '');
+            bs.textContent = soundOn ? '🔔 សំឡេង: ON' : '🔕 សំឡេង: OFF';
+
+            const bp = document.getElementById('btnAutoPrint');
+            bp.className = 'btn' + (autoPrintOn ? ' btn-warn' : '');
+            bp.textContent = autoPrintOn ? '🖨️ ព្រីនអូតូ: ON' : '🖨️ ព្រីនអូតូ: OFF';
+
+            const bbt = document.getElementById('btnBtConnect');
+            const conn = Boolean(btDevice && btDevice.gatt && btDevice.gatt.connected && btChar);
+            bbt.className = 'btn' + (conn ? ' btn-blue' : '');
+            bbt.textContent = conn ? `🟢 BT: ${(btDevice.name || 'Printer').slice(0,10)}` : '🔵 Bluetooth';
+
+            const sumEl = document.getElementById('stActiveFilterSummary');
+            if (sumEl) {
+                sumEl.textContent = customCats.length
+                    ? `📂 កំពុងចម្រោះ៖ ${customCats.join(', ')}`
+                    : `🏪 សាខា៖ ${BRANCH}`;
+            }
+        }
+
+        function toggleSound() { soundOn = !soundOn; saveStationPrefs(); if (soundOn) playChime(); }
+        function toggleAutoPrint() {
+            autoPrintOn = !autoPrintOn;
+            saveStationPrefs();
+            toast(autoPrintOn ? '🖨️ បានបើកព្រីនអូតូសម្រាប់កម្ម៉ង់ថ្មី!' : '⏸️ បានផ្អាកព្រីនអូតូ');
+        }
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+            else document.exitFullscreen?.().catch(() => {});
+        }
+        function setViewTab(t) {
+            viewTab = t;
+            document.querySelectorAll('.st-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-t') === t));
+            renderTickets(lastBuiltTickets);
+        }
+
+        // =========================================================================
+        // LOAD BRANCH SETTINGS & CATEGORIES
+        // =========================================================================
+        async function loadBranchMetadata() {
+            if (!sb) return;
+            try {
+                const [stRes, prRes] = await Promise.all([
+                    sb.from('branch_store').select('shop_info, sys_settings').eq('branch_id', BRANCH).maybeSingle(),
+                    sb.from('pos_products').select('category').eq('branch_id', BRANCH).limit(400)
+                ]);
+                if (stRes.data) {
+                    shopName = stRes.data.shop_info?.shopName || BRANCH;
+                    const sys = stRes.data.sys_settings || {};
+                    deptPrinters = Array.isArray(sys.deptPrinters) ? sys.deptPrinters.filter(p => p && p.name) : [];
+                    categoryRouting = sys.categoryRouting || {};
+                }
+                const cats = new Set();
+                (prRes.data || []).forEach(r => { if (r && r.category) cats.add(String(r.category).trim()); });
+                Object.keys(categoryRouting).forEach(c => { if (c) cats.add(c); });
+                allBranchCategories = Array.from(cats).sort();
+
+                document.getElementById('stShopTitle').textContent = `${shopName} — ស្ថានីយ៍តាមផ្នែក`;
+
+                const sel = document.getElementById('stDeptSelect');
+                const opts = [{ id: 'all', label: '📺 គ្រប់ផ្នែកទាំងអស់ (All)' }];
+                deptPrinters.forEach(d => opts.push({ id: d.id, label: `🖨️ ${d.name}` }));
+                if (deptPrinters.length === 0) {
+                    opts.push(
+                        { id: 'kitchen', label: '👨‍🍳 ចុងភៅ (ម្ហូប/អាហារ)' },
+                        { id: 'drinks', label: '🧋 ផ្នែកទឹក (ភេសជ្ជៈ/កាហ្វេ)' },
+                        { id: 'bakery', label: '🥐 ផ្នែកនំ (នំ/បង្អែម)' }
+                    );
+                }
+                sel.innerHTML = opts.map(o => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
+                if (opts.some(o => o.id === currentDept)) sel.value = currentDept;
+                else { currentDept = 'all'; sel.value = 'all'; }
+            } catch (e) {
+                console.warn('loadBranchMetadata error:', e);
+            }
+        }
+
+        function onDeptSelectChange() {
+            currentDept = document.getElementById('stDeptSelect').value || 'all';
+            const u = new URL(window.location.href);
+            u.searchParams.set('branch', BRANCH);
+            u.searchParams.set('dept', currentDept);
+            history.replaceState(null, '', u.toString());
+            loadPrefs();
+            isFirstPoll = true;
+            prevTicketSnapshots = new Map();
+            pollStationOrders(true);
+        }
+
+        function itemMatchesStation(it) {
+            if (!it || it._isVipRoomFee) return false;
+            const cat = String(it.category || '').trim();
+            const nm = String(it.name || '').toLowerCase();
+            const catLow = cat.toLowerCase();
+
+            // 1. Explicit local custom category filter overrides everything
+            if (customCats.length > 0) {
+                return customCats.some(c => c.toLowerCase() === catLow);
+            }
+            // 2. 'all' shows every item
+            if (!currentDept || currentDept === 'all') return true;
+
+            // 3. Match configured Admin categoryRouting -> deptPrinters
+            if (deptPrinters.some(d => d.id === currentDept)) {
+                const routed = categoryRouting[cat] || '';
+                if (routed) return routed === currentDept;
+                // If unrouted, match by printer name keyword
+                const pObj = deptPrinters.find(d => d.id === currentDept);
+                const pNm = String(pObj?.name || '').toLowerCase();
+                if (/drink|bar|ទឹក|កាហ្វេ|ភេសជ្ជៈ/.test(pNm)) return /drink|beverage|coffee|tea|beer|water|ភេសជ្ជៈ|ទឹក|កាហ្វេ|ស្រា|តែ/.test(catLow + ' ' + nm);
+                if (/cake|bakery|dessert|នំ|បង្អែម/.test(pNm)) return /cake|bakery|bread|pastry|dessert|នំ|បង្អែម/.test(catLow + ' ' + nm);
+                return true;
+            }
+
+            // 4. Built-in smart keywords when deptPrinters is empty
+            if (currentDept === 'drinks') return /drink|beverage|coffee|tea|beer|water|soda|juice|ភេសជ្ជៈ|ទឹក|កាហ្វេ|ស្រា|តែ/.test(catLow + ' ' + nm);
+            if (currentDept === 'bakery') return /cake|bakery|bread|pastry|dessert|នំ|បង្អែម/.test(catLow + ' ' + nm);
+            if (currentDept === 'kitchen') return !/drink|beverage|coffee|tea|beer|water|soda|juice|cake|bakery|ភេសជ្ជៈ|ទឹកសុទ្ធ|ទឹកក្រូច|ស្រា|កាហ្វេ|នំ/.test(catLow + ' ' + nm);
+            return true;
+        }
+
+        // =========================================================================
+        // POLL ORDERS & BUILD STATION TICKETS (GROUPED BY ORDER + ROUND)
+        // =========================================================================
+        async function pollStationOrders(isManual = false) {
+            if (!sb || !navigator.onLine) return;
+            try {
+                const cutoffRecentPaid = Date.now() - 25 * 60000; // Include paid Takeaway/Delivery from last 25 mins
+                const [openRes, paidRes] = await Promise.all([
+                    sb.from('pos_orders')
+                        .select('id,customer_name,status,seller,order_data,note,timestamp')
+                        .eq('branch_id', BRANCH)
+                        .neq('status', 'paid')
+                        .order('timestamp', { ascending: false })
+                        .limit(80),
+                    sb.from('pos_orders')
+                        .select('id,customer_name,status,seller,order_data,note,timestamp')
+                        .eq('branch_id', BRANCH)
+                        .eq('status', 'paid')
+                        .gte('timestamp', cutoffRecentPaid)
+                        .order('timestamp', { ascending: false })
+                        .limit(30)
+                ]);
+
+                const rawOrders = [...(openRes.data || []), ...(paidRes.data || [])];
+                const seenOrderIds = new Set();
+                const tickets = [];
+
+                rawOrders.forEach(ord => {
+                    if (!ord || !ord.id || seenOrderIds.has(ord.id)) return;
+                    seenOrderIds.add(ord.id);
+                    const st = String(ord.status || '').toLowerCase();
+                    if (st === 'cancelled' || st === 'void' || st === 'refunded') return;
+                    const items = Array.isArray(ord.order_data) ? ord.order_data : [];
+                    if (!items.length) return;
+
+                    // Group items by _sentRound so Add-On Round #2 becomes its own fresh ticket!
+                    const byRound = {};
+                    items.forEach(it => {
+                        if (!itemMatchesStation(it)) return;
+                        const rNo = Number(it._sentRound || 1);
+                        if (!byRound[rNo]) byRound[rNo] = [];
+                        byRound[rNo].push(it);
+                    });
+
+                    Object.entries(byRound).forEach(([rNo, rItems]) => {
+                        const tid = `${ord.id}__R${rNo}`;
+                        const ts = Number(ord.timestamp || Date.now());
+                        tickets.push({
+                            tid,
+                            orderId: ord.id,
+                            roundNo: Number(rNo),
+                            customerName: ord.customer_name || 'ភ្ញៀវទូទៅ',
+                            note: ord.note || '',
+                            seller: ord.seller || 'POS',
+                            status: st,
+                            timestamp: ts,
+                            items: rItems
+                        });
+                    });
+                });
+
+                tickets.sort((a, b) => a.timestamp - b.timestamp);
+                lastBuiltTickets = tickets;
+
+                const paidOrderIds = new Set((paidRes.data || []).map(o => String(o.id)));
+                const curTicketsById = new Map();
+                const buildItemCounts = (itemsArr) => {
+                    const m = new Map();
+                    (itemsArr || []).forEach(it => {
+                        const k = `${String(it.baseName || it.name || '').trim()}|${String(it.spicyLevel ?? '')}|${String(it.kitchenNote || '')}`;
+                        const q = Math.max(1, parseInt(it.cartQty || it.qty || 1) || 1);
+                        const prev = m.get(k);
+                        if (prev) prev.qty += q;
+                        else m.set(k, { name: String(it.name || it.baseName || 'Item'), qty: q });
+                    });
+                    return m;
+                };
+
+                // Detect brand new tickets AND VOID/removed items on active cooking tickets!
+                const newArrivals = [];
+                const detectedVoids = [];
+                tickets.forEach(t => {
+                    const countsMap = buildItemCounts(t.items);
+                    curTicketsById.set(t.tid, { table: t.customerName, orderId: String(t.orderId), items: countsMap });
+
+                    if (!knownTicketIds.has(t.tid)) {
+                        knownTicketIds.add(t.tid);
+                        if (!isFirstPoll && !doneTicketIds.has(t.tid)) {
+                            newArrivals.push(t);
+                        }
+                    } else if (!isFirstPoll && !doneTicketIds.has(t.tid) && prevTicketSnapshots.has(t.tid)) {
+                        const prevSnap = prevTicketSnapshots.get(t.tid);
+                        const removed = [];
+                        prevSnap.items.forEach((pInfo, key) => {
+                            const curInfo = countsMap.get(key);
+                            const curQ = curInfo ? curInfo.qty : 0;
+                            if (curQ < pInfo.qty) {
+                                removed.push({ name: pInfo.name, qty: pInfo.qty - curQ });
+                            }
+                        });
+                        if (removed.length > 0) {
+                            detectedVoids.push({ table: t.customerName, removed, time: new Date().toLocaleTimeString('km-KH') });
+                        }
+                    }
+                });
+
+                // Detect entire active ticket cancelled/deleted (not moved to paid)
+                if (!isFirstPoll) {
+                    prevTicketSnapshots.forEach((prevSnap, oldTid) => {
+                        if (!curTicketsById.has(oldTid) && !doneTicketIds.has(oldTid) && !paidOrderIds.has(prevSnap.orderId)) {
+                            const removed = Array.from(prevSnap.items.values());
+                            if (removed.length > 0) {
+                                detectedVoids.push({ table: prevSnap.table, removed, time: new Date().toLocaleTimeString('km-KH') });
+                            }
+                        }
+                    });
+                }
+
+                prevTicketSnapshots = curTicketsById;
+                isFirstPoll = false;
+
+                renderTickets(tickets);
+                document.getElementById('stSubStatus').textContent = `🟢 Live Sync • ${new Date().toLocaleTimeString('en-GB')}`;
+
+                if (detectedVoids.length > 0) {
+                    activeVoidAlerts = [...detectedVoids, ...activeVoidAlerts].slice(0, 12);
+                    renderVoidAlertsBanner();
+                    playVoidAlertSound();
+                    toast(`🚨 មានការលុបមុខម្ហូប (VOID) លើ ${detectedVoids[0].table}!`, true);
+                }
+
+                if (newArrivals.length > 0) {
+                    playChime();
+                    toast(`🔔 មានកម្ម៉ង់ថ្មីចូល ${newArrivals.length} សំបុត្រ!`);
+                    if (autoPrintOn) {
+                        for (const tk of newArrivals) {
+                            if (!printedTicketIds.has(tk.tid)) {
+                                printedTicketIds.add(tk.tid);
+                                saveStationPrefs();
+                                await printTicketObj(tk);
+                            }
+                        }
+                    }
+                } else if (isManual) {
+                    toast('✅ អាប់ដេតកម្ម៉ង់រួចរាល់!');
+                }
+            } catch (e) {
+                console.warn('pollStationOrders error:', e);
+                document.getElementById('stSubStatus').textContent = '⚠️ កំហុសតភ្ជាប់ Cloud';
+            }
+        }
+
+        function renderTickets(tickets) {
+            const activeList = tickets.filter(t => !doneTicketIds.has(t.tid));
+            const doneList = tickets.filter(t => doneTicketIds.has(t.tid));
+            document.getElementById('cntActive').textContent = activeList.length;
+            document.getElementById('cntDone').textContent = doneList.length;
+
+            const shown = viewTab === 'active' ? activeList : doneList.slice().reverse();
+            const grid = document.getElementById('stTicketsGrid');
+            if (!shown.length) {
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--muted); font-size:15px;">
+                    ${viewTab === 'active' ? '🎉 មិនមានកម្ម៉ង់កំពុងរង់ចាំទេ!' : 'មិនទាន់មានកម្ម៉ង់ធ្វើរួចថ្ងៃនេះទេ'}
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = shown.map(tk => {
+                const mins = Math.max(0, Math.floor((Date.now() - tk.timestamp) / 60000));
+                const urgency = (viewTab === 'active' && mins >= 15) ? 'urgent' : ((viewTab === 'active' && mins >= 8) ? 'warn' : '');
+                const tidEsc = esc(tk.tid).replace(/'/g, "\\'");
+                const modeBadge = tk.note.includes('ទិញខ្ចប់') || tk.note.includes('Takeaway')
+                    ? '<span style="background:#f97316;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:900;">🛍️ ទិញខ្ចប់</span>'
+                    : (tk.note.includes('ដឹកជញ្ជូន') || tk.note.includes('Delivery')
+                        ? '<span style="background:#8b5cf6;color:#fff;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:900;">🛵 ដឹកជញ្ជូន</span>'
+                        : '<span style="background:rgba(16,185,129,0.22);color:#10b981;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:900;">🍽️ ញ៉ាំនៅហាង</span>');
+
+                const itemsHtml = tk.items.map(it => {
+                    const q = it.cartQty || it.qty || 1;
+                    const tkTag = (it.isTakeaway || it.orderMode === 'takeaway') ? ' <span style="background:#f97316;color:#fff;padding:1px 5px;border-radius:6px;font-size:10.5px;font-weight:900;">🛍️ ខ្ចប់</span>' : '';
+                    const spTag = (it.spicyLevel !== undefined && it.spicyLevel !== '') ? ` <span style="background:#ef4444;color:#fff;padding:1px 7px;border-radius:6px;font-size:12px;font-weight:900;">🌶️ កម្រិត ${esc(it.spicyLevel)}</span>` : '';
+                    const dispNm = String(it.baseName || it.name || '').replace(/\s*\[🌶️[^\]]*\]/g, '');
+                    const modPart = (it.modifierLabel && !String(it.kitchenNote || '').includes(it.modifierLabel) && !dispNm.includes(it.modifierLabel)) ? it.modifierLabel : '';
+                    const sub = [modPart, it.kitchenNote].filter(Boolean).join(' • ');
+                    return `<div class="t-item">
+                        <span class="t-qty">${q}×</span>
+                        <div style="flex:1;">
+                            <div style="font-weight:800;">${esc(dispNm)}${spTag}${tkTag}</div>
+                            ${sub ? `<div style="font-size:12px; color:#f59e0b; font-weight:700; margin-top:2px;">📝 ${esc(sub)}</div>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                return `<article class="t-card ${urgency}">
+                    <div class="t-head">
+                        <div>
+                            <div style="font-size:16px; font-weight:900;">🪑 ${esc(tk.customerName)} ${tk.roundNo > 1 ? `<span style="font-size:12px; color:#f59e0b;">(លើក ${tk.roundNo})</span>` : ''}</div>
+                            <div style="font-size:11px; color:var(--muted);">#${esc(tk.orderId)} • 👤 ${esc(tk.seller)}</div>
+                        </div>
+                        <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                            ${modeBadge}
+                            <span style="font-size:11.5px; font-weight:900; color:${mins >= 15 ? '#ef4444' : '#38bdf8'};">⏱️ ${mins} នាទីមុន</span>
+                        </div>
+                    </div>
+                    <div class="t-body">${itemsHtml}</div>
+                    <div class="t-foot">
+                        <button type="button" class="btn" style="flex:0.8; justify-content:center;" onclick="printTicketById('${tidEsc}')">🖨️ ព្រីន</button>
+                        ${viewTab === 'active'
+                            ? `<button type="button" class="btn btn-on" style="flex:1.6; justify-content:center; font-size:13px;" onclick="markTicketDone('${tidEsc}', true)">✅ ធ្វើរួចរាល់ (Done)</button>`
+                            : `<button type="button" class="btn" style="flex:1.4; justify-content:center;" onclick="markTicketDone('${tidEsc}', false)">↩️ ត្រឡប់មកវិញ</button>`}
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function markTicketDone(tid, isDone) {
+            if (isDone) doneTicketIds.add(tid);
+            else doneTicketIds.delete(tid);
+            saveStationPrefs();
+            renderTickets(lastBuiltTickets);
+        }
+
+        // =========================================================================
+        // TICKET PRINTING (HIDDEN IFRAME + BUILT-IN WEB BLUETOOTH ESC/POS RASTER)
+        // =========================================================================
+        function buildStationSlipHtml(tk) {
+            const deptLabel = document.getElementById('stDeptSelect')?.selectedOptions?.[0]?.textContent || 'ស្ថានីយ៍';
+            const rows = tk.items.map(it => {
+                const q = it.cartQty || it.qty || 1;
+                const tkTag = (it.isTakeaway || it.orderMode === 'takeaway') ? ' <span style="border:1.5px solid #000;padding:0 4px;font-size:11px;font-weight:900;">🛍️ ខ្ចប់</span>' : '';
+                const spTag = (it.spicyLevel !== undefined && it.spicyLevel !== '') ? ` <span style="border:2px solid #000;background:#000;color:#fff;padding:1px 6px;font-size:12.5px;font-weight:900;">🌶️ កម្រិត ${esc(it.spicyLevel)}</span>` : '';
+                const cleanNm = String(it.baseName || it.name || '').replace(/\s*\[🌶️[^\]]*\]/g, '');
+                const modPart = (it.modifierLabel && !String(it.kitchenNote || '').includes(it.modifierLabel) && !cleanNm.includes(it.modifierLabel)) ? it.modifierLabel : '';
+                const sub = [modPart, it.kitchenNote].filter(Boolean).join(' • ');
+                return `<tr><td style="font-size:16px;font-weight:900;width:44px;padding:5px 0;vertical-align:top;">${q}×</td><td style="font-size:14px;font-weight:800;padding:5px 0;">${esc(cleanNm)}${spTag}${tkTag}${sub ? `<div style="font-size:12px;font-weight:900;margin-top:2px;">📝 ${esc(sub)}</div>` : ''}</td></tr>`;
+            }).join('');
+            return `<div style="font-family:'Battambang','Kantumruy Pro',sans-serif;color:#000;background:#fff;padding:4px;">
+                <div style="text-align:center;font-weight:900;font-size:16px;border-bottom:2px dashed #000;padding-bottom:4px;margin-bottom:5px;">${esc(deptLabel)}</div>
+                <div style="font-size:13px;line-height:1.45;margin-bottom:5px;">
+                    <div><b>តុ/ភ្ញៀវ៖</b> <span style="font-size:16px;font-weight:900;">${esc(tk.customerName)}</span> ${tk.roundNo > 1 ? `(លើកទី ${tk.roundNo})` : ''}</div>
+                    ${tk.note ? `<div><b>ប្រភេទ៖</b> ${esc(tk.note)}</div>` : ''}
+                    <div><b>ម៉ោង៖</b> ${new Date().toLocaleTimeString('km-KH')} • 👤 ${esc(tk.seller)}</div>
+                </div>
+                <table style="width:100%;border-collapse:collapse;border-top:1px dashed #000;border-bottom:1px dashed #000;">${rows}</table>
+            </div>`;
+        }
+
+        async function printTicketById(tid) {
+            const tk = lastBuiltTickets.find(x => x.tid === tid);
+            if (tk) await printTicketObj(tk);
+        }
+
+        async function printTicketObj(tk) {
+            const slipHtml = buildStationSlipHtml(tk);
+            if (btDevice && btDevice.gatt && btDevice.gatt.connected && btChar) {
+                try {
+                    await printHtmlViaBle(slipHtml);
+                    return;
+                } catch (e) { console.warn('Station BLE print error:', e); }
+            }
+            const old = document.getElementById('skmStPrintFrame');
+            if (old) old.remove();
+            const fr = document.createElement('iframe');
+            fr.id = 'skmStPrintFrame';
+            fr.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;';
+            document.body.appendChild(fr);
+            const doc = fr.contentWindow.document;
+            doc.open();
+            doc.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8">
+                <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&display=swap" rel="stylesheet">
+                <style>@page{size:${paperMm}mm auto;margin:0;}html,body{width:100%;margin:0;padding:0;background:#fff;color:#000;font-family:'Battambang',sans-serif;}.w{width:100%;max-width:${paperMm}mm;margin:0 auto;padding:2.5mm;box-sizing:border-box;}</style>
+                </head><body><div class="w">${slipHtml}</div></body></html>`);
+            doc.close();
+            setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} }, 250);
+        }
+
+        async function connectStationBluetooth() {
+            if (!navigator.bluetooth) return toast('⚠️ Web Bluetooth ប្រើបានលើ Chrome Android (HTTPS)!', true);
+            try {
+                btDevice = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BT_SERVICES });
+                const server = await btDevice.gatt.connect();
+                let services = [];
+                try { services = await server.getPrimaryServices(); } catch (_) {
+                    for (const u of BT_SERVICES) { try { services.push(await server.getPrimaryService(u)); } catch (__) {} }
+                }
+                btChar = null;
+                for (const s of services) {
+                    const chars = await s.getCharacteristics().catch(() => []);
+                    for (const c of chars) {
+                        if (c.properties.writeWithoutResponse) { btChar = c; btNoResp = true; break; }
+                        if (!btChar && c.properties.write) { btChar = c; btNoResp = false; }
+                    }
+                    if (btChar && btNoResp) break;
+                }
+                if (!btChar) throw new Error('រកមិនឃើញ Write Channel');
+                btDevice.addEventListener('gattserverdisconnected', () => { btChar = null; updateControlButtons(); });
+                autoPrintOn = true;
+                saveStationPrefs();
+                toast(`✅ ភ្ជាប់ Bluetooth "${btDevice.name || 'Printer'}" & បើកព្រីនអូតូជោគជ័យ!`);
+            } catch (e) {
+                if (e && e.name !== 'NotFoundError') toast('❌ ' + e.message, true);
+            }
+        }
+
+        async function printHtmlViaBle(html) {
+            const dots = paperMm === 58 ? 384 : 576;
+            const host = document.createElement('div');
+            host.style.cssText = `position:fixed;left:-99999px;top:0;width:${dots}px;background:#fff;color:#000;padding:8px;font-family:'Battambang',sans-serif;font-size:${dots<=384?20:24}px;`;
+            host.innerHTML = html;
+            document.body.appendChild(host);
+            try {
+                const canvas = await window.html2canvas(host, { scale: 1, width: dots, windowWidth: dots, backgroundColor: '#ffffff', logging: false });
+                const w = canvas.width, h = canvas.height, wb = Math.ceil(w / 8);
+                const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+                const cmds = [new Uint8Array([0x1B, 0x40, 0x1B, 0x61, 0x01])];
+                for (let y0 = 0; y0 < h; y0 += 140) {
+                    const bh = Math.min(140, h - y0);
+                    const b = new Uint8Array(8 + wb * bh);
+                    b[0]=0x1D; b[1]=0x76; b[2]=0x30; b[3]=0x00; b[4]=wb&255; b[5]=(wb>>8)&255; b[6]=bh&255; b[7]=(bh>>8)&255;
+                    let p = 8;
+                    for (let r = 0; r < bh; r++) {
+                        for (let xb = 0; xb < wb; xb++) {
+                            let val = 0;
+                            for (let bit = 0; bit < 8; bit++) {
+                                const x = (xb << 3) + bit;
+                                if (x < w) {
+                                    const i = ((y0 + r) * w + x) * 4;
+                                    const lum = 0.299*px[i] + 0.587*px[i+1] + 0.114*px[i+2];
+                                    if (lum < 170) val |= (0x80 >> bit);
+                                }
+                            }
+                            b[p++] = val;
+                        }
+                    }
+                    cmds.push(b);
+                }
+                cmds.push(new Uint8Array([0x1B, 0x64, 0x04, 0x1D, 0x56, 0x42, 0x00]));
+                const total = cmds.reduce((s, a) => s + a.length, 0);
+                const buf = new Uint8Array(total);
+                let off = 0; cmds.forEach(a => { buf.set(a, off); off += a.length; });
+                for (let i = 0; i < buf.length; i += 100) {
+                    const sl = buf.subarray(i, Math.min(i + 100, buf.length));
+                    if (btNoResp && btChar.writeValueWithoutResponse) await btChar.writeValueWithoutResponse(sl);
+                    else await btChar.writeValue(sl);
+                    await new Promise(r => setTimeout(r, 14));
+                }
+            } finally { host.remove(); }
+        }
+
+        // Category Filter Modal
+        function openCatFilterModal() {
+            const box = document.getElementById('stCatCheckList');
+            box.innerHTML = allBranchCategories.length ? allBranchCategories.map(c => {
+                const chk = customCats.includes(c) ? 'checked' : '';
+                return `<label style="display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--border);border-radius:9px;cursor:pointer;font-size:12.5px;"><input type="checkbox" class="st-cat-chk" value="${esc(c)}" ${chk}> ${esc(c)}</label>`;
+            }).join('') : '<div style="grid-column:1/-1;color:var(--muted);font-size:12px;">មិនទាន់មានប្រភេទទំនិញទេ</div>';
+            document.getElementById('stCatModal').classList.add('open');
+        }
+        function closeCatModal() { document.getElementById('stCatModal').classList.remove('open'); }
+        function clearCustomCats() { customCats = []; saveStationPrefs(); closeCatModal(); isFirstPoll = true; prevTicketSnapshots = new Map(); pollStationOrders(true); }
+        function saveCustomCats() {
+            customCats = Array.from(document.querySelectorAll('.st-cat-chk:checked')).map(el => el.value);
+            saveStationPrefs();
+            closeCatModal();
+            isFirstPoll = true;
+            prevTicketSnapshots = new Map();
+            pollStationOrders(true);
+        }
+
+        // ⚡ Supabase Realtime Subscription (~90% less Egress + instant <1s ticket delivery!)
+        let rtDebounce = null;
+        let rtConnected = false;
+        function startStationRealtime() {
+            if (!sb || typeof sb.channel !== 'function') return;
+            try {
+                sb.channel('skm_station_orders_' + BRANCH)
+                    .on('postgres_changes', {
+                        event: '*',
+                        schema: 'public',
+                        table: 'pos_orders',
+                        filter: 'branch_id=eq.' + BRANCH
+                    }, () => {
+                        clearTimeout(rtDebounce);
+                        rtDebounce = setTimeout(() => pollStationOrders(false), 350);
+                    })
+                    .subscribe((status) => {
+                        rtConnected = (status === 'SUBSCRIBED');
+                        const subEl = document.getElementById('stSubStatus');
+                        if (subEl && rtConnected) {
+                            subEl.textContent = `⚡ Realtime Live • ${new Date().toLocaleTimeString('en-GB')}`;
+                        }
+                    });
+            } catch (e) { console.warn('Realtime fallback to poll:', e); }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) pollStationOrders(false);
+        });
+
+        // Boot
+        (async function boot() {
+            await loadBranchMetadata();
+            loadPrefs();
+            await pollStationOrders(false);
+            startStationRealtime();
+            // Gentle 30s safety fallback ONLY when tab is visible (replaces heavy 4.5s polling!)
+            setInterval(() => {
+                if (!document.hidden) pollStationOrders(false);
+            }, 30000);
+        })();
+    </script>
+</body>
+</html>

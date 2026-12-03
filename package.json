@@ -1,0 +1,58 @@
+{
+  "name": "skm-pos-desktop",
+  "version": "1.0.1",
+  "description": "SKM POS Windows Desktop App (.exe) with 5-Printer Silent Routing",
+  "main": "main.js",
+  "author": "SKM POS",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:portable": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.skmpos.desktop",
+    "productName": "SKM POS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "settings.html",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SKM POS"
+    },
+    "portable": {
+      "artifactName": "SKM-POS-Portable-${version}.exe"
+    }
+  }
+}

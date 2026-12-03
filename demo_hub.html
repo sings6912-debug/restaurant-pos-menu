@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>SKM POS — មជ្ឈមណ្ឌល Demo គ្រប់វិស័យ (8 Industries Showcase)</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #131c31;
+            --card-2: #1b2742;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --border: rgba(148, 163, 184, 0.2);
+            --accent: #10b981;
+        }
+        :root.light {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --card-2: #f8fafc;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Kantumruy Pro', 'Nunito', sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 18px 14px 40px; }
+        .wrap { max-width: 1120px; margin: 0 auto; }
+
+        .hero {
+            background: linear-gradient(135deg, #065f46, #0f172a 65%, #1e1b4b);
+            color: #fff; border-radius: 22px; padding: 24px 22px;
+            border: 1px solid rgba(16,185,129,0.35);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+            margin-bottom: 18px;
+        }
+        .hero h1 { font-size: clamp(20px, 3vw, 28px); font-weight: 900; margin-bottom: 6px; }
+        .hero p { font-size: 13.5px; color: #cbd5e1; max-width: 580px; line-height: 1.5; }
+        .badge-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.5);
+            color: #6ee7b7; padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; margin-bottom: 8px;
+        }
+
+        .ctrl-bar {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 14px 16px; margin-bottom: 20px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .ctrl-top-row {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+        }
+        .branch-input-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; }
+        .inp {
+            background: var(--card-2); color: var(--text); border: 1.5px solid var(--border);
+            border-radius: 11px; padding: 8px 12px; font-size: 13px; font-weight: 800; outline: none;
+            min-width: 155px;
+        }
+        .inp:focus { border-color: var(--accent); }
+        .branch-chips-wrap {
+            display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+            max-height: 148px; overflow-y: auto; padding-top: 8px;
+            border-top: 1px dashed var(--border);
+        }
+        .chip {
+            border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+            border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+            transition: 0.15s; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .chip small { opacity: 0.72; font-weight: 700; font-size: 10.5px; }
+        .chip:hover, .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .chip.active small { opacity: 0.95; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; }
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+            overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 10px 26px rgba(0,0,0,0.16); transition: transform 0.18s ease, border-color 0.18s ease;
+        }
+        .card:hover { transform: translateY(-3px); border-color: var(--c-brand, #10b981); }
+        .card-top {
+            padding: 16px; color: #fff;
+            background: linear-gradient(135deg, var(--c-brand), var(--c-dark));
+            display: flex; align-items: center; gap: 12px;
+        }
+        .card-ico {
+            width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,0.2);
+            display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;
+        }
+        .card-top h2 { font-size: 16px; font-weight: 900; line-height: 1.25; }
+        .card-top small { font-size: 11px; opacity: 0.9; font-weight: 700; }
+        .card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .feat-list { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); flex: 1; }
+        .feat-list li { display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; }
+        .feat-list li::before { content: '✓'; color: var(--c-brand); font-weight: 900; }
+
+        .btn-row { display: grid; grid-template-columns: 1.3fr 1fr 0.75fr; gap: 6px; margin-top: 6px; }
+        .btn {
+            border: none; border-radius: 10px; padding: 9px 8px; font-size: 12px; font-weight: 800;
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            transition: 0.15s; white-space: nowrap;
+        }
+        .btn-main { background: var(--c-brand, #10b981); color: #fff; }
+        .btn-soft { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+        .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+
+        .quick-bar {
+            margin-top: 22px; background: var(--card); border: 1px solid var(--border);
+            border-radius: 18px; padding: 16px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px;
+        }
+
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 100; background: rgba(2,6,23,0.78); backdrop-filter: blur(6px);
+            display: none; align-items: center; justify-content: center; padding: 18px;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-card {
+            width: 100%; max-width: 390px; background: var(--card); border: 1px solid var(--border);
+            border-radius: 22px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+        }
+        .toast {
+            position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 200;
+            background: #10b981; color: #fff; padding: 10px 20px; border-radius: 999px;
+            font-size: 13px; font-weight: 800; display: none; box-shadow: 0 10px 26px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div class="wrap">
+    <div class="hero">
+        <div>
+            <div class="badge-pill">🚀 SKM INTEGRATE POS &amp; DIGITAL APP v12.44</div>
+            <h1>🎯 មជ្ឈមណ្ឌល Demo គ្រប់វិស័យអាជីវកម្ម</h1>
+            <p>បង្ហាញជូនអតិថិជនភ្លាមៗនូវរូបរាង <b>App Menu Pro</b> តាមប្រភេទហាងទាំង ៨ វិស័យ — ទាញបញ្ជីហាងទាំងអស់ដែលកំពុងប្រើប្រព័ន្ធស្វ័យប្រវត្តិ ចុច ១ ដងបើកមើលផ្ទាល់ ឬស្កេន QR!</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="chip" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.28);" onclick="toggleTheme()">🌓 ប្តូរ Dark / Light</button>
+        </div>
+    </div>
+
+    <div class="ctrl-bar">
+        <div class="ctrl-top-row">
+            <div class="branch-input-group">
+                <span style="font-size:13px; font-weight:800; color:var(--muted);">🏢 ជ្រើសរើសហាង / សាខា៖</span>
+                <select id="branchSelect" class="inp" style="min-width:210px; max-width:280px;" onchange="setQuickBranch(this.value)">
+                    <option value="DEMO">✨ DEMO</option>
+                </select>
+                <input type="text" id="branchInput" class="inp" value="DEMO" oninput="updateBranch(this.value)" placeholder="🔍 វាយឈ្មោះសាខា ឬស្វែងរក...">
+                <button type="button" class="chip" onclick="loadAllBranchesFromCloud(true)" title="ទាញបញ្ជីហាងថ្មីៗពី Cloud"><i class="fa-solid fa-rotate"></i> ផ្ទុកឡើងវិញ</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span id="branchCountBadge" style="font-size:11.5px; color:var(--muted); font-weight:800;">⏳ កំពុងទាញបញ្ជីហាង...</span>
+                <span id="activeBranchHint" style="font-size:12.5px; color:var(--accent); font-weight:900;">សាខា៖ DEMO</span>
+            </div>
+        </div>
+        <div id="dynamicBranchChips" class="branch-chips-wrap"></div>
+    </div>
+
+    <div id="demoGrid" class="grid"></div>
+
+    <div class="quick-bar">
+        <button type="button" class="btn btn-soft" style="padding:13px; font-size:13px;" onclick="openTool('index.html')">🖥️ បើកប្រព័ន្ធលក់ POS</button>
+        <button type="button" class="btn btn-soft" style="padding:13px; font-size:13px;" onclick="openTool('admin_settings.html')">⚙️ Admin Settings</button>
+        <button type="button" class="btn btn-soft" style="padding:13px; font-size:13px;" onclick="openTool('menu.html')">🍔 Classic Digital Menu</button>
+        <button type="button" class="btn btn-soft" style="padding:13px; font-size:13px;" onclick="openTool('skm_ultimate_qr_generator.html')">🔳 រចនាកាត QR ដាក់តុ</button>
+    </div>
+</div>
+
+<div id="qrModal" class="modal-bg" onclick="if(event.target===this) closeQrModal()">
+    <div class="modal-card">
+        <h3 id="qrTitle" style="font-size:17px; margin-bottom:4px;">QR Code Demo</h3>
+        <p id="qrSub" style="font-size:12px; color:var(--muted); margin-bottom:14px;">ឱ្យអតិថិជនស្កេនដើម្បីសាកល្បងផ្ទាល់លើទូរស័ព្ទ</p>
+        <img id="qrImg" src="" alt="QR" style="width:230px; height:230px; background:#fff; padding:8px; border-radius:16px; object-fit:contain; margin-bottom:12px;">
+        <div id="qrUrlText" style="font-size:11px; color:var(--muted); word-break:break-all; margin-bottom:14px; background:var(--card-2); padding:8px; border-radius:10px;"></div>
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-soft" style="flex:1; padding:11px;" onclick="closeQrModal()">បិទ</button>
+            <button type="button" class="btn btn-main" style="flex:1.4; padding:11px; --c-brand:#10b981;" onclick="copyCurrentModalUrl()">📋 Copy Link</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+let sbClient = null;
+if (window.supabase) {
+    try { sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (_) {}
+}
+
+const DEMOS = [
+    {
+        style: 'pharmacy', ico: '💊', title: 'ឱសថស្ថាន & សុខភាព', sub: 'Clinical Pharmacy Pro',
+        brand: '#059669', dark: '#047857',
+        feats: ['ពណ៌បៃតងសុខភាព + លាក់ថ្នាំផុតកំណត់អូតូ', 'ប៊ូតុងពិគ្រោះជាមួយឱសថការីតាម Telegram', 'ចុច + ចូលកន្ត្រកភ្លាម + ខ្នាតប្រអប់/បន្ទះ/គ្រាប់', 'តាមដានកុម្ម៉ង់ផ្ទាល់ & Dynamic KHQR']
+    },
+    {
+        style: 'cafe', ico: '☕', title: 'ហាងកាហ្វេ & ភេសជ្ជៈ', sub: 'BROWN-Style Café App',
+        brand: '#6b4226', dark: '#4a2c18',
+        feats: ['ផ្ទាំង Home ទៅយកផ្ទាល់ (Pickup) / ញ៉ាំនៅហាង (QR តុ)', 'រើស Size S/M/L + ស្ករ 0–150% + ទឹកកក + Topping', 'កាមេរ៉ាស្កេន QR តុផ្ទាល់ & រើសម៉ោងមកយក', 'ប្រព័ន្ធសន្សំពិន្ទុ Cloud + កូដប្រូម៉ូសិន']
+    },
+    {
+        style: 'spicy_noodle', ico: '🍜', title: 'ហាងមីហឹរ (Spicy Noodle)', sub: 'Spicy Level 0–7 Pro',
+        brand: '#dc2626', dark: '#991b1b',
+        feats: ['ប៊ូតុងរើសកម្រិតហឹរ 0 ដល់ 7 ច្បាស់ៗតាមចាន', 'កាមេរ៉ាស្កេន QR តុ & កត់ចំណាំផ្ទះបាយ', 'បំបែកទឹកស៊ុបដាច់សម្រាប់ខ្ចប់ ឬដឹកជញ្ជូន', 'ភ្ជាប់ផ្ទាល់ចូល POS & Telegram ផ្ទះបាយ']
+    },
+    {
+        style: 'restaurant', ico: '🍽️', title: 'ភោជនីយដ្ឋាន & អាហារដ្ឋាន', sub: 'Modern Dining App',
+        brand: '#b45309', dark: '#92400e',
+        feats: ['ស្កេន QR តុ ឬរើសបន្ទប់ VIP ដោយខ្លួនឯង', 'ជម្រើសចានធម្មតា/ពិសេស + កម្រិតហឹរ + Add-ons', 'តាមដានស្ថានភាពម្ហូបផ្ទាល់ (រង់ចាំ ➔ រួចរាល់)', 'ដាក់ទំនិញច្រើនមុខ & កុម្ម៉ង់ម្តងទៀតក្នុង ១ ចុច']
+    },
+    {
+        style: 'mart', ico: '🛒', title: 'ម៉ាត & លក់ដុំ (Mart)', sub: 'Fast Mart & Wholesale',
+        brand: '#047857', dark: '#065f46',
+        feats: ['ចុច + បន្ថែម ១ ដៃភ្លាមៗ លឿនទាន់ចិត្ត', 'ប៊ូតុងរើសចំនួនដុំរហ័ស (×1, ×3, ×6, ×12)', 'ស្វែងរកទំនិញតាមឈ្មោះ ឬលេខបាកូដ', 'គាំទ្រដឹកជញ្ជូន និងមកយកនៅហាង']
+    },
+    {
+        style: 'retail_figure', ico: '🧸', title: 'ហាង Figure / លក់រាយ Online', sub: 'Modern Boutique Store',
+        brand: '#7c3aed', dark: '#5b21b6',
+        feats: ['ចុចមើលរូបភាពធំច្បាស់ + បង្ហាញ Condition (MISB/Loose)', 'គាំទ្រការកក់ទុកមុន (Pre-order) ពេលអស់ស្តុក', 'បញ្ជាក់ពណ៌/ទំហំ + អាសយដ្ឋានដឹកជញ្ជូន', 'លោត Dynamic KHQR លុយអូតូ & ផ្ញើចូល Telegram']
+    },
+    {
+        style: 'electronics', ico: '📱', title: 'ទូរស័ព្ទ & អេឡិចត្រូនិច', sub: 'Tech & Gadget Store',
+        brand: '#0284c7', dark: '#0369a1',
+        feats: ['បង្ហាញតម្លៃ និងស្តុកជាក់ស្តែង + រូបភាព Zoom', 'បញ្ជាក់ពណ៌ / Storage / ម៉ូដែលក្នុងប្រអប់ចំណាំ', 'ប៊ូតុងសួរព័ត៌មានផ្ទាល់ទៅ Telegram ហាង', 'ស៊ីគ្នាជាមួយប្រព័ន្ធ IMEI & ធានាក្នុង POS']
+    },
+    {
+        style: 'service', ico: '🏋️', title: 'Gym / Spa / សេវាកម្ម', sub: 'Booking & Membership App',
+        brand: '#0d9488', dark: '#0f766e',
+        feats: ['បង្ហាញកញ្ចប់សមាជិក និងសេវាកម្មស្អាតៗ', 'កក់ថ្ងៃ និងម៉ោងណាត់ទុកមុនតាមទូរស័ព្ទ', 'សន្សំពិន្ទុសមាជិកតាមលេខទូរស័ព្ទ Cloud', 'បង់ប្រាក់ភ្លាមតាម ABA / Bakong KHQR']
+    }
+];
+
+const PROFILE_ICON_MAP = {
+    pharmacy: '💊', cafe: '☕', spicy_noodle: '🍜', restaurant: '🍽️',
+    mart: '🛒', retail_figure: '🧸', electronics: '📱', service: '🏋️'
+};
+
+let currentBranch = (new URLSearchParams(window.location.search).get('branch') || 'DEMO').trim();
+let currentModalUrl = '';
+let allBranchesList = [
+    { id: 'SAMPOVPICH', name: 'SAMPOVPICH', ico: '💊' },
+    { id: 'DEMO', name: 'DEMO', ico: '✨' },
+    { id: 'HENG', name: 'HENG', ico: '🧸' }
+];
+
+function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+}
+function escJs(s) {
+    return escHtml(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+}
+function detectIconFromStoreRow(branchId, sys, shopName) {
+    const bid = String(branchId || '').toUpperCase();
+    if (bid === 'DEMO') return '✨';
+    if (bid === 'HENG') return '🧸';
+    const prof = String((sys && (sys.businessProfile || sys.appMenuStyle)) || '').toLowerCase();
+    if (PROFILE_ICON_MAP[prof]) return PROFILE_ICON_MAP[prof];
+    const pf = (sys && sys.proFeatures) ? sys.proFeatures : {};
+    if (pf.pharmacyPro) return '💊';
+    if (pf.spicyNoodlePro) return '🍜';
+    if (pf.restaurantPro) return '🍽️';
+    if (sys && sys.toggleCafeAddons) return '☕';
+    const nm = (String(shopName || '') + ' ' + bid).toLowerCase();
+    if (/pharm|med|ឱសថ|ពេទ្យ|clinic|sampov/.test(nm)) return '💊';
+    if (/cafe|coffee|កាហ្វេ|tea|drink/.test(nm)) return '☕';
+    if (/noodle|មីហឹរ|spicy/.test(nm)) return '🍜';
+    if (/rest|food|អាហារ|bbq|soup/.test(nm)) return '🍽️';
+    if (/mart|shop|store|ម៉ាត/.test(nm)) return '🛒';
+    if (/phone|tech|elec|ទូរស័ព្ទ/.test(nm)) return '📱';
+    if (/gym|spa|salon|beauty/.test(nm)) return '🏋️';
+    return '🏪';
+}
+
+function renderBranchSelectorUI(filterText) {
+    const sel = document.getElementById('branchSelect');
+    const chipsBox = document.getElementById('dynamicBranchChips');
+    const cntBadge = document.getElementById('branchCountBadge');
+    const q = String(filterText || '').toLowerCase().trim();
+
+    if (cntBadge) cntBadge.textContent = `🏪 សរុប៖ ${allBranchesList.length} ហាង`;
+
+    if (sel) {
+        sel.innerHTML = allBranchesList.map(b => {
+            const label = (b.name && b.name.toUpperCase() !== b.id.toUpperCase())
+                ? `${b.ico} ${b.id} — ${b.name}`
+                : `${b.ico} ${b.id}`;
+            return `<option value="${escHtml(b.id)}" ${b.id.toUpperCase() === currentBranch.toUpperCase() ? 'selected' : ''}>${escHtml(label)}</option>`;
+        }).join('');
+        if (!allBranchesList.some(b => b.id.toUpperCase() === currentBranch.toUpperCase())) {
+            const opt = document.createElement('option');
+            opt.value = currentBranch;
+            opt.textContent = `🏪 ${currentBranch}`;
+            opt.selected = true;
+            sel.prepend(opt);
+        }
+    }
+
+    if (chipsBox) {
+        const filtered = q
+            ? allBranchesList.filter(b => b.id.toLowerCase().includes(q) || (b.name && b.name.toLowerCase().includes(q)))
+            : allBranchesList;
+        const listToShow = filtered.length ? filtered : allBranchesList;
+        chipsBox.innerHTML = listToShow.map(b => {
+            const isAct = b.id.toUpperCase() === currentBranch.toUpperCase();
+            const sub = (b.name && b.name.toUpperCase() !== b.id.toUpperCase()) ? ` <small>(${escHtml(b.name.slice(0, 18))})</small>` : '';
+            return `<button type="button" class="chip ${isAct ? 'active' : ''}" onclick="setQuickBranch('${escJs(b.id)}')">${b.ico} ${escHtml(b.id)}${sub}</button>`;
+        }).join('');
+    }
+}
+
+async function loadAllBranchesFromCloud(manual) {
+    const cntBadge = document.getElementById('branchCountBadge');
+    // 1. Instant render from local cache first
+    try {
+        const cached = JSON.parse(localStorage.getItem('skm_demo_hub_branches_cache') || '[]');
+        if (Array.isArray(cached) && cached.length > 0) {
+            allBranchesList = cached;
+            renderBranchSelectorUI();
+        }
+    } catch (_) {}
+
+    if (!sbClient || !navigator.onLine) {
+        renderBranchSelectorUI();
+        if (manual) showToast('⚠️ គ្មានអ៊ីនធឺណិត — កំពុងបង្ហាញបញ្ជីក្នុង Cache!');
+        return;
+    }
+
+    if (cntBadge) cntBadge.textContent = '⏳ កំពុងទាញបញ្ជីហាងពី Cloud...';
+
+    try {
+        const map = new Map();
+        const upsertItem = (id, name, ico, active) => {
+            const cleanId = String(id || '').trim();
+            if (!cleanId) return;
+            const key = cleanId.toUpperCase();
+            const prev = map.get(key) || { id: cleanId, name: '', ico: '🏪', active: true };
+            if (name && !prev.name) prev.name = String(name).trim();
+            if (ico && ico !== '🏪') prev.ico = ico;
+            if (active !== undefined) prev.active = active;
+            map.set(key, prev);
+        };
+
+        // Query both branch_store (shop_info + sys_settings) and branch_licenses in parallel
+        const [storeRes, licRes] = await Promise.all([
+            sbClient.from('branch_store').select('branch_id, shop_info, sys_settings').limit(300),
+            sbClient.from('branch_licenses').select('branch_id, is_active').limit(300)
+        ]);
+
+        if (storeRes && Array.isArray(storeRes.data)) {
+            storeRes.data.forEach(row => {
+                if (!row || !row.branch_id) return;
+                const sInfo = (row.shop_info && typeof row.shop_info === 'object') ? row.shop_info : {};
+                const sys = (row.sys_settings && typeof row.sys_settings === 'object') ? row.sys_settings : {};
+                const sName = sInfo.shopName || '';
+                const ico = detectIconFromStoreRow(row.branch_id, sys, sName);
+                upsertItem(row.branch_id, sName, ico, true);
+            });
+        }
+
+        if (licRes && Array.isArray(licRes.data)) {
+            licRes.data.forEach(row => {
+                if (!row || !row.branch_id) return;
+                const ico = detectIconFromStoreRow(row.branch_id, null, '');
+                upsertItem(row.branch_id, '', ico, row.is_active !== false);
+            });
+        }
+
+        if (map.size > 0) {
+            allBranchesList = Array.from(map.values()).sort((a, b) => a.id.localeCompare(b.id));
+            try { localStorage.setItem('skm_demo_hub_branches_cache', JSON.stringify(allBranchesList)); } catch (_) {}
+        }
+
+        renderBranchSelectorUI();
+        if (manual) showToast(`✅ ទាញបញ្ជីហាងទាំង ${allBranchesList.length} សាខាជោគជ័យ!`);
+    } catch (err) {
+        console.warn('Demo Hub fetch branches warning:', err);
+        renderBranchSelectorUI();
+        if (manual) showToast('⚠️ មិនអាចទាញបញ្ជីពី Cloud បានទេ!');
+    }
+}
+
+function getBaseDir() {
+    const p = window.location.pathname;
+    return window.location.origin + p.substring(0, p.lastIndexOf('/') + 1);
+}
+function getDemoUrl(style) {
+    return `${getBaseDir()}menu_app.html?branch=${encodeURIComponent(currentBranch)}&style=${encodeURIComponent(style)}`;
+}
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(t._t); t._t = setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+function updateBranch(val) {
+    const raw = String(val || '').trim();
+    currentBranch = raw || 'DEMO';
+    document.getElementById('activeBranchHint').textContent = `សាខា៖ ${currentBranch}`;
+    renderBranchSelectorUI(raw);
+}
+function setQuickBranch(b) {
+    currentBranch = String(b || 'DEMO').trim() || 'DEMO';
+    document.getElementById('branchInput').value = currentBranch;
+    document.getElementById('activeBranchHint').textContent = `សាខា៖ ${currentBranch}`;
+    renderBranchSelectorUI();
+    showToast(`🏢 ប្តូរទៅសាខា ${currentBranch}`);
+}
+function openTool(page) {
+    window.open(`${getBaseDir()}${page}?branch=${encodeURIComponent(currentBranch)}`, '_blank');
+}
+function openDemo(style) {
+    window.open(getDemoUrl(style), '_blank');
+}
+function copyDemoLink(style, title) {
+    const url = getDemoUrl(style);
+    try { navigator.clipboard.writeText(url); } catch (_) {
+        const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    showToast(`📋 Copy តំណភ្ជាប់ Demo "${title}" រួចរាល់!`);
+}
+function showDemoQr(style, title) {
+    currentModalUrl = getDemoUrl(style);
+    document.getElementById('qrTitle').textContent = `🔳 QR Demo — ${title}`;
+    document.getElementById('qrSub').textContent = `សាខា៖ ${currentBranch} • ស្កេនដើម្បីសាកល្បងលើទូរស័ព្ទ`;
+    document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=${encodeURIComponent(currentModalUrl)}`;
+    document.getElementById('qrUrlText').textContent = currentModalUrl;
+    document.getElementById('qrModal').classList.add('open');
+}
+function closeQrModal() { document.getElementById('qrModal').classList.remove('open'); }
+function copyCurrentModalUrl() {
+    if (!currentModalUrl) return;
+    try { navigator.clipboard.writeText(currentModalUrl); } catch (_) {}
+    showToast('📋 បាន Copy តំណភ្ជាប់ Demo ជោគជ័យ!');
+}
+function toggleTheme() {
+    document.documentElement.classList.toggle('light');
+}
+
+function renderDemos() {
+    document.getElementById('branchInput').value = currentBranch;
+    document.getElementById('activeBranchHint').textContent = `សាខា៖ ${currentBranch}`;
+    document.getElementById('demoGrid').innerHTML = DEMOS.map(d => `
+        <div class="card" style="--c-brand:${d.brand}; --c-dark:${d.dark};">
+            <div class="card-top">
+                <div class="card-ico">${d.ico}</div>
+                <div>
+                    <h2>${d.title}</h2>
+                    <small>${d.sub}</small>
+                </div>
+            </div>
+            <div class="card-body">
+                <ul class="feat-list">${d.feats.map(f => `<li><span>${f}</span></li>`).join('')}</ul>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-main" onclick="openDemo('${d.style}')"><i class="fa-solid fa-mobile-screen"></i> បើក Demo</button>
+                    <button type="button" class="btn btn-soft" onclick="showDemoQr('${d.style}', '${d.title}')"><i class="fa-solid fa-qrcode"></i> QR</button>
+                    <button type="button" class="btn btn-soft" onclick="copyDemoLink('${d.style}', '${d.title}')" title="Copy Link"><i class="fa-solid fa-copy"></i></button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    renderBranchSelectorUI();
+    loadAllBranchesFromCloud(false);
+}
+
+window.addEventListener('DOMContentLoaded', renderDemos);
+</script>
+</body>
+</html>

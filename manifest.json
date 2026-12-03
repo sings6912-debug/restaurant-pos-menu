@@ -1,0 +1,66 @@
+{
+"name": "SKM INTEGRATE POS & ERP System",
+"short_name": "SKM POS",
+"description": "ប្រព័ន្ធគ្រប់គ្រងការលក់ ស្តុកទំនិញ និងម៉ឺនុយឌីជីថលឆ្លាតវៃ (ERP & POS System)",
+"start_url": "./welcome.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "any",
+"background_color": "#0f172a",
+"theme_color": "#10b981",
+"lang": "km",
+"dir": "ltr",
+"categories": [
+"business",
+"finance",
+"productivity"
+],
+"icons": [
+{
+"src": "logo.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "logo.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "logo.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "maskable"
+}
+],
+"shortcuts": [
+{
+"name": "ប្រព័ន្ធលក់ (POS System)",
+"short_name": "POS",
+"description": "ចូលទៅកាន់ផ្ទាំងគិតលុយ និងគ្រប់គ្រងស្តុក",
+"url": "./index.html",
+"icons": [
+{
+"src": "logo.png",
+"sizes": "192x192",
+"type": "image/png"
+}
+]
+},
+{
+"name": "ម៉ឺនុយឌីជីថល (Digital Menu)",
+"short_name": "Menu",
+"description": "បើកម៉ឺនុយសម្រាប់អតិថិជនកុម្ម៉ង់ទំនិញ",
+"url": "./menu.html",
+"icons": [
+{
+"src": "logo.png",
+"sizes": "192x192",
+"type": "image/png"
+}
+]
+}
+]
+}

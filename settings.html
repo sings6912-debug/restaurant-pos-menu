@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SKM POS Desktop - ការកំណត់</title>
+<style>
+  :root {
+    --bg: #16120f;
+    --card: #221c18;
+    --border: #3a2f28;
+    --text: #f7efe8;
+    --muted: #b5a397;
+    --accent: #d4a373;
+    --accent-dark: #16120f;
+    --ok: #4ade80;
+    --err: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Khmer OS Battambang', 'Segoe UI', sans-serif;
+    font-size: 14px;
+  }
+  h1 {
+    margin: 0 0 6px 0;
+    font-size: 20px;
+    color: var(--accent);
+  }
+  .sub { color: var(--muted); margin: 0 0 18px 0; font-size: 13px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 12px 0;
+    font-size: 15px;
+    color: #f3d5b5;
+  }
+  label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+  input[type="text"], select {
+    width: 100%;
+    padding: 9px 11px;
+    background: #14100d;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .row {
+    display: grid;
+    grid-template-columns: 160px 1fr 90px;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .row label { margin: 0; color: var(--text); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-dark); }
+  .btn-sec { background: #342922; color: var(--text); border: 1px solid var(--border); }
+  .btn-test { background: #2d241e; color: #f3d5b5; border: 1px solid #4d3d33; padding: 8px 10px; }
+  .btn-test:hover { background: #3e3128; }
+  .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+  .status { font-size: 13px; min-height: 20px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer; color: var(--text); }
+  .check input { width: auto; }
+</style>
+</head>
+<body>
+  <h1>ការកំណត់ SKM POS Desktop (.exe)</h1>
+  <p class="sub">ភ្ជាប់តំណ SKM POS របស់អ្នក និងកំណត់ម៉ាស៊ីនព្រីន Windows ទាំង ៥ ស្ថានីយ៍ (ចុច Ctrl+Shift+P ដើម្បីបើកផ្ទាំងនេះគ្រប់ពេល)</p>
+
+  <div class="card">
+    <h2>១. តំណកម្មវិធី SKM POS (System URL)</h2>
+    <label for="posUrl">តំណ URL នៃ SKM POS របស់អ្នក (GitHub Pages ឬ Localhost)</label>
+    <input type="text" id="posUrl" placeholder="https://sings6912-debug.github.io/skm-pos-system/" />
+    <div class="grid2">
+      <div>
+        <label for="paperWidth">ទំហំក្រដាសព្រីន (Paper Width)</label>
+        <select id="paperWidth">
+          <option value="80">80mm (ស្តង់ដារភោជនីយដ្ឋាន)</option>
+          <option value="58">58mm (ក្រដាសតូច)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <label class="check">
+          <input type="checkbox" id="silentPrint" />
+          ព្រីនស្ងាត់អូតូ (Silent Print មិនលោតផ្ទាំងសួរ)
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;">២. ម៉ាស៊ីនព្រីន Windows ទាំង ៥ ស្ថានីយ៍</h2>
+      <button class="btn-sec" id="btnRefresh">🔄 រកម៉ាស៊ីនព្រីនឡើងវិញ</button>
+    </div>
+
+    <div class="row">
+      <label>1. Cashier (គិតលុយ)</label>
+      <select id="p_cashier"></select>
+      <button class="btn-test" data-test="cashier">តេស្តព្រីន</button>
+    </div>
+    <div class="row">
+      <label>2. ទឹក (Drinks)</label>
+      <select id="p_drinks"></select>
+      <button class="btn-test" data-test="drinks">តេស្តព្រីន</button>
+    </div>
+    <div class="row">
+      <label>3. មីហឹរ (Noodles)</label>
+      <select id="p_noodles"></select>
+      <button class="btn-test" data-test="noodles">តេស្តព្រីន</button>
+    </div>
+    <div class="row">
+      <label>4. នំ (Snacks)</label>
+      <select id="p_snacks"></select>
+      <button class="btn-test" data-test="snacks">តេស្តព្រីន</button>
+    </div>
+    <div class="row">
+      <label>5. Hot Pot (ស៊ុប)</label>
+      <select id="p_hotpot"></select>
+      <button class="btn-test" data-test="hotpot">តេស្តព្រីន</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <div id="status" class="status"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-sec" onclick="window.close()">បិទ</button>
+      <button class="btn-primary" id="btnSave">💾 រក្សាទុកការកំណត់</button>
+    </div>
+  </div>
+
+<script>
+  const STATIONS = ['cashier', 'drinks', 'noodles', 'snacks', 'hotpot'];
+  const statusEl = document.getElementById('status');
+
+  function setStatus(msg, type = 'ok') {
+    statusEl.textContent = msg;
+    statusEl.className = 'status ' + type;
+  }
+
+  async function populatePrinters(selectedMap) {
+    const printers = await window.SKM_DESKTOP.getPrinters();
+    for (const st of STATIONS) {
+      const sel = document.getElementById('p_' + st);
+      sel.innerHTML = '';
+      const defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = '-- ប្រើ Default Printer របស់ Windows --';
+      sel.appendChild(defOpt);
+
+      printers.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = p.displayName + (p.isDefault ? ' (Default)' : '');
+        sel.appendChild(opt);
+      });
+
+      if (selectedMap && selectedMap[st]) {
+        sel.value = selectedMap[st];
+      }
+    }
+  }
+
+  async function init() {
+    const cfg = await window.SKM_DESKTOP.getConfig();
+    document.getElementById('posUrl').value = cfg.posUrl || '';
+    document.getElementById('paperWidth').value = String(cfg.paperWidthMm || 80);
+    document.getElementById('silentPrint').checked = cfg.silentPrint !== false;
+    await populatePrinters(cfg.printers || {});
+  }
+
+  document.getElementById('btnRefresh').addEventListener('click', async () => {
+    const current = {};
+    STATIONS.forEach((st) => { current[st] = document.getElementById('p_' + st).value; });
+    await populatePrinters(current);
+    setStatus('បានទាញបញ្ជីម៉ាស៊ីនព្រីន Windows ឡើងវិញ!', 'ok');
+  });
+
+  document.getElementById('btnSave').addEventListener('click', async () => {
+    const printers = {};
+    STATIONS.forEach((st) => { printers[st] = document.getElementById('p_' + st).value; });
+    const payload = {
+      posUrl: document.getElementById('posUrl').value.trim(),
+      paperWidthMm: Number(document.getElementById('paperWidth').value) || 80,
+      silentPrint: document.getElementById('silentPrint').checked,
+      printers
+    };
+    await window.SKM_DESKTOP.saveConfig(payload);
+    setStatus('រក្សាទុកការកំណត់ជោគជ័យ! ✓', 'ok');
+  });
+
+  document.querySelectorAll('[data-test]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const st = btn.getAttribute('data-test');
+      // Save current selection first so test uses the selected dropdown value
+      const printers = {};
+      STATIONS.forEach((s) => { printers[s] = document.getElementById('p_' + s).value; });
+      await window.SKM_DESKTOP.saveConfig({ printers });
+      setStatus('កំពុងបាញ់តេស្តព្រីនទៅ ' + st + '...', 'ok');
+      const res = await window.SKM_DESKTOP.testPrint(st);
+      if (res && res.ok) {
+        setStatus('តេស្តព្រីន [' + st + '] ជោគជ័យ! → ' + res.printer, 'ok');
+      } else {
+        setStatus('តេស្តព្រីន [' + st + '] បរាជ័យ៖ ' + (res ? res.error : 'Unknown'), 'err');
+      }
+    });
+  });
+
+  init();
+</script>
+</body>
+</html>

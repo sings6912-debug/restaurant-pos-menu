@@ -1,0 +1,92 @@
+html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0;
+    padding: 0;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+/* លាក់រាល់ធាតុទាំងអស់នៅលើវេបសាយពេលព្រីន Fallback */
+body * {
+    visibility: hidden;
+}
+
+/* បង្ហាញតែទម្រង់វិក្កយបត្រ (#receipt-container ឬ #printReceiptArea) ប៉ុណ្ណោះ */
+#receipt-container,
+#receipt-container *,
+#printReceiptArea,
+#printReceiptArea * {
+    visibility: visible !important;
+    color: #000000 !important;
+    font-family: 'Kantumruy Pro', 'Battambang', 'Khmer OS Battambang', sans-serif !important;
+}
+
+#receipt-container,
+#printReceiptArea {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 auto;
+    background: #ffffff !important;
+    line-height: 1.4;
+    box-sizing: border-box;
+}
+
+.print-dashed-line {
+    border-bottom: 1px dashed #000000 !important;
+    margin: 6px 0;
+}
+
+.receipt-header {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.receipt-header h2 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: bold;
+}
+
+.receipt-header p {
+    margin: 2px 0;
+    font-size: 12px;
+}
+
+.receipt-table,
+#receipt-container table,
+#printReceiptArea table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 8px;
+}
+
+.receipt-table th,
+.receipt-table td,
+#receipt-container th,
+#receipt-container td,
+#printReceiptArea th,
+#printReceiptArea td {
+    padding: 4px 0;
+    vertical-align: top;
+    word-wrap: break-word;
+}
+
+.receipt-total {
+    text-align: right;
+    font-weight: bold;
+    font-size: 14px;
+    margin-top: 10px;
+    border-top: 2px solid #000000;
+    padding-top: 5px;
+}
+
+.receipt-footer {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 11px;
+}

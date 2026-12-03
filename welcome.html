@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Welcome - POS & ERP System</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    
+    <!-- Supabase Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        :root {
+            --primary-color: #10b981;
+            --primary-hover: #059669;
+            --glow-color: rgba(16, 185, 129, 0.45);
+            --current-bg: url('https://picsum.photos/id/1018/1920/1080');
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Battambang', 'Nunito', sans-serif; user-select: none; }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #f8fafc;
+            overflow: hidden;
+            background-color: #0f172a;
+            background-image: var(--current-bg);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            transition: background-image 0.4s ease;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%);
+            backdrop-filter: blur(5px);
+        }
+
+        .top-control-bar {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 8px;
+            z-index: 1000;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-btn {
+            background: rgba(30, 41, 59, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .control-btn:hover {
+            border-color: var(--primary-color);
+            background: rgba(16, 185, 129, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+        }
+
+        .nav-arrow-btn {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            border-radius: 50%;
+        }
+
+        select.control-btn {
+            appearance: none;
+            padding-right: 28px;
+            background-image: url("data:image/svg+xml;utf8,<svg fill='%23ffffff' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 16px;
+        }
+        select.control-btn option { background: #0f172a; color: #fff; }
+
+        .welcome-card-wrapper {
+            perspective: 1000px;
+            animation: animeFloat 4.5s ease-in-out infinite;
+            z-index: 10;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        @keyframes animeFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-card {
+            text-align: center;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 40px 30px;
+            border-radius: 24px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            max-width: 440px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+            transition: transform 0.1s;
+        }
+
+        .logo-box {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(16, 185, 129, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            transform: translateZ(30px);
+            animation: pulseGlow 3s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.7); border-color: rgba(16, 185, 129, 0.9); }
+        }
+
+        .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+        .logo-box .default-icon { font-size: 45px; }
+
+        h1 {
+            color: #ffffff;
+            margin: 0 0 8px 0;
+            font-size: 24px;
+            font-weight: 900;
+            text-shadow: 0 0 15px var(--glow-color);
+            transform: translateZ(25px);
+        }
+
+        .tags-container {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 15px;
+            transform: translateZ(20px);
+        }
+
+        .branch-tag, .status-tag {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .branch-tag { background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; }
+
+        p { color: #94a3b8; font-size: 13px; margin-bottom: 25px; transform: translateZ(15px); }
+
+        .buttons-group { display: flex; flex-direction: column; gap: 12px; transform: translateZ(30px); }
+
+        .btn-enter {
+            color: white;
+            text-decoration: none;
+            padding: 14px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-menu { background: linear-gradient(135deg, #0284c7, #0369a1); box-shadow: 0 8px 20px rgba(2, 132, 199, 0.4); }
+        .btn-admin { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4); }
+        
+        .btn-enter:hover { transform: translateY(-3px) scale(1.02); filter: brightness(1.1); }
+        .btn-enter:active { transform: translateY(0) scale(0.98); }
+
+        .news-ticker {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #fbbf24;
+            padding: 8px 0;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            z-index: 1000;
+        }
+        .ticker-content {
+            display: inline-block;
+            padding-left: 100%;
+            animation: tickerScroll 25s linear infinite;
+        }
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* 🌟 PIN Pad Modal Styling */
+        .pin-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .pin-modal.show { display: flex; opacity: 1; }
+        
+        .pin-pad {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 30px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 320px;
+            width: 90%;
+        }
+        .pin-modal.show .pin-pad { transform: scale(1); }
+        
+        .pin-display {
+            font-size: 28px;
+            letter-spacing: 12px;
+            margin-bottom: 25px;
+            color: #10b981;
+            height: 40px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .pin-pad.shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+            border-color: #ef4444;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        .pin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            justify-items: center;
+        }
+        .pin-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            width: 65px; height: 65px;
+            border-radius: 50%;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pin-btn:hover { background: rgba(16, 185, 129, 0.3); border-color: #10b981; }
+        .pin-btn:active { transform: scale(0.9); }
+        .pin-btn.cancel { color: #ef4444; font-size: 18px; }
+        .pin-btn.clear { color: #f59e0b; font-size: 18px; }
+
+        .gallery-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 2500;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+        }
+        .gallery-modal.show { display: flex; opacity: 1; }
+
+        .gallery-content {
+            background: #1e293b;
+            border: 1px solid #334155;
+            width: 100%;
+            max-width: 950px;
+            height: 85vh;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+        }
+
+        .gallery-header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .gallery-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px;
+        }
+
+        .gallery-item {
+            aspect-ratio: 16/10;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+            background: #0f172a;
+            transition: all 0.2s ease;
+        }
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        .gallery-item:hover {
+            border-color: #10b981;
+            transform: scale(1.03);
+        }
+        .gallery-item:hover img {
+            transform: scale(1.1);
+        }
+        .gallery-item.active {
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+        }
+        .gallery-item-number {
+            position: absolute;
+            bottom: 4px;
+            right: 6px;
+            background: rgba(0,0,0,0.65);
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            color: #cbd5e1;
+        }
+
+        #networkStatus {
+            position: fixed; top: 20px; left: 20px;
+            display: none; background: rgba(239, 68, 68, 0.9);
+            backdrop-filter: blur(8px); color: #fff; padding: 10px 16px;
+            border-radius: 50px; font-size: 12px; font-weight: bold; z-index: 1000;
+        }
+
+        #welcomeToast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translate(-50%, -100px);
+            background: #10b981;
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: bold;
+            z-index: 3000;
+            transition: transform 0.3s ease;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+        }
+        #welcomeToast.show {
+            transform: translate(-50%, 0);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="networkStatus">⚠️ គ្មានអ៊ីនធឺណិត (Offline Mode)</div>
+    <div id="welcomeToast"></div>
+
+    <div class="top-control-bar">
+        <select id="langSelect" class="control-btn" onchange="changeLanguage(this.value)">
+            <option value="km">🇰🇭 ខ្មែរ</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="zh">🇨🇳 中文</option>
+        </select>
+        
+        <button class="control-btn nav-arrow-btn" onclick="navWallpaper(-1)" title="រូបថយក្រោយ">◀</button>
+        <button class="control-btn" onclick="openGalleryModal()"><span id="lblSelectBg">🖼️ រើសរូប</span> (<span id="bgCounterText">1/100</span>)</button>
+        <button class="control-btn nav-arrow-btn" onclick="navWallpaper(1)" title="រូបបន្ទាប់">▶</button>
+        
+        <button class="control-btn" onclick="document.getElementById('bgFileInput').click()"><span id="lblUploadBg">📤 ផ្ទុករូប</span></button>
+        <input type="file" id="bgFileInput" accept="image/*" style="display:none;" onchange="handleCustomBgUpload(event)">
+    </div>
+
+    <div class="welcome-card-wrapper">
+        <div class="welcome-card" id="tiltCard">
+            <div class="logo-box">
+                <span class="default-icon" id="defaultIcon">🏪</span>
+                <img id="dynamicLogo" src="" alt="" style="display: none;" onerror="this.style.display='none'; document.getElementById('defaultIcon').style.display='block';">
+            </div>
+
+            <h1 id="displayShopName">Loading...</h1>
+            
+            <div class="tags-container">
+                <div class="branch-tag" id="displayBranchTag" onclick="openWelcomeBranchModal()" style="cursor:pointer;" title="ចុចដើម្បីប្តូរសាខា">សាខា៖ ទូទៅ</div>
+                <div class="status-tag" id="displayStoreStatus">🟢 កំពុងបើកលក់</div>
+            </div>
+
+            <p id="displaySubtitle">ប្រព័ន្ធគ្រប់គ្រងការលក់ និងស្តុកទំនិញឆ្លាតវៃ (ERP & POS)</p>
+            
+            <div class="buttons-group">
+                <button id="btnMenuEl" onclick="goToMenu()" class="btn-enter btn-menu">🛒 ចូលមើលម៉ឺនុយ (Digital Menu)</button>
+                <button id="btnAdminEl" onclick="openPinModal()" class="btn-enter btn-admin">🔐 ចូលប្រព័ន្ធគ្រប់គ្រង (POS / Admin)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 PIN Modal -->
+    <div class="pin-modal" id="pinModal" onclick="if(event.target === this) closePinModal()">
+        <div class="pin-pad" id="pinPadBox">
+            <h3 id="pinModalTitle" style="color:#fff; margin-bottom:15px; font-family:'Battambang'; font-size:16px;">បញ្ចូលលេខសម្ងាត់ហាង (Store PIN)</h3>
+            <div class="pin-display" id="pinDisplay">_ _ _ _</div>
+            <div class="pin-grid">
+                <button class="pin-btn" onclick="enterPin('1')">1</button>
+                <button class="pin-btn" onclick="enterPin('2')">2</button>
+                <button class="pin-btn" onclick="enterPin('3')">3</button>
+                <button class="pin-btn" onclick="enterPin('4')">4</button>
+                <button class="pin-btn" onclick="enterPin('5')">5</button>
+                <button class="pin-btn" onclick="enterPin('6')">6</button>
+                <button class="pin-btn" onclick="enterPin('7')">7</button>
+                <button class="pin-btn" onclick="enterPin('8')">8</button>
+                <button class="pin-btn" onclick="enterPin('9')">9</button>
+                <button class="pin-btn clear" onclick="clearPin()">⌫</button>
+                <button class="pin-btn" onclick="enterPin('0')">0</button>
+                <button class="pin-btn cancel" onclick="closePinModal()">X</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 Wallpaper Gallery Modal -->
+    <div class="gallery-modal" id="galleryModal" onclick="if(event.target === this) closeGalleryModal()">
+        <div class="gallery-content">
+            <div class="gallery-header">
+                <h3 id="lblGalleryTitle" style="color:#38bdf8; font-size:16px;">🖼️ វិចិត្រសាលផ្ទាំងរូបភាព (១០០ រូបភាព Fast Load)</h3>
+                <button id="lblGalleryClose" class="control-btn" style="padding:4px 10px; border-radius:8px;" onclick="closeGalleryModal()">✕ បិទ</button>
+            </div>
+            <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+    </div>
+
+    <!-- 🌟 News Ticker -->
+    <div class="news-ticker" id="newsTickerBar">
+        <div class="ticker-content" id="tickerText">
+            📢 សេចក្តីជូនដំណឹងប្រចាំថ្ងៃ៖ សូមបុគ្គលិកទាំងអស់ពិនិត្យមើលស្តុកទំនិញឱ្យបានត្រឹមត្រូវមុនពេលប្តូរវេន! ជូនពរឱ្យការលក់ដាច់ច្រើនៗ! 🚀
+        </div>
+    </div>
+
+    <script>
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+            navigator.serviceWorker.register('pwabuilder-sw.js', { scope: './' }).catch(function(err) {
+                console.log('Service Worker registration skipped: ', err);
+            });
+        }
+
+        const SUPABASE_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+        
+        let supabaseClient = null;
+        try {
+            if (window.supabase && typeof window.supabase.createClient === 'function') {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            }
+        } catch(e) {}
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_BRANCH_ID = (urlParams.get('branch') || localStorage.getItem('skm_last_branch') || 'branch_1').trim();
+        try { localStorage.setItem('skm_last_branch', SHOP_BRANCH_ID); } catch(e) {}
+        const TABLE_PARAM = urlParams.get('table') || '';
+        let currentLang = localStorage.getItem('app_lang') || 'km';
+        let branchSysSettings = {};
+
+        // 🌐 វចនានុក្រមបកប្រែពាក្យ ៣ ភាសា (ខ្មែរ / អង់គ្លេស / ចិន)
+        const i18n = {
+            km: {
+                branch: 'សាខា៖ ',
+                open: '🟢 កំពុងបើកលក់',
+                closed: '🔴 បិទសម្រាក',
+                subtitle: 'ប្រព័ន្ធគ្រប់គ្រងការលក់ និងស្តុកទំនិញឆ្លាតវៃ (ERP & POS)',
+                btnMenu: '🛒 ចូលមើលម៉ឺនុយ (Digital Menu)',
+                btnAdmin: '🔐 ចូលប្រព័ន្ធគ្រប់គ្រង (POS / Admin)',
+                btnSelectBg: '🖼️ រើសរូប',
+                btnUploadBg: '📤 ផ្ទុករូប',
+                pinTitle: 'បញ្ចូលលេខសម្ងាត់ហាង (Store PIN)',
+                pinSuccess: '✅ ស្វាគមន៍',
+                pinError: '❌ PIN ហាងមិនត្រូវ!',
+                galleryTitle: '🖼️ វិចិត្រសាលផ្ទាំងរូបភាព (១០០ រូបភាព Fast Load)',
+                galleryClose: '✕ បិទ',
+                offline: '⚠️ គ្មានអ៊ីនធឺណិត (Offline Mode)',
+                customBg: 'ផ្ទាល់ខ្លួន',
+                uploadingBg: 'កំពុង Upload រូបភាព...',
+                uploadSuccess: '✅ Upload រូបភាពចូល Cloud ជោគជ័យ!',
+                uploadFallback: '⚠️ អ៊ីនធឺណិតខ្សោយ! បានរក្សាទុកជា Base64 ជាបណ្តោះអាសន្ន។'
+            },
+            en: {
+                branch: 'Branch: ',
+                open: '🟢 Open Now',
+                closed: '🔴 Closed',
+                subtitle: 'Smart POS & ERP Management System',
+                btnMenu: '🛒 Digital Menu',
+                btnAdmin: '🔐 Management System (POS / Admin)',
+                btnSelectBg: '🖼️ Wallpapers',
+                btnUploadBg: '📤 Upload',
+                pinTitle: 'Enter Store PIN',
+                pinSuccess: '✅ Welcome',
+                pinError: '❌ Incorrect Store PIN!',
+                galleryTitle: '🖼️ Wallpaper Gallery (100 Fast Load Images)',
+                galleryClose: '✕ Close',
+                offline: '⚠️ Offline Mode',
+                customBg: 'Custom',
+                uploadingBg: 'Uploading wallpaper...',
+                uploadSuccess: '✅ Wallpaper uploaded to Cloud!',
+                uploadFallback: '⚠️ Weak connection! Saved locally as Base64.'
+            },
+            zh: {
+                branch: '分店：',
+                open: '🟢 营业中',
+                closed: '🔴 已打烊',
+                subtitle: '智能销售与库存管理系统 (ERP & POS)',
+                btnMenu: '🛒 进入电子菜单 (Digital Menu)',
+                btnAdmin: '🔐 登录管理后台 (POS / Admin)',
+                btnSelectBg: '🖼️ 选择壁纸',
+                btnUploadBg: '📤 上传壁纸',
+                pinTitle: '请输入店铺密码 (Store PIN)',
+                pinSuccess: '✅ 欢迎光临',
+                pinError: '❌ 店铺密码错误！',
+                galleryTitle: '🖼️ 精选壁纸图库 (100张极速加载)',
+                galleryClose: '✕ 关闭',
+                offline: '⚠️ 无网络连接 (离线模式)',
+                customBg: '自定义',
+                uploadingBg: '正在上传壁纸...',
+                uploadSuccess: '✅ 壁纸已成功上传至云端！',
+                uploadFallback: '⚠️ 网络较弱，已临时保存至本地！'
+            }
+        };
+
+        const wallpaperDatabase = [
+            10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 
+            20, 24, 25, 26, 27, 28, 29, 30, 36, 37, 
+            38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 
+            50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 
+            60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 
+            70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 
+            80, 81, 82, 83, 84, 85, 87, 88, 89, 90, 
+            91, 92, 93, 94, 96, 98, 100, 101, 102, 103, 
+            104, 106, 107, 108, 109, 110, 111, 112, 113, 114, 
+            115, 116, 117, 118, 119, 120, 121, 122, 123, 124
+        ].map(id => ({
+            thumb: `https://picsum.photos/id/${id}/320/200`,
+            full: `https://picsum.photos/id/${id}/1920/1080`
+        }));
+
+        let currentBgIndex = 0;
+
+        function showWelcomeToast(msg) {
+            const t = document.getElementById('welcomeToast');
+            if (!t) return;
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function navigateSafely(relativeUrl) {
+            if (window.location.protocol === 'blob:' || window.location.protocol === 'data:') {
+                showWelcomeToast(`✅ ផ្ទៀងផ្ទាត់ជោគជ័យ! (Preview Mode: ${relativeUrl})`);
+                return;
+            }
+            window.location.href = relativeUrl;
+        }
+
+        let sharedWelcomeAudioCtx = null;
+        function playClickSound() {
+            if (branchSysSettings && branchSysSettings.enableSound === false) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                if (!sharedWelcomeAudioCtx || sharedWelcomeAudioCtx.state === 'closed') {
+                    sharedWelcomeAudioCtx = new AudioContext();
+                }
+                if (sharedWelcomeAudioCtx.state === 'suspended') {
+                    sharedWelcomeAudioCtx.resume().catch(() => {});
+                }
+                const osc = sharedWelcomeAudioCtx.createOscillator();
+                const gain = sharedWelcomeAudioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(sharedWelcomeAudioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, sharedWelcomeAudioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, sharedWelcomeAudioCtx.currentTime);
+                osc.start();
+                osc.stop(sharedWelcomeAudioCtx.currentTime + 0.08);
+            } catch(e) {}
+        }
+
+        const card = document.getElementById('tiltCard');
+        if(card) {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+                card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `rotateX(0deg) rotateY(0deg)`;
+                card.style.transition = 'transform 0.5s ease';
+            });
+            card.addEventListener('mouseenter', () => card.style.transition = 'none');
+        }
+
+        // ==========================================
+        // 🌟 PIN PAD & STRICT VERIFICATION LOGIC 🌟
+        // ==========================================
+        let pinCode = '';
+        let isProcessing = false;
+
+        function openPinModal() {
+            playClickSound();
+            sessionStorage.setItem('ks2_auth_passed', 'false');
+            document.getElementById('pinModal').classList.add('show');
+            pinCode = '';
+            isProcessing = false;
+            resetPinDisplayNormal();
+            updatePinDisplay();
+        }
+
+        function closePinModal() {
+            playClickSound();
+            document.getElementById('pinModal').classList.remove('show');
+        }
+
+        function enterPin(num) {
+            if (isProcessing) return;
+            playClickSound();
+            if(pinCode.length < 4) {
+                pinCode += num;
+                updatePinDisplay();
+                if(pinCode.length === 4) {
+                    isProcessing = true;
+                    setTimeout(verifyPinAndEnter, 250);
+                }
+            }
+        }
+
+        function clearPin() {
+            if (isProcessing) return;
+            playClickSound();
+            pinCode = pinCode.slice(0, -1);
+            updatePinDisplay();
+        }
+
+        function updatePinDisplay() {
+            const display = document.getElementById('pinDisplay');
+            let text = '';
+            for(let i=0; i<4; i++) {
+                text += i < pinCode.length ? '● ' : '_ ';
+            }
+            display.innerText = text.trim();
+        }
+
+        function resetPinDisplayNormal() {
+            const display = document.getElementById('pinDisplay');
+            const box = document.getElementById('pinPadBox');
+            display.style.color = '#10b981';
+            display.style.letterSpacing = '12px';
+            box.classList.remove('shake');
+        }
+
+        function verifyPinAndEnter() {
+            const langDict = i18n[currentLang] || i18n.km;
+            const cleanEntered = pinCode.trim();
+            
+            // 🌟 1. ទាញយកតែលេខកូដហាង (Store PIN) ពី Settings ប៉ុណ្ណោះ
+            let correctStorePin = '1234'; // លេខ Default
+            try {
+                // ព្យាយាមរកក្នុង branchSysSettings បើមាន
+                if (branchSysSettings && branchSysSettings.storePin) {
+                    correctStorePin = String(branchSysSettings.storePin).trim();
+                } else {
+                    // បើគ្មាន ទៅរកក្នុង LocalStorage 
+                    const rawSys = localStorage.getItem(`ks2_${SHOP_BRANCH_ID}_sys_settings`);
+                    if (rawSys) {
+                        const parsed = JSON.parse(rawSys);
+                        if (parsed.storePin && String(parsed.storePin).trim() !== '') {
+                            correctStorePin = String(parsed.storePin).trim();
+                        }
+                    }
+                }
+            } catch(e) { console.error("Error reading PIN:", e); }
+
+            // 🌟 2. ផ្ទៀងផ្ទាត់យ៉ាងតឹងរ៉ឹងបំផុត (Strictly ONE code only)
+            if (cleanEntered === correctStorePin) {
+                // ✅ បើវាយត្រូវ 100% នឹង Store PIN
+                const display = document.getElementById('pinDisplay');
+                display.style.color = '#38bdf8';
+                display.style.letterSpacing = '2px';
+                display.innerText = langDict.pinSuccess;
+
+                sessionStorage.setItem('ks2_auth_passed', 'true');
+
+                setTimeout(() => {
+                    closePinModal();
+                    navigateSafely(`index.html?branch=${encodeURIComponent(SHOP_BRANCH_ID)}`);
+                }, 300);
+            } else {
+                // ❌ បើខុស (លោតរលាក់ក្រហម)
+                const box = document.getElementById('pinPadBox');
+                const display = document.getElementById('pinDisplay');
+                box.classList.add('shake');
+                display.style.color = '#ef4444';
+                display.style.letterSpacing = '2px';
+                display.innerText = langDict.pinError;
+
+                setTimeout(() => {
+                    pinCode = '';
+                    isProcessing = false;
+                    resetPinDisplayNormal();
+                    updatePinDisplay();
+                }, 900);
+            }
+        }
+
+        // 🌟 អនុញ្ញាតឱ្យចុច Keyboard លើកុំព្យូទ័របាន (Keyboard Support) 🌟
+        document.addEventListener('keydown', function(event) {
+            const pinModal = document.getElementById('pinModal');
+            // ធ្វើការតែពេលបើកផ្ទាំង PIN Modal ប៉ុណ្ណោះ
+            if (!pinModal || !pinModal.classList.contains('show')) return;
+
+            // បើចុចលេខ 0-9
+            if (event.key >= '0' && event.key <= '9') {
+                enterPin(event.key);
+            } 
+            // បើចុច Backspace (លុបថយក្រោយ)
+            else if (event.key === 'Backspace') {
+                clearPin();
+            } 
+            // បើចុច Delete ឬ Escape (បិទ Modal)
+            else if (event.key === 'Escape') {
+                closePinModal();
+            }
+        });
+        // ==========================================
+
+        function goToMenu() {
+            playClickSound();
+            let menuUrl = `menu.html?branch=${encodeURIComponent(SHOP_BRANCH_ID)}`;
+            if (TABLE_PARAM) menuUrl += `&table=${encodeURIComponent(TABLE_PARAM)}`;
+            navigateSafely(menuUrl);
+        }
+
+        function navWallpaper(direction) {
+            playClickSound();
+            currentBgIndex = (currentBgIndex + direction + wallpaperDatabase.length) % wallpaperDatabase.length;
+            applyAndSaveWallpaper(`url("${wallpaperDatabase[currentBgIndex].full}")`, currentBgIndex);
+        }
+
+        function openGalleryModal() {
+            playClickSound();
+            renderGalleryGrid();
+            document.getElementById('galleryModal').classList.add('show');
+        }
+
+        function closeGalleryModal() {
+            playClickSound();
+            document.getElementById('galleryModal').classList.remove('show');
+        }
+
+        function renderGalleryGrid() {
+            const grid = document.getElementById('galleryGrid');
+            if (grid.children.length > 0) return;
+            
+            grid.innerHTML = wallpaperDatabase.map((item, idx) => `
+                <div class="gallery-item ${idx === currentBgIndex ? 'active' : ''}" onclick="selectWallpaperFromGallery(${idx})">
+                    <img src="${item.thumb}" loading="lazy" onerror="this.src='https://placehold.co/320x200/0f172a/ffffff?text=${idx+1}'" alt="Wallpaper ${idx + 1}">
+                    <span class="gallery-item-number">#${idx + 1}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectWallpaperFromGallery(index) {
+            playClickSound();
+            currentBgIndex = index;
+            applyAndSaveWallpaper(`url("${wallpaperDatabase[index].full}")`, index);
+            
+            document.querySelectorAll('.gallery-item').forEach((el, i) => {
+                el.classList.toggle('active', i === index);
+            });
+            closeGalleryModal();
+        }
+
+        async function applyAndSaveWallpaper(bgStyle, index = null) {
+            document.documentElement.style.setProperty('--current-bg', bgStyle);
+            localStorage.setItem(`ks2_${SHOP_BRANCH_ID}_custom_bg`, bgStyle);
+
+            const langDict = i18n[currentLang] || i18n.km;
+            if (index !== null) {
+                document.getElementById('bgCounterText').innerText = `${index + 1}/100`;
+            } else {
+                document.getElementById('bgCounterText').innerText = langDict.customBg;
+            }
+
+            try {
+                if(supabaseClient && navigator.onLine) {
+                    let { data } = await supabaseClient.from('branch_store').select('sys_settings').eq('branch_id', SHOP_BRANCH_ID).maybeSingle();
+                    let sysObj = Object.assign({}, branchSysSettings || {}, (data && data.sys_settings) ? data.sys_settings : {});
+                    sysObj.customBg = bgStyle;
+                    branchSysSettings = sysObj;
+                    localStorage.setItem(`ks2_${SHOP_BRANCH_ID}_sys_settings`, JSON.stringify(sysObj));
+                    await supabaseClient.from('branch_store').upsert({
+                        branch_id: SHOP_BRANCH_ID,
+                        sys_settings: sysObj,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'branch_id' });
+                }
+            } catch(err) {}
+        }
+
+        async function uploadToSupabaseStorage(canvasBlob, folderName) {
+            if (!supabaseClient || !navigator.onLine) throw new Error("Offline or no DB connected");
+            
+            const fileName = `${folderName}/${SHOP_BRANCH_ID}_${Date.now()}_${Math.random().toString(36).substring(2)}.jpg`;
+            const { data, error } = await supabaseClient.storage
+                .from('shop_assets')
+                .upload(fileName, canvasBlob, { contentType: 'image/jpeg', upsert: true });
+
+            if (error) throw error;
+            const { data: publicData } = supabaseClient.storage.from('shop_assets').getPublicUrl(fileName);
+            return publicData.publicUrl;
+        }
+
+        function getCanvasBlob(canvas, quality = 0.75) {
+            return new Promise((resolve) => {
+                canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+            });
+        }
+
+        function handleCustomBgUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            playClickSound();
+            
+            showWelcomeToast((i18n[currentLang] || i18n.km).uploadingBg);
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = async function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 1600;
+                    let w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    
+                    try {
+                        const blob = await getCanvasBlob(canvas, 0.75);
+                        const cloudUrl = await uploadToSupabaseStorage(blob, 'wallpapers');
+                        const bgStyle = `url("${cloudUrl}")`;
+                        applyAndSaveWallpaper(bgStyle, null);
+                        showWelcomeToast((i18n[currentLang] || i18n.km).uploadSuccess);
+                    } catch (err) {
+                        console.warn("Cloud upload failed, using Base64 fallback:", err);
+                        const compressedBg = `url("${canvas.toDataURL('image/jpeg', 0.75)}")`;
+                        applyAndSaveWallpaper(compressedBg, null);
+                        showWelcomeToast((i18n[currentLang] || i18n.km).uploadFallback);
+                    }
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+        function updateNetworkStatus() {
+            const netEl = document.getElementById('networkStatus');
+            const langDict = i18n[currentLang] || i18n.km;
+            if(netEl) {
+                netEl.innerText = langDict.offline || '⚠️ គ្មានអ៊ីនធឺណិត (Offline Mode)';
+                netEl.style.display = navigator.onLine ? 'none' : 'block';
+            }
+        }
+
+        async function loadShopProfile() {
+            document.getElementById('langSelect').value = currentLang;
+            applyLanguageUI(currentLang);
+
+            let shopName = localStorage.getItem(`ks2_${SHOP_BRANCH_ID}_shop_name`) || 'SKM INTEGRATE';
+            let shopLogo = localStorage.getItem(`ks2_${SHOP_BRANCH_ID}_shop_logo`) || '';
+            let savedBg = localStorage.getItem(`ks2_${SHOP_BRANCH_ID}_custom_bg`) || '';
+            if (savedBg) {
+                document.documentElement.style.setProperty('--current-bg', savedBg);
+                const foundIdx = wallpaperDatabase.findIndex(item => savedBg.includes(item.full));
+                if (foundIdx !== -1) {
+                    currentBgIndex = foundIdx;
+                    document.getElementById('bgCounterText').innerText = `${foundIdx + 1}/100`;
+                } else {
+                    const langDict = i18n[currentLang] || i18n.km;
+                    document.getElementById('bgCounterText').innerText = langDict.customBg;
+                }
+            }
+
+            applyShopUI(shopName, shopLogo);
+
+            if(navigator.onLine && supabaseClient) {
+                try {
+                    // ⚡ Low-Egress: ទាញតែ Column ស្អាតៗ (មិនទាញ data_json ធំៗបើមាន shop_info/sys_settings រួច)
+                    const fetchPromise = supabaseClient.from('branch_store')
+                        .select('shop_info, sys_settings')
+                        .eq('branch_id', SHOP_BRANCH_ID)
+                        .maybeSingle();
+
+                    const timeoutPromise = new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), 4000));
+                    let { data } = await Promise.race([fetchPromise, timeoutPromise]);
+                    
+                    if (data) {
+                        let d = {};
+                        if (!data.shop_info && !data.sys_settings) {
+                            try {
+                                let { data: leg } = await supabaseClient.from('branch_store').select('data_json').eq('branch_id', SHOP_BRANCH_ID).maybeSingle();
+                                if (leg && leg.data_json) d = leg.data_json;
+                            } catch(legErr) {}
+                        }
+                        let shop = data.shop_info || d.shop_info || {};
+                        let sys = Object.assign({}, d.sysSettings || {}, data.sys_settings || {});
+
+                        shopName = shop.shopName || d.shopName || shopName;
+                        shopLogo = shop.shopLogo || d.shopLogo || shopLogo;
+                        const cloudBg = sys.customBg || d.customBg || '';
+                        if (cloudBg) {
+                            document.documentElement.style.setProperty('--current-bg', cloudBg);
+                            localStorage.setItem(`ks2_${SHOP_BRANCH_ID}_custom_bg`, cloudBg);
+                        }
+                        if (sys) {
+                            branchSysSettings = sys;
+                            const cloudTicker = branchSysSettings.tickerNews || branchSysSettings.tickerText || '';
+                            if (cloudTicker) {
+                                document.getElementById('tickerText').innerText = cloudTicker;
+                            }
+                            localStorage.setItem(`ks2_${SHOP_BRANCH_ID}_sys_settings`, JSON.stringify(branchSysSettings));
+                        }
+
+                        localStorage.setItem(`ks2_${SHOP_BRANCH_ID}_shop_name`, shopName);
+                        localStorage.setItem(`ks2_${SHOP_BRANCH_ID}_shop_logo`, shopLogo);
+                        applyShopUI(shopName, shopLogo);
+                    }
+                } catch(e) {
+                    console.warn("Load profile error:", e);
+                }
+            }
+            updateStoreStatus();
+            updateNetworkStatus();
+        }
+
+        function applyShopUI(name, logo) {
+            document.getElementById('displayShopName').innerText = name;
+            const logoImg = document.getElementById('dynamicLogo');
+            const defaultIcon = document.getElementById('defaultIcon');
+            if (logo) {
+                logoImg.src = logo;
+                logoImg.style.display = 'block';
+                defaultIcon.style.display = 'none';
+            }
+        }
+
+        function updateStoreStatus() {
+            const now = new Date();
+            const statusEl = document.getElementById('displayStoreStatus');
+            const langDict = i18n[currentLang] || i18n.km;
+
+            let isOpen = true;
+            if (branchSysSettings && branchSysSettings.toggleStoreHours && branchSysSettings.openTime && branchSysSettings.closeTime) {
+                const currentTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+                isOpen = (currentTime >= branchSysSettings.openTime && currentTime <= branchSysSettings.closeTime);
+            } else {
+                const hour = now.getHours();
+                isOpen = (hour >= 8 && hour < 21);
+            }
+
+            if (isOpen) {
+                statusEl.innerText = langDict.open;
+                statusEl.style.background = 'rgba(52, 211, 153, 0.15)';
+                statusEl.style.color = '#34d399';
+                statusEl.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+            } else {
+                statusEl.innerText = langDict.closed;
+                statusEl.style.background = 'rgba(239, 68, 68, 0.15)';
+                statusEl.style.color = '#f87171';
+                statusEl.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+            }
+        }
+
+        function changeLanguage(lang) {
+            playClickSound();
+            currentLang = lang;
+            localStorage.setItem('app_lang', lang);
+            applyLanguageUI(lang);
+            updateStoreStatus();
+            updateNetworkStatus();
+        }
+
+        function applyLanguageUI(lang) {
+            const d = i18n[lang] || i18n.km;
+            document.getElementById('displayBranchTag').innerText = d.branch + SHOP_BRANCH_ID + ' ▾';
+            document.getElementById('displaySubtitle').innerText = d.subtitle;
+            document.getElementById('btnMenuEl').innerText = d.btnMenu;
+            document.getElementById('btnAdminEl').innerText = d.btnAdmin;
+            document.getElementById('lblSelectBg').innerText = d.btnSelectBg;
+            document.getElementById('lblUploadBg').innerText = d.btnUploadBg;
+            document.getElementById('pinModalTitle').innerText = d.pinTitle;
+            document.getElementById('lblGalleryTitle').innerText = d.galleryTitle;
+            document.getElementById('lblGalleryClose').innerText = d.galleryClose;
+            document.getElementById('networkStatus').innerText = d.offline;
+            
+            const countText = document.getElementById('bgCounterText').innerText;
+            if(countText === i18n.km.customBg || countText === i18n.en.customBg || countText === i18n.zh.customBg) {
+                document.getElementById('bgCounterText').innerText = d.customBg;
+            }
+        }
+
+        window.onload = loadShopProfile;
+    </script>
+<!-- កូដសម្រាប់ទាញយករាង និងទំហំ Logo ពី Admin (អាប់ដេតចំតួ Logo របស់ Welcome) -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // រង់ចាំបន្តិចដើម្បីឱ្យប្រព័ន្ធទាញរូប Logo មកបង្ហាញសិន
+        setTimeout(() => {
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            try {
+                const rawSys = localStorage.getItem(`ks2_${branchId}_sys_settings`);
+                if (rawSys) {
+                    const sys = JSON.parse(rawSys);
+                    const logoImg = document.getElementById('dynamicLogo');
+                    
+                    if (logoImg) {
+                        const logoBox = logoImg.parentElement; // ផ្តោតលើប្រអប់ .logo-box ខាងក្រៅ
+                        
+                        // ១. កំណត់ទម្រង់រាង (Shape)
+                        if (sys.logoShape === 'rectangle') {
+                            logoBox.style.borderRadius = '12px'; // ប្តូរប្រអប់ក្រៅទៅជាចតុកោណ
+                            logoBox.style.border = 'none'; // លុបស៊ុមរង្វង់ចោលកុំឱ្យទើស
+                            logoImg.style.borderRadius = '12px'; 
+                            logoImg.style.objectFit = 'contain';
+                        } else {
+                            logoBox.style.borderRadius = '50%'; // រាងរង្វង់មូល
+                            logoBox.style.border = '2px solid rgba(16, 185, 129, 0.5)'; // ដាក់ស៊ុមរង្វង់វិញ
+                            logoImg.style.borderRadius = '50%';
+                            logoImg.style.objectFit = 'cover';
+                        }
+                        
+                        // ២. កំណត់ទំហំរូប (Scale)
+                        if (sys.logoScale) {
+                            logoImg.style.transform = `scale(${sys.logoScale})`;
+                            logoImg.style.transition = 'transform 0.3s ease';
+                        }
+                    }
+                }
+            } catch(error) {
+                console.error("កំហុសពេលទាញយកទម្រង់ Logo:", error);
+            }
+        }, 600); // ទុកពេល 0.6 វិនាទី
+    });
+</script>
+<script src="pwa_app_installer.js" defer></script>
+
+<!-- 🏢 Branch Switcher Modal on Welcome Screen -->
+<div id="welcomeBranchModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); backdrop-filter:blur(6px); z-index:9999; justify-content:center; align-items:center; padding:18px;">
+    <div style="background:#1e293b; color:#f8fafc; max-width:380px; width:100%; border-radius:20px; padding:22px; border:1px solid rgba(56,189,248,0.35); box-shadow:0 24px 60px rgba(0,0,0,0.45); text-align:center;">
+        <h3 style="margin:0 0 8px 0; font-size:17px; color:#38bdf8;">🏢 ប្តូរសាខា (Switch Branch)</h3>
+        <p style="font-size:12.5px; color:#94a3b8; margin-bottom:14px;">សូមបញ្ចូលលេខកូដសាខារបស់ហាងអ្នក៖</p>
+        <input type="text" id="welcomeBranchInput" placeholder="បញ្ចូលលេខកូដសាខា..." style="width:100%; padding:11px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.2); background:rgba(15,23,42,0.85); color:#fff; font-size:15px; font-weight:800; text-align:center; margin-bottom:14px; outline:none;" onkeydown="if(event.key==='Enter') applyWelcomeBranchSwitch()">
+        <div style="display:flex; gap:8px;">
+            <button type="button" onclick="document.getElementById('welcomeBranchModal').style.display='none'" style="flex:1; padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.2); background:transparent; color:#cbd5e1; font-weight:700; cursor:pointer;">បោះបង់</button>
+            <button type="button" onclick="applyWelcomeBranchSwitch()" style="flex:1.4; padding:10px; border-radius:12px; border:none; background:linear-gradient(135deg,#06b6d4,#10b981); color:#fff; font-weight:800; cursor:pointer;">✓ ប្តូរសាខាឥឡូវនេះ</button>
+        </div>
+    </div>
+</div>
+<script>
+    window.openWelcomeBranchModal = function() {
+        const m = document.getElementById('welcomeBranchModal');
+        const inp = document.getElementById('welcomeBranchInput');
+        if (!m || !inp) return;
+        inp.value = SHOP_BRANCH_ID || '';
+        m.style.display = 'flex';
+        setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    };
+    window.applyWelcomeBranchSwitch = function() {
+        const val = (document.getElementById('welcomeBranchInput')?.value || '').trim();
+        if (!val) return;
+        try { localStorage.setItem('skm_last_branch', val); } catch(e) {}
+        if (window.SKMDesktopBridge && typeof window.SKMDesktopBridge.setBranch === 'function') {
+            window.SKMDesktopBridge.setBranch(val);
+        }
+        const u = new URL(window.location.href);
+        u.searchParams.set('branch', val);
+        window.location.href = u.toString();
+    };
+</script>
+</body>
+</html>

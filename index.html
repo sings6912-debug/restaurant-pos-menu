@@ -1,0 +1,2729 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="stylesheet" href="print.css" media="print">
+    <link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>SKM INTEGRATE POS - ERP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=Battambang:wght@400;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css?v=12.37">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script id="skm-all-luxury-themes-script" src="all_luxury_themes.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+
+    <!-- 🌟 CSS សម្រាប់ផ្ទាំង Login បែប Glassmorphism និងតម្រង់ជួរប្រអប់ Toolbar ឱ្យស្មើគ្នា 🌟 -->
+    <style>
+        /* ចាក់សោពុម្ពអក្សរដើម Kantumruy Pro និង Nunito ឱ្យដើរគ្រប់ធាតុទាំងអស់ */
+        html, body, div, span, h1, h2, h3, h4, h5, h6, p, a, th, td, label, input, select, textarea, button {
+            font-family: 'Kantumruy Pro', 'Nunito', 'Battambang', sans-serif;
+        }
+        .fa, .fa-solid, .fas, .fa::before, .fa-solid::before, .fas::before { font-family: "Font Awesome 6 Free" !important; font-weight: 900 !important; }
+        .fa-regular, .far, .fa-regular::before, .far::before { font-family: "Font Awesome 6 Free" !important; font-weight: 400 !important; }
+        .fa-brands, .fab, .fa-brands::before, .fab::before { font-family: "Font Awesome 6 Brands" !important; font-weight: 400 !important; }
+
+        /* ជួសជុលបញ្ហាលោតបន្ទាត់ខ្មៅពេលលោតផ្ទាំង Alert */
+        .modal-overlay, #ksMsgBox {
+            transform: translate3d(0, 0, 0) !important;
+            -webkit-transform: translate3d(0, 0, 0) !important;
+            backface-visibility: hidden !important;
+            -webkit-backface-visibility: hidden !important;
+        }
+        
+        .glass-input {
+            width: 100%;
+            padding: 12px 40px 12px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px;
+            color: #ffffff;
+            outline: none;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .glass-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: normal;
+        }
+        .glass-input:focus {
+            border-color: rgba(255, 255, 255, 1);
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+        .glass-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 30px;
+            border: none;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .glass-btn:hover {
+            background: #f1f5f9;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        .glass-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* តម្រង់ជួរ និងកម្រាស់ប្រអប់ក្នុង Toolbar ឱ្យស្មើគ្នា 42px គ្រប់ផ្ទាំង */
+        .toolbar .form-control,
+        .toolbar .btn,
+        .toolbar > button,
+        .view-toggle-group {
+            height: 42px !important;
+            min-height: 42px !important;
+            max-height: 42px !important;
+            box-sizing: border-box !important;
+        }
+        .view-toggle-group .btn {
+            height: 36px !important;
+            min-height: 36px !important;
+            max-height: 36px !important;
+        }
+        .toolbar-date-range {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            background: var(--bg-dark);
+            padding: 0 8px !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--border) !important;
+            height: auto !important;
+            min-height: 42px !important;
+            max-height: none !important;
+            box-sizing: border-box !important;
+            flex-wrap: wrap !important;
+        }
+        :root.light-theme .toolbar-date-range {
+            background: #ffffff;
+        }
+        .toolbar-date-range input[type="datetime-local"],
+        .toolbar-date-range input[type="date"] {
+            width: 185px;
+            height: 36px !important;
+            min-height: 36px !important;
+            font-size: var(--fs-13) !important;
+            border: none !important;
+            background: transparent !important;
+            padding: 0 4px !important;
+            box-shadow: none !important;
+            color: var(--text-main) !important;
+        }
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                justify-content: flex-start !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow: hidden !important;
+                padding: 12px !important;
+                gap: 8px !important;
+            }
+            .toolbar > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+            }
+            .toolbar .btn,
+            .toolbar > button {
+                height: auto !important;
+                min-height: 40px !important;
+                max-height: none !important;
+                white-space: normal !important;
+                text-align: center !important;
+                justify-content: center !important;
+                line-height: 1.3 !important;
+                padding: 8px 12px !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .toolbar-date-range {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                flex-direction: column !important;
+                flex-wrap: nowrap !important;
+                align-items: stretch !important;
+                gap: 4px !important;
+                padding: 8px 10px !important;
+            }
+            .toolbar-date-range > span {
+                text-align: center !important;
+                font-size: 11px !important;
+                line-height: 1 !important;
+                opacity: 0.75;
+            }
+            .toolbar-date-range input[type="datetime-local"],
+            .toolbar-date-range input[type="date"] {
+                width: 100% !important;
+                max-width: 100% !important;
+                flex: none !important;
+                min-width: 0 !important;
+                height: 36px !important;
+                min-height: 36px !important;
+                font-size: 13px !important;
+                text-align: center !important;
+            }
+            #tab-dashboard .toolbar > div:first-child {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 8px !important;
+            }
+            #tab-dashboard .toolbar > div:first-child > button,
+            #tab-dashboard .toolbar > button {
+                width: 100% !important;
+            }
+            #skmAdvDashGroup {
+                width: 100% !important;
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }
+            #skmAdvDashGroup[style*="display: none"],
+            #skmAdvDashGroup[style*="display:none"] {
+                display: none !important;
+            }
+            #skmAdvDashGroup > button {
+                width: 100% !important;
+                min-width: 0 !important;
+            }
+            #skmAdvDashGroup > button:only-child,
+            #skmAdvDashGroup > button:nth-child(odd):last-child {
+                grid-column: 1 / -1 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ផ្ទាំងសារលោតជូនដំណឹង (Toast Notification) -->
+    <div id="toastNotification" style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 12px 24px; border-radius: 8px; z-index: 1000000; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-weight: bold; font-size: 16px; text-align: center; border: 1px solid rgba(255,255,255,0.2);"></div>
+
+    <!-- 🔒 ផ្ទាំង Login (Glassmorphism + មុខងាររើសរូប Background) -->
+    <div id="authScreen" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: url('https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=1920&auto=format&fit=crop') center/cover no-repeat; z-index: 9999; justify-content: center; align-items: center; font-family: 'Kantumruy Pro', 'Nunito', 'Battambang', sans-serif; transition: background-image 0.4s ease;">
+        
+        <!-- 🌟 របារបញ្ជាប្តូររូបភាព (Top Control Bar) 🌟 -->
+        <div style="position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 10001; flex-wrap: wrap;">
+            <button style="background: rgba(30, 41, 59, 0.65); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; padding: 8px 14px; border-radius: 50px; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.3s;" onclick="navLoginBg(-1)">◀</button>
+            <button style="background: rgba(30, 41, 59, 0.65); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; padding: 8px 14px; border-radius: 50px; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.3s;" onclick="openLoginGalleryModal()">🖼️ រើសរូប (<span id="loginBgCounterText">1/100</span>)</button>
+            <button style="background: rgba(30, 41, 59, 0.65); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; padding: 8px 14px; border-radius: 50px; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.3s;" onclick="navLoginBg(1)">▶</button>
+            <button style="background: rgba(30, 41, 59, 0.65); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; padding: 8px 14px; border-radius: 50px; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.3s;" onclick="document.getElementById('loginBgFileInput').click()">📤 ផ្ទុករូប</button>
+            <input type="file" id="loginBgFileInput" accept="image/*" style="display:none;" onchange="handleLoginBgUpload(event)">
+        </div>
+
+        <!-- ស្រមោលព្រិលៗពីក្រោយ -->
+        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(3px);"></div>
+
+        <!-- ប្រអប់ Login កញ្ចក់ថ្លា -->
+        <div style="background: rgba(255, 255, 255, 0.1); width: 100%; max-width: 380px; border-radius: 16px; padding: 40px 30px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.2); border-right: 1px solid rgba(255, 255, 255, 0.1); border-bottom: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); position: relative; z-index: 10;">
+            
+            <!-- ផ្ទាំង Login គោល -->
+            <div id="loginForm">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <span style="background: rgba(255,255,255,0.25); padding: 6px 30px; border-radius: 20px; font-size: 18px; font-weight: 900; color: white; border: 1px solid rgba(255,255,255,0.2); letter-spacing: 1px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">ចូលប្រព័ន្ធ</span>
+                </div>
+
+                <div style="position: relative; margin-bottom: 20px;">
+                    <input type="text" id="loginUsername" placeholder="Username" class="glass-input">
+                    <i class="fa-regular fa-user" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.8); font-size: 14px;"></i>
+                </div>
+
+                <div style="position: relative; margin-bottom: 20px;">
+                    <input type="password" id="loginPassword" placeholder="Password" class="glass-input">
+                    <i class="fa-solid fa-lock" id="togglePassEye" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.8); font-size: 14px; cursor: pointer; transition: 0.3s; padding: 5px;" 
+                       onclick="const p=document.getElementById('loginPassword'); if(p.type==='password'){p.type='text'; this.classList.replace('fa-lock','fa-unlock'); this.style.color='#fff';}else{p.type='password'; this.classList.replace('fa-unlock','fa-lock'); this.style.color='rgba(255,255,255,0.8)';}"
+                       onmouseover="this.style.color='#fff'" onmouseout="if(document.getElementById('loginPassword').type==='password') this.style.color='rgba(255,255,255,0.8)'"></i>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; font-size: 11px; font-weight: 600;">
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #fff;">
+                        <input type="checkbox" id="rememberMe" style="width: 13px; height: 13px; accent-color: #10b981; cursor: pointer; border: 1px solid #fff;">
+                        ចងចាំគណនីខ្ញុំ
+                    </label>
+                    <a href="#" onclick="window.toggleForgotPass(true)" style="color: #fff; text-decoration: none; transition: 0.2s;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">ភ្លេចលេខកូដ?</a>
+                </div>
+
+                <button onclick="window.handleLogin()" class="glass-btn">Login</button>
+            </div>
+
+            <!-- ផ្ទាំង Forgot Password (សង្គ្រោះគណនី) -->
+            <div id="forgotPassForm" style="display:none;">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <span style="background: rgba(255,255,255,0.25); padding: 6px 20px; border-radius: 20px; font-size: 16px; font-weight: 900; color: white; border: 1px solid rgba(255,255,255,0.2); letter-spacing: 1px;">សង្គ្រោះគណនី</span>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <input type="text" id="resetUsername" placeholder="Username" class="glass-input">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <input type="password" id="resetPin" placeholder="Recovery PIN (4 Digits)" class="glass-input">
+                </div>
+                <div style="margin-bottom: 25px;">
+                    <input type="password" id="newResetPassword" placeholder="New Password" class="glass-input">
+                </div>
+
+                <button onclick="window.handleResetPassword()" class="glass-btn" style="margin-bottom: 10px;">Reset Now</button>
+                <button onclick="window.toggleForgotPass(false)" class="glass-btn" style="background: transparent; border: 1px solid rgba(255,255,255,0.4); color: white;">Back to Login</button>
+            </div>
+        </div>
+        
+        <!-- 🌟 Gallery Modal សម្រាប់រើសរូប 🌟 -->
+        <div id="loginGalleryModal" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(10px); z-index: 10005; justify-content: center; align-items: center; padding: 20px;">
+            <div style="background: #1e293b; border: 1px solid #334155; width: 100%; max-width: 950px; height: 85vh; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.6);">
+                <div style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155;">
+                    <h3 style="color:#38bdf8; font-size:16px; margin:0;">🖼️ ជ្រើសរើសរូបភាពផ្ទៃខាងក្រោយ</h3>
+                    <button style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 4px 10px; border-radius: 8px; cursor: pointer;" onclick="document.getElementById('loginGalleryModal').style.display='none'">✕ បិទ</button>
+                </div>
+                <div id="loginGalleryGrid" style="flex: 1; overflow-y: auto; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px;">
+                    <!-- រូបភាពលោតចេញមកទីនេះ -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ផ្ទាំងចាក់សោ License -->
+    <div id="licenseLockScreen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-dark); z-index: 100001; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px;">
+        <h1 style="color: var(--danger); font-size: 32px; margin-bottom: 10px;">🔒 ប្រព័ន្ធត្រូវបានចាក់សោរ</h1>
+        <p style="color: var(--text-muted); margin-bottom: 25px; font-size: 16px;">សិទ្ធិប្រើប្រាស់របស់អ្នកបានផុតកំណត់ ឬមិនទាន់បានបញ្ចូលកូដ។ សូមទាក់ទងអ្នកអភិវឌ្ឍន៍។</p>
+        <div style="background: var(--bg-card); padding: 25px; border-radius: 12px; border: 1px solid var(--border); width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+            <input type="text" id="licenseInputBox" class="form-control" placeholder="បញ្ចូលលេខកូដ (License Key)..." style="margin-bottom: 15px; font-size: 16px; text-align: center; width: 100%;" onkeydown="if(event.key==='Enter') window.verifyAndSaveLicense()">
+            <button class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;" onclick="window.verifyNewLicense('lock')">🔓 បើកដំណើរការ</button>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" onclick="window.toggleDesktopSidebar()"></div>
+
+    <!-- របារបញ្ជីចំហៀង (Sidebar) -->
+    <div class="sidebar" id="appSidebar">
+        <div class="brand" onclick="window.openShopNameModal()" title="ចុចដើម្បីប្តូរឈ្មោះហាង ឬ Logo (Admin ប៉ុណ្ណោះ)">
+            <div id="sidebarLogoWrapper" style="width: 120px; height: 120px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                <img id="sidebarLogo" src="" style="display:none; width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s ease; border: 2px solid var(--primary); background: rgba(0,0,0,0.05); border-radius: 50%;">
+            </div>
+            <span id="displayShopName" style="display: flex; align-items: center; justify-content: center; gap: 5px;">SKM INTEGRATE <i id="editShopIcon" style="font-size: var(--fs-12); color:var(--text-muted); font-style: normal;">✏️</i></span>
+            <span class="sub-text">ប្រព័ន្ធគ្រប់គ្រង ERP & POS</span>
+        </div>
+        
+        <div style="margin: 0 15px 15px 15px; padding: 10px; background: rgba(0,0,0,0.1); border: 1px solid var(--border); border-radius: 8px; text-align: center;">
+            <div style="font-size: var(--fs-12); color: var(--text-muted);">គណនីបច្ចុប្បន្ន</div>
+            <div id="sidebarUserRoleDisplay" style="color: var(--primary); font-weight: bold; font-size: var(--fs-14); margin-top: 5px;">👑 Admin</div>
+        </div>
+
+        <div class="nav-item active" id="nav-dashboard" onclick="window.switchTab('dashboard', '📊 ផ្ទាំងព័ត៌មានទូទៅ (Dashboard)', this)"><i>📊</i> ផ្ទាំងធំ</div>
+        <div class="nav-item" id="nav-inventory" onclick="window.switchTab('inventory', '📦 គ្រប់គ្រងស្តុក (Inventory)', this)"><i>📦</i> គ្រប់គ្រងស្តុក</div>
+        <div class="nav-item" id="nav-pos" onclick="window.switchTab('pos', '🛒 ប្រព័ន្ធលក់ (Point of Sale)', this)"><i>🛒</i> ប្រព័ន្ធលក់ (POS)</div>
+        <div class="nav-item" id="nav-customers" onclick="window.switchTab('customers', '👥 គ្រប់គ្រងអតិថិជន (Customers)', this)"><i>👥</i> អតិថិជន</div>
+        <div class="nav-item" id="nav-unpaid" onclick="window.switchTab('unpaid', '📝 វិក្កយបត្រ & ទូទាត់ (Invoices)', this)"><i>📝</i> វិក្កយបត្រ & ទូទាត់</div>
+        <div class="nav-item" id="nav-expenses" onclick="window.switchTab('expenses', '📉 ការចំណាយ (Expenses)', this)"><i>📉</i> ការចំណាយ</div>
+        <div class="nav-item" id="nav-history" onclick="window.switchTab('history', '📜 ប្រវត្តិប្រតិបត្តិការ (Activity Logs)', this)"><i>📜</i> ប្រតិបត្តិការ</div>
+        <div class="nav-item" id="nav-settings" onclick="window.switchTab('settings', '⚙️ ការកំណត់ប្រព័ន្ធ (Settings)', this)"><i>⚙️</i> ការកំណត់</div>
+        <div class="nav-item" id="nav-about" onclick="window.switchTab('about', 'ℹ️ អំពីប្រព័ន្ធ (About & Version)', this)"><i>ℹ️</i> អំពីប្រព័ន្ធ</div>
+        
+        <div style="flex-grow: 1;"></div>
+        <div class="nav-item" id="nav-logout" style="color: var(--danger); border-top: 1px solid var(--border); margin-top: 10px;" onclick="window.handleLogout()"><i>🚪</i> ចាកចេញ (Logout)</div>
+    </div>
+
+    <!-- ផ្នែកបង្ហាញខាងស្តាំ (Main Content) -->
+    <div class="main-content">
+        <div class="header" id="topHeaderBar" style="background: var(--primary);">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button class="sidebar-toggle-btn" onclick="window.toggleDesktopSidebar()">☰</button>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 20px;"></span>
+                    <h2 id="pageTitle" style="font-size: var(--fs-18);">📊 ផ្ទាំងព័ត៌មានទូទៅ (Dashboard)</h2>
+                </div>
+            </div>
+            
+            <div class="header-controls" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end;">
+                <select id="globalLangSelect" onchange="if(typeof window.changeAppLanguage === 'function') window.changeAppLanguage(this.value)" style="background: rgba(0,0,0,0.25); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; padding: 5px 12px; font-size: 13px; font-weight: bold; cursor: pointer; outline: none;">
+                    <option value="km" style="color: #000;">🇰🇭 ខ្មែរ</option>
+                    <option value="en" style="color: #000;">🇬🇧 English</option>
+                    <option value="zh" style="color: #000;">🇨🇳 中文</option>
+                </select>
+
+                <div style="font-size: var(--fs-13); color: #fff; font-weight: bold; padding: 5px 12px; background: rgba(0,0,0,0.25); border-radius: 20px; display: flex; align-items: center; gap: 6px;" id="currentUserDisplay">
+                    <span>👤</span> អ្នកគ្រប់គ្រងប្រព័ន្ធ
+                </div>
+                <div style="font-size: var(--fs-13); color: #fff; display: none;" id="currentDate"></div>
+                
+                <!-- ប៊ូតុង Sync ទិន្នន័យពី Cloud -->
+                <button onclick="window.manualCloudSync()" class="btn btn-outline" style="border-color: #fde047; color: #fde047; padding: 4px 12px; font-size: 12px; border-radius: 20px; display: flex; align-items: center; gap: 5px; background: rgba(0,0,0,0.25);" title="ចុចដើម្បីទាញទិន្នន័យពី Cloud">
+                    <i class="fa-solid fa-rotate"></i> Sync
+                </button>
+                
+                <div id="globalSyncBadge" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; background: rgba(0,0,0,0.3); color: #fff; border: 1px solid rgba(255,255,255,0.4);">🟢 Synced</div>
+            </div>
+        </div>
+
+        <div class="content-body" id="mainScroller">
+            
+            <!-- ផ្ទាំងធំ (Dashboard) -->
+            <div id="tab-dashboard" class="tab-content active">
+                <div class="dashboard-grid-menu" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; margin-bottom: 25px;">
+                    <button id="grid-btn-pos" class="btn btn-primary" style="flex-direction: column; padding: 15px; font-size: 16px; height: 100px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" onclick="window.switchTab('pos', '🛒 ប្រព័ន្ធលក់ (Point of Sale)', document.getElementById('nav-pos'))"><i style="font-size: 30px; margin-bottom: 5px;">🛒</i>លក់ (POS)</button>
+                    <button id="grid-btn-inv" class="btn btn-success" style="flex-direction: column; padding: 15px; font-size: 16px; height: 100px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" onclick="window.switchTab('inventory', '📦 គ្រប់គ្រងស្តុក (Inventory)', document.getElementById('nav-inventory'))"><i style="font-size: 30px; margin-bottom: 5px;">📦</i>ស្តុកទំនិញ</button>
+                    <button id="grid-btn-unpaid" class="btn btn-warning" style="flex-direction: column; padding: 15px; font-size: 16px; height: 100px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" onclick="window.switchTab('unpaid', '📝 វិក្កយបត្រ & ទូទាត់', document.getElementById('nav-unpaid'))"><i style="font-size: 30px; margin-bottom: 5px;">📝</i>វិក្កយបត្រ</button>
+                    <button id="grid-btn-exp" class="btn btn-danger" style="flex-direction: column; padding: 15px; font-size: 16px; height: 100px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" onclick="window.switchTab('expenses', '📉 ការចំណាយ (Expenses)', document.getElementById('nav-expenses'))"><i style="font-size: 30px; margin-bottom: 5px;">📉</i>ចំណាយ</button>
+                    <button id="grid-btn-cust" class="btn btn-outline" style="flex-direction: column; padding: 15px; font-size: 16px; height: 100px; background: var(--bg-card); box-shadow: 0 4px 6px rgba(0,0,0,0.05);" onclick="window.switchTab('customers', '👥 គ្រប់គ្រងអតិថិជន', document.getElementById('nav-customers'))"><i style="font-size: 30px; margin-bottom: 5px;">👥</i>អតិថិជន</button>
+                    <button id="grid-btn-hist" class="btn btn-outline" style="flex-direction: column; padding: 15px; font-size: 16px; height: 100px; background: var(--bg-card); box-shadow: 0 4px 6px rgba(0,0,0,0.05);" onclick="window.switchTab('history', '📜 ប្រវត្តិប្រតិបត្តិការ (Activity Logs)', document.getElementById('nav-history'))"><i style="font-size: 30px; margin-bottom: 5px;">📜</i>ប្រតិបត្តិការ</button>
+                </div>
+                <div class="toolbar" style="margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span style="font-size: var(--fs-14); font-weight:bold; color: var(--text-main);">📅 ជ្រើសរើសកាលបរិច្ឆេទបង្ហាញ៖ </span>
+                        <div class="toolbar-date-range">
+                            <input type="date" id="dashDateFrom" class="form-control" onchange="window.renderDashboard()" title="ចាប់ពីថ្ងៃទី">
+                            <span style="color: var(--text-muted); font-size: var(--fs-13);">ដល់</span>
+                            <input type="date" id="dashDateTo" class="form-control" onchange="window.renderDashboard()" title="ដល់ថ្ងៃទី">
+                        </div>
+                        <button class="btn btn-outline" data-dash-preset="today" style="padding: 6px 10px; font-size: 12px;" onclick="window.setDashboardDatePreset('today')">ថ្ងៃនេះ</button>
+                        <button class="btn btn-outline" data-dash-preset="month" style="padding: 6px 10px; font-size: 12px;" onclick="window.setDashboardDatePreset('month')">ខែនេះ</button>
+                        <button class="btn btn-outline" data-dash-preset="3m" style="padding: 6px 10px; font-size: 12px;" onclick="window.setDashboardDatePreset('3m')">៣ ខែ</button>
+                        <button class="btn btn-outline" data-dash-preset="6m" style="padding: 6px 10px; font-size: 12px;" onclick="window.setDashboardDatePreset('6m')">៦ ខែ</button>
+                        <button class="btn btn-outline" data-dash-preset="1y" style="padding: 6px 10px; font-size: 12px;" onclick="window.setDashboardDatePreset('1y')">១ ឆ្នាំ</button>
+                        <button class="btn btn-outline" data-dash-preset="3y" style="padding: 6px 10px; font-size: 12px;" onclick="window.setDashboardDatePreset('3y')">៣ ឆ្នាំ</button>
+                        <button class="btn btn-outline" data-dash-preset="all" style="padding: 8px 14px; font-size: var(--fs-12);" onclick="window.resetDashboardDate()">បង្ហាញទាំងអស់</button>
+                        <span id="dashRollupStatusBadge" style="display:none; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:800; background:rgba(16,185,129,0.12); color:var(--success); border:1px solid rgba(16,185,129,0.35);"></span>
+                    </div>
+                    <!-- Z-Report Button -->
+                    <button class="btn btn-outline" style="padding: 8px 14px; font-size: var(--fs-12); border-color: #8b5cf6; color: #8b5cf6;" onclick="if(typeof window.printZReport === 'function') window.printZReport()">🖨️ បោះពុម្ពរបាយការណ៍បិទបញ្ជី (Z-Report)</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card"><span id="lblDashItems">មុខទំនិញសរុប (Items)</span><h3 id="dashTotalItems">0</h3></div>
+                    <div class="stat-card"><span id="lblDashQty">ស្តុកសរុប (Total Qty)</span><h3 id="dashTotalQty">0</h3></div>
+                    <div class="stat-card success"><span id="lblDashRev">ចំណូលលក់បាន (Revenue)</span><h3 id="dashTotalRevenue">$0.00</h3></div>
+                    <div class="stat-card danger"><span id="lblDashExp">ចំណាយសរុប (Expenses)</span><h3 id="dashTotalExpenses">$0.00</h3></div>
+                    <div class="stat-card warning"><span id="lblDashPending">ប្រាក់រង់ចាំទូទាត់ (Pending)</span><h3 id="dashTotalUnpaid">$0.00</h3></div>
+                    <div class="stat-card" style="border-left: 4px solid #8b5cf6;"><span id="lblDashProfit">ប្រាក់ចំណេញសុទ្ធ (Net Profit)</span><h3 id="dashNetProfit" style="font-weight: 900; color: #a78bfa;">$0.00</h3></div>
+                </div>
+                
+                <!-- ផ្ទាំងជូនដំណឹងថ្ងៃផុតកំណត់ទំនិញ (Expiry Alert Section) -->
+                <div id="expiryAlertSection" style="margin-bottom: 25px; display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3 style="margin-bottom: 0; color: var(--danger); font-size: var(--fs-18);">🚨 ថ្នាំជិតផុតកំណត់ (Expired / Near Expiry Alert)</h3>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; border-color: #0284c7; color: #0284c7;" onclick="window.sendExpiryTelegramAlert && window.sendExpiryTelegramAlert(false)">📲 ផ្ញើ Telegram</button>
+                            <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="window.toggleSection('expiryAlertTableContainer')">🔽 បិទ/បើក</button>
+                        </div>
+                    </div>
+                    <div id="expiryAlertTableContainer" style="transition: all 0.3s ease; overflow: hidden;">
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr><th>ឈ្មោះទំនិញ/ថ្នាំ</th><th>ប្រភេទ</th><th>ថ្ងៃផុតកំណត់</th><th>ស្ថានភាព</th><th>សកម្មភាព</th></tr>
+                                </thead>
+                                <tbody id="expiryAlertTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ផ្ទាំងទំនិញជិតអស់ពីស្តុក -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin-bottom: 0; color: var(--primary); font-size: var(--fs-18);">ជិតអស់ពីស្តុក (Low Stock Alert)</h3>
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="window.toggleSection('lowStockCardContainer')">🔽 បិទ/បើក</button>
+                </div>
+                <div id="lowStockCardContainer" style="transition: all 0.3s ease; overflow: hidden;">
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>ឈ្មោះទំនិញ</th><th>ប្រភេទ</th><th>ស្តុកនៅសល់</th><th>សកម្មភាព</th></tr>
+                            </thead>
+                            <tbody id="lowStockTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 25px; margin-bottom: 15px; color: var(--success); font-size: var(--fs-18);">🏆 ទំនិញលក់ដាច់ជាងគេ (Top Selling Items)</h3>
+                <div class="table-responsive"><table><thead><tr><th>ចំណាត់ថ្នាក់</th><th>ឈ្មោះទំនិញ</th><th>ចំនួនលក់បាន</th><th>ចំណូលសរុប</th></tr></thead><tbody id="topSellingTable"></tbody></table></div>
+            </div>
+
+            <!-- ផ្ទាំងស្តុក (Inventory) -->
+            <div id="tab-inventory" class="tab-content">
+                <div class="toolbar" style="display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; gap: 10px; width: 100%; align-items: center; flex-wrap: nowrap;">
+                        <input type="text" id="searchInput" class="form-control" placeholder="🔍 ស្វែងរកទូទៅ (លេខកូដ, ឈ្មោះ)..." oninput="window.debounceInventorySearch ? window.debounceInventorySearch() : window.renderInventory()" style="flex: 1; height: 42px;">
+                        
+                        <div class="view-toggle-group" style="display: flex; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border); overflow: hidden; flex-shrink: 0; height: 42px; align-items: center; padding: 2px; gap: 2px;">
+                            <button id="btnGridView" class="btn" style="border: none; border-radius: 6px; padding: 6px 10px; background: var(--primary); color: #fff; height: 36px; display: flex; align-items: center; justify-content: center;" onclick="window.setInventoryView('grid')" title="មើលជាកាតធំ">🔲</button>
+                            <button id="btnCompactView" class="btn" style="border: none; border-radius: 6px; padding: 6px 10px; background: transparent; color: var(--text-main); height: 36px; display: flex; align-items: center; justify-content: center; font-size: 16px;" onclick="window.setInventoryView('compact')" title="មើលជាកាតតូច (រូបតូចដូច POS)">⊞</button>
+                            <button id="btnListView" class="btn" style="border: none; border-radius: 6px; padding: 6px 10px; background: transparent; color: var(--text-main); height: 36px; display: flex; align-items: center; justify-content: center;" onclick="window.setInventoryView('list')" title="មើលជាបញ្ជីអក្សរ">📄</button>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; width: 100%; align-items: center; flex-wrap: wrap;">
+                        <select id="filterCategory" class="form-control" onchange="window.renderInventory()" style="flex: 1; min-width: 130px; height: 42px;"><option value="all">គ្រប់ប្រភេទ</option></select>
+                        <select id="filterStatus" class="form-control" onchange="window.renderInventory()" style="flex: 1; min-width: 130px; height: 42px;"><option value="all">គ្រប់ស្ថានភាពស្តុក</option><option value="in_stock">✅ នៅមានស្តុក (>0)</option><option value="out_stock">❌ អស់ស្តុក (0)</option></select>
+                        <select id="sortInventory" class="form-control" onchange="window.renderInventory()" style="flex: 1; min-width: 130px; height: 42px;">
+                            <option value="newest">ថ្មីបំផុត</option>
+                            <option value="qty_asc">ស្តុកតិចទៅច្រើន</option>
+                            <option value="qty_desc">ស្តុកច្រើនទៅតិច</option>
+                        </select>
+                        <select id="itemsPerPageSelect" class="form-control" onchange="window.changeItemsPerPage(this.value)" style="flex: 1; min-width: 100px; height: 42px;">
+                            <option value="10">បង្ហាញ 10</option>
+                            <option value="20" selected>បង្ហាញ 20</option>
+                            <option value="50">បង្ហាញ 50</option>
+                            <option value="100">បង្ហាញ 100</option>
+                            <option value="all">ទាំងអស់</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; width: 100%; align-items: center; justify-content: flex-end; flex-wrap: wrap;" id="inventoryActionButtonsGroup">
+                        <input type="file" id="importCSVFile" accept=".csv" style="display: none;" onchange="window.importCSV(event)">
+                        <div style="display: flex; gap: 5px;" id="inventoryExcelAction">
+                            <button class="btn btn-outline" onclick="document.getElementById('importCSVFile').click()" title="Import Excel (CSV)">📥 Import Excel (CSV)</button>
+                            <button class="btn btn-outline" onclick="window.exportCSV()" title="Export Excel (CSV)">📤 Export Excel (CSV)</button>
+                        </div>
+                        <button class="btn btn-primary" onclick="window.openProductModal()" id="btnAddNewProduct">➕ បន្ថែមទំនិញ</button>
+                    </div>
+                </div>
+                
+                <div id="productGridContainer"></div>
+                
+                <div id="inventoryPagination" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px; padding-bottom: 20px;"></div>
+            </div>
+
+            <!-- ផ្ទាំងលក់ (POS) -->
+            <div id="tab-pos" class="tab-content">
+                <div class="pos-container">
+                    <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%;">
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px; width: 100%; flex-wrap: nowrap; flex-shrink: 0; align-items: center;">
+                            <input type="text" id="posSearch" class="form-control" placeholder="🔍 ស្វែងរក ឬ ស្កេនបាកូដ រួចចុច Enter..." oninput="window.debouncePosSearch ? window.debouncePosSearch() : window.renderPOSProducts()" onkeydown="window.handleBarcodeScan(event)" style="flex: 1; min-width: 150px; width: auto; height: 42px;">
+                            
+                            <div class="view-toggle-group" style="display: flex; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border); overflow: hidden; flex-shrink: 0; width: auto; height: 42px; align-items: center; padding: 2px; gap: 2px;">
+                                <button id="btnPOSGridView" class="btn" style="border: none; border-radius: 6px; padding: 6px 10px; background: var(--primary); color: #fff; height: 36px; display: flex; align-items: center; justify-content: center;" onclick="window.setPOSView('grid')" title="មើលជារូបភាព">🔲</button>
+                                <button id="btnPOSListView" class="btn" style="border: none; border-radius: 6px; padding: 6px 10px; background: transparent; color: var(--text-main); height: 36px; display: flex; align-items: center; justify-content: center;" onclick="window.setPOSView('list')" title="មើលជាបញ្ជីអក្សរ">📄</button>
+                            </div>
+                        </div>
+                        
+                        <div id="posCategoryTabs"></div>
+
+                        <div id="posProductGridContainer" style="flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 20px;"></div>
+                    </div>
+                    
+                    <div class="pos-cart" id="mobileCartContainer">
+                        <div class="cart-header"><span id="lblCartHeaderTitle">🛒 កន្ត្រកទំនិញ</span> <button id="btnClearCartBtn" class="btn-outline" style="border:none; padding:4px 8px; font-size:var(--fs-13);" onclick="window.clearCart()" title="លុបទំនិញទាំងអស់ចេញពីកន្ត្រក">🗑️ បោះបង់</button></div>
+                        <div class="cart-items" id="cartItems"><div style="text-align: center; color: var(--text-muted); margin-top: 50px; font-size: var(--fs-14);">មិនទាន់មានទំនិញទេ</div></div>
+                        
+                        <div class="cart-summary-toggle" id="toggleCartBtn" onclick="window.toggleCartSummary()">
+                            <span id="mobileCartTotalInfo">▲ ផ្ទាំងគិតលុយ (Checkout) - 0 មុខ ($0.00) ▲</span>
+                        </div>
+                        
+                        <div class="cart-summary" id="cartSummaryBody">
+                            <div class="summary-row" id="posSellerRowContainer" style="align-items: center; border-bottom: 1px dashed var(--border); padding-bottom: 8px; margin-bottom: 10px;">
+                                <span id="lblSellerText" style="font-size: var(--fs-13); color: var(--text-muted);">អ្នកលក់ (Seller):</span>
+                                <span id="posCurrentSellerDisplay" style="font-weight: bold; color: var(--primary); font-size: var(--fs-14);">Admin</span>
+                            </div>
+
+                            <div class="summary-row" style="align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                                <span id="lblRateText" style="font-size: var(--fs-13); color: var(--text-muted);">អត្រាប្តូរប្រាក់ (Rate):</span>
+                                <span style="display:flex; align-items:center; gap:5px;"><input type="number" id="globalExchangeRate" class="form-control" style="width: 80px; padding: 2px 5px; height: 28px; text-align: center;" value="4000" oninput="window.renderCart()" onchange="if(typeof window.saveExchangeRate==='function') window.saveExchangeRate(this.value)"> ៛</span>
+                            </div>
+                            <div class="summary-row" style="margin-top: 10px;"><span id="lblQtyText">សរុបចំនួន (Qty):</span><span id="cartTotalQty" style="font-weight:bold;">0</span></div>
+                            
+                            <div class="summary-row" id="posDiscountContainer" style="align-items: center;">
+                                <span style="display:flex; align-items:center; gap:5px;">
+                                    <span id="lblDiscountText">បញ្ចុះតម្លៃ:</span> 
+                                    <input type="number" id="posDiscount" class="form-control" style="width: 60px; padding: 2px 5px; height: 28px; text-align: center;" placeholder="0" oninput="window.renderCart()" min="0">
+                                    <select id="posDiscountType" class="form-control" style="width: 50px; padding: 2px; height: 28px; font-size: var(--fs-13);" onchange="window.renderCart()">
+                                        <option value="%">%</option>
+                                        <option value="$">$</option>
+                                    </select>
+                                </span>
+                                <span id="cartDiscountAmount" style="color: var(--danger);">-$0.00</span>
+                            </div>
+                            <div class="summary-row" id="posTaxContainer" style="align-items: center; display: none;">
+                                <span><span id="lblTaxText">ពន្ធអាករ</span> (VAT <span id="cartTaxRateDisplay">0</span>%):</span>
+                                <span id="cartTaxAmount" style="color: var(--warning);">+$0.00</span>
+                            </div>
+
+                            <div class="summary-row summary-total"><span id="lblTotalText">សរុបទឹកប្រាក់:</span><span style="text-align:right;"><div id="cartTotalAmount">$0.00</div><div id="cartTotalAmountRiel" style="font-size: var(--fs-14); color: var(--text-muted); font-weight: normal; margin-top: 4px;"></div></span></div>
+                            
+                            <div id="posCustomerInputContainer" style="background: rgba(128,128,128,0.05); padding: 10px; border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--border); transition: 0.3s;">
+                                <input type="text" id="posCustomerName" class="form-control" placeholder="ឈ្មោះអតិថិជន (ចាំបាច់បើមិនទាន់ទូទាត់)" list="customerDatalist" onchange="window.autoFillCustomerPhone('pos')" style="margin-bottom: 8px; font-size: var(--fs-13); width: 100%; transition: 0.3s;">
+                                <input type="text" id="posCustomerPhone" class="form-control" placeholder="លេខទូរស័ព្ទ (ជាជម្រើស)" style="font-size: var(--fs-13); width: 100%;">
+                                <datalist id="customerDatalist"></datalist>
+                            </div>
+
+                            <div id="posTableInputContainer" style="background: rgba(6, 182, 212, 0.05); padding: 10px; border-radius: 8px; margin-bottom: 12px; border: 1px dashed var(--primary); display: none;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 5px;">
+                                    <label style="font-size: var(--fs-13); font-weight: bold; color: var(--text-main); margin: 0;">🪑 ជ្រើសរើសតុ / VIP:</label>
+                                    <button type="button" class="btn btn-outline" style="padding: 3px 8px; font-size: 11px; border-color: var(--primary); color: var(--primary);" onclick="window.toggleAddCustomTableBox()">➕ ថែមតុ / VIP</button>
+                                </div>
+                                <select id="posTableSelect" class="form-control" style="width: 100%; font-size: var(--fs-14); font-weight: bold; border-color: var(--primary);" onchange="window.handleTableSelectionChange()">
+                                    <option value="">-- សូមជ្រើសរើសតុ --</option>
+                                </select>
+                                <div id="posQuickAddTableBox" style="display: none; margin-top: 8px; gap: 6px; align-items: center;">
+                                    <input type="text" id="posNewCustomTableInput" class="form-control" placeholder="ឧ. VIP 1, បន្ទប់ VIP, តុថែម..." style="font-size: 12px; padding: 6px 10px; height: 34px;" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.addQuickCustomTable();}">
+                                    <button type="button" class="btn btn-primary" style="padding: 6px 10px; font-size: 12px; height: 34px;" onclick="window.addQuickCustomTable()">រក្សាទុក</button>
+                                </div>
+                            </div>
+
+                            <div class="pos-checkout-btns">
+                                <button id="btnCheckoutPreorder" class="btn" style="background: #8b5cf6; color: white; display: none;" onclick="window.validateTableAndProceed('preorder')">📝 កក់ប្រាក់</button>
+                                <button id="btnCheckoutUnpaid" class="btn btn-warning" onclick="window.validateTableAndProceed('unpaid')">📝 រង់ចាំទូទាត់</button>
+                                <button id="btnCheckoutPaid" class="btn btn-success" onclick="window.validateTableAndProceed('paid')">💰 ទូទាត់រួច</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ផ្ទាំងវិក្កយបត្ររង់ចាំទូទាត់ (Unpaid/Invoices) -->
+            <div id="tab-unpaid" class="tab-content">
+                <div class="toolbar" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <input type="text" id="searchUnpaid" class="form-control" placeholder="🔍 ស្វែងរកទូទៅ..." oninput="window.debounceUnpaidSearch ? window.debounceUnpaidSearch() : window.renderUnpaid()" style="flex: 1; min-width: 180px;">
+                    <div class="toolbar-date-range">
+                        <input type="datetime-local" step="1" id="invoiceDateFrom" class="form-control" onchange="window.renderUnpaid()" title="ចាប់ពីថ្ងៃទី និងម៉ោង">
+                        <span style="color: var(--text-muted); font-size: var(--fs-12);">-</span>
+                        <input type="datetime-local" step="1" id="invoiceDateTo" class="form-control" onchange="window.renderUnpaid()" title="ដល់ថ្ងៃទី និងម៉ោង">
+                    </div>
+                    
+                    <select id="invoiceItemsPerPageSelect" class="form-control" onchange="window.changeInvoiceItemsPerPage(this.value)" style="width: 125px;">
+                        <option value="10">បង្ហាញ 10</option>
+                        <option value="20" selected>បង្ហាញ 20</option>
+                        <option value="50">បង្ហាញ 50</option>
+                        <option value="100">បង្ហាញ 100</option>
+                        <option value="all">ទាំងអស់</option>
+                    </select>
+                    
+                    <button class="btn btn-outline" style="color: var(--success); border-color: var(--success);" onclick="window.exportInvoicesCSV()">📥 ទាញយក (Excel)</button>
+                </div>
+                
+                <div class="table-responsive">
+                    <table id="mainUnpaidTable">
+                        <thead>
+                            <tr class="header-row">
+                                <th onclick="window.sortTable('mainUnpaidTable', 0)">លេខវិក្កយបត្រ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainUnpaidTable', 1)">កាលបរិច្ឆេទ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainUnpaidTable', 2)">ឈ្មោះអតិថិជន <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainUnpaidTable', 3)">ទំនិញ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainUnpaidTable', 4, 'number')">សរុប <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainUnpaidTable', 5)">ស្ថានភាព <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainUnpaidTable', 6)">អ្នកលក់ <span>⬍</span></th>
+                                <th style="text-align:center;">សកម្មភាព</th>
+                            </tr>
+                            <tr class="filter-row">
+                                <th><input type="text" class="col-filter" id="unpaidFilterCol0" onkeyup="window.filterTable('mainUnpaidTable')" placeholder="លេខ..."></th>
+                                <th><input type="text" class="col-filter" id="unpaidFilterCol1" onkeyup="window.filterTable('mainUnpaidTable')" placeholder="កាលបរិច្ឆេទ..."></th>
+                                <th><input type="text" class="col-filter" id="unpaidFilterCol2" onkeyup="window.filterTable('mainUnpaidTable')" placeholder="អតិថិជន..."></th>
+                                <th><input type="text" class="col-filter" id="unpaidFilterCol3" onkeyup="window.filterTable('mainUnpaidTable')" placeholder="ទំនិញ..."></th>
+                                <th><input type="text" class="col-filter" id="unpaidFilterCol4" onkeyup="window.filterTable('mainUnpaidTable')" placeholder="សរុប..."></th>
+                                <th><input type="text" class="col-filter" id="unpaidFilterCol5" onkeyup="window.filterTable('mainUnpaidTable')" placeholder="ស្ថានភាព..."></th>
+                                <th><input type="text" class="col-filter" id="unpaidFilterCol6" onkeyup="window.filterTable('mainUnpaidTable')" placeholder="អ្នកលក់..."></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="unpaidTable"></tbody>
+                    </table>
+                </div>
+                
+                <div id="invoicePagination" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px;"></div>
+                
+                <div style="margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.05); border-radius: 8px; border: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 20px;">
+                    <div style="font-size: var(--fs-14);">សរុបទូទាត់រួច: <span id="summaryInvoicePaid" style="color: var(--success); font-weight: bold; font-size: var(--fs-18);">$0.00</span></div>
+                    <div style="font-size: var(--fs-14);">សរុបរង់ចាំទូទាត់: <span id="summaryInvoiceUnpaid" style="color: var(--warning); font-weight: bold; font-size: var(--fs-18);">$0.00</span></div>
+                </div>
+            </div>
+
+            <!-- ផ្ទាំងការចំណាយ (Expenses) -->
+            <div id="tab-expenses" class="tab-content">
+                <div class="toolbar" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <input type="text" id="searchExpense" class="form-control" placeholder="🔍 ស្វែងរកការចំណាយ..." oninput="window.debounceExpenseSearch ? window.debounceExpenseSearch() : window.renderExpenses()" style="flex: 1; min-width: 180px;">
+                    
+                    <div class="toolbar-date-range">
+                        <input type="datetime-local" step="1" id="expenseDateFrom" class="form-control" onchange="window.renderExpenses()" title="ចាប់ពីថ្ងៃទី និងម៉ោង">
+                        <span style="color: var(--text-muted); font-size: var(--fs-12);">-</span>
+                        <input type="datetime-local" step="1" id="expenseDateTo" class="form-control" onchange="window.renderExpenses()" title="ដល់ថ្ងៃទី និងម៉ោង">
+                    </div>
+
+                    <select id="expenseItemsPerPageSelect" class="form-control" onchange="window.changeExpenseItemsPerPage(this.value)" style="width: 125px;">
+                        <option value="10">បង្ហាញ 10</option>
+                        <option value="20" selected>បង្ហាញ 20</option>
+                        <option value="50">បង្ហាញ 50</option>
+                        <option value="100">បង្ហាញ 100</option>
+                        <option value="all">ទាំងអស់</option>
+                    </select>
+
+                    <button class="btn btn-primary" onclick="window.openExpenseModal()">➕ កត់ត្រាចំណាយថ្មី</button>
+                </div>
+                
+                <div class="table-responsive">
+                    <table id="mainExpenseTable">
+                        <thead>
+                            <tr class="header-row">
+                                <th onclick="window.sortTable('mainExpenseTable', 0)">កាលបរិច្ឆេទ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainExpenseTable', 1)">ចំណាត់ថ្នាក់ (Category) <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainExpenseTable', 2, 'number')">ទឹកប្រាក់ចំណាយ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainExpenseTable', 3)">បរិយាយ / ចំណាំ <span>⬍</span></th>
+                                <th style="text-align: center;">សកម្មភាព</th>
+                            </tr>
+                             <tr class="filter-row">
+                                <th><input type="text" class="col-filter" id="expenseFilterCol0" onkeyup="window.filterTable('mainExpenseTable')" placeholder="កាលបរិច្ឆេទ..."></th>
+                                <th><input type="text" class="col-filter" id="expenseFilterCol1" onkeyup="window.filterTable('mainExpenseTable')" placeholder="ចំណាត់ថ្នាក់..."></th>
+                                <th><input type="text" class="col-filter" id="expenseFilterCol2" onkeyup="window.filterTable('mainExpenseTable')" placeholder="ទឹកប្រាក់..."></th>
+                                <th><input type="text" class="col-filter" id="expenseFilterCol3" onkeyup="window.filterTable('mainExpenseTable')" placeholder="ចំណាំ..."></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenseTableBody"></tbody>
+                    </table>
+                </div>
+                
+                <div id="expensePagination" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px;"></div>
+
+                <div style="margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.05); border-radius: 8px; border: 1px solid var(--border); display: flex; justify-content: flex-end;">
+                    <div style="font-size: var(--fs-16);">សរុបប្រាក់ចំណាយទាំងអស់: <span id="summaryTotalExpense" style="color: var(--danger); font-weight: bold; font-size: var(--fs-20);">$0.00</span></div>
+                </div>
+            </div>
+
+            <!-- ផ្ទាំងអតិថិជន (Customers) -->
+            <div id="tab-customers" class="tab-content">
+                <div class="toolbar" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <input type="text" id="searchCustomer" class="form-control" placeholder="🔍 ស្វែងរកទូទៅ..." oninput="window.debounceCustomerSearch ? window.debounceCustomerSearch() : window.renderCustomers()" style="flex: 1; min-width: 200px;">
+                    
+                    <select id="customerItemsPerPageSelect" class="form-control" onchange="window.changeCustomerItemsPerPage(this.value)" style="width: 125px;">
+                        <option value="10">បង្ហាញ 10</option>
+                        <option value="20" selected>បង្ហាញ 20</option>
+                        <option value="50">បង្ហាញ 50</option>
+                        <option value="100">បង្ហាញ 100</option>
+                        <option value="all">ទាំងអស់</option>
+                    </select>
+
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                        <input type="file" id="importCustomerFile" accept=".json" style="display: none;" onchange="window.importCustomers(event)">
+                        <button class="btn btn-outline" onclick="window.exportCustomers()">📤 Export JSON</button>
+                        <button class="btn btn-outline" onclick="document.getElementById('importCustomerFile').click()">📥 Import JSON</button>
+                        <button class="btn btn-primary" onclick="window.openCustomerModal()">➕ បន្ថែមអតិថិជន</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="mainCustomerTable">
+                        <thead>
+                            <tr class="header-row">
+                                <th onclick="window.sortTable('mainCustomerTable', 0)">ឈ្មោះអតិថិជន <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainCustomerTable', 1)">លេខទូរស័ព្ទ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainCustomerTable', 2, 'number')">សរុបទិញ (Paid) <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainCustomerTable', 3, 'number')">រង់ចាំទូទាត់ (Unpaid) <span>⬍</span></th>
+                                <th style="text-align: center;">សកម្មភាព</th>
+                            </tr>
+                            <tr class="filter-row">
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainCustomerTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainCustomerTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainCustomerTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainCustomerTable')" placeholder="ស្វែងរក..."></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="customerTable"></tbody>
+                    </table>
+                </div>
+                
+                <div id="customerPagination" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px;"></div>
+            </div>
+
+            <!-- ផ្ទាំងប្រវត្តិប្រតិបត្តិការ (History Log) -->
+            <div id="tab-history" class="tab-content">
+                <div class="toolbar" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <input type="text" id="historySearch" class="form-control" placeholder="🔍 ស្វែងរកទូទៅ..." oninput="window.debounceHistorySearch ? window.debounceHistorySearch() : window.renderHistory()" style="flex: 1; min-width: 180px;">
+                    <div class="toolbar-date-range">
+                        <input type="datetime-local" step="1" id="historyDateFrom" class="form-control" onchange="window.renderHistory()">
+                        <span style="color: var(--text-muted); font-size: var(--fs-12);">-</span>
+                        <input type="datetime-local" step="1" id="historyDateTo" class="form-control" onchange="window.renderHistory()">
+                    </div>
+                    
+                    <select id="historyItemsPerPageSelect" class="form-control" onchange="window.changeHistoryItemsPerPage(this.value)" style="width: 125px;">
+                        <option value="10">បង្ហាញ 10</option>
+                        <option value="20" selected>បង្ហាញ 20</option>
+                        <option value="50">បង្ហាញ 50</option>
+                        <option value="100">បង្ហាញ 100</option>
+                        <option value="all">ទាំងអស់</option>
+                    </select>
+                    
+                    <button class="btn btn-outline" onclick="window.clearHistory()">🗑️ លុបប្រវត្តិទាំងអស់</button>
+                </div>
+                <div class="table-responsive">
+                    <table id="mainHistoryTable">
+                        <thead>
+                            <tr class="header-row">
+                                <th onclick="window.sortTable('mainHistoryTable', 0)">កាលបរិច្ឆេទ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainHistoryTable', 1)">សកម្មភាព <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainHistoryTable', 2)">ឈ្មោះទំនិញ/អតិថិជន <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainHistoryTable', 3)">ប្រភេទ <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainHistoryTable', 4, 'number')">ចំនួន <span>⬍</span></th>
+                                <th onclick="window.sortTable('mainHistoryTable', 5)">ចំណាំ <span>⬍</span></th>
+                            </tr>
+                            <tr class="filter-row">
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainHistoryTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainHistoryTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainHistoryTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainHistoryTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainHistoryTable')" placeholder="ស្វែងរក..."></th>
+                                <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainHistoryTable')" placeholder="ស្វែងរក..."></th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable"></tbody>
+                    </table>
+                </div>
+                
+                <div id="historyPagination" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px;"></div>
+            </div>
+
+            <!-- ផ្ទាំងការកំណត់ (Settings) -->
+            <div id="tab-settings" class="tab-content">
+                <div style="max-width: 900px; margin: auto; display: flex; flex-direction: column; gap: 25px;">
+                    <div style="background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary);">
+                        <h2 style="font-size: var(--fs-20); margin-bottom: 20px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px;">🎨 ការកំណត់រូបរាង និងពណ៌ (Appearance & Colors)</h2>
+                        
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; font-size: var(--fs-16); font-weight: bold; margin-bottom: 15px;">ពណ៌ផ្ទៃខាងក្រោយ (Theme Mode):</label>
+                            <div style="display: flex; gap: 15px;">
+                                <button id="themeModeDarkBtn" class="btn btn-outline active" style="flex: 1; justify-content: center; padding: 12px;" onclick="window.setThemeMode('dark')">🌙 ងងឹត (Dark)</button>
+                                <button id="themeModeLightBtn" class="btn btn-outline" style="flex: 1; justify-content: center; padding: 12px;" onclick="window.setThemeMode('light')">☀️ ភ្លឺ (Light)</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: var(--fs-16); font-weight: bold; margin-bottom: 15px;">ពណ៌គោល (Accent Color):</label>
+                            <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center;" id="colorSwatchesContainer">
+                                <div class="color-swatch active" data-color="#10b981" style="background-color: #10b981;" onclick="window.setAccentColor('#10b981', '#059669')" title="បៃតង (Emerald Green)"></div>
+                                <div class="color-swatch" data-color="#38bdf8" style="background-color: #38bdf8;" onclick="window.setAccentColor('#38bdf8', '#0284c7')" title="ខៀវ (Sky Blue)"></div>
+                                <div class="color-swatch" data-color="#be123c" style="background-color: #be123c;" onclick="window.setAccentColor('#be123c', '#9f1239')" title="ក្រហម (Rose Red)"></div>
+                                <div class="color-swatch" data-color="#8b5cf6" style="background-color: #8b5cf6;" onclick="window.setAccentColor('#8b5cf6', '#6d28d9')" title="ស្វាយ (Purple)"></div>
+                                <div class="color-swatch" data-color="#f59e0b" style="background-color: #f59e0b;" onclick="window.setAccentColor('#f59e0b', '#b45309')" title="ទឹកក្រូច (Amber)"></div>
+                                <div class="color-swatch" data-color="#64748b" style="background-color: #64748b;" onclick="window.setAccentColor('#64748b', '#475569')" title="ប្រផេះ (Slate)"></div>
+                                
+                                <div style="display: flex; align-items: center; gap: 10px; margin-left: 10px; border-left: 2px solid var(--border); padding-left: 15px;">
+                                    <label for="customColorPicker" style="font-size: var(--fs-14); cursor: pointer; color: var(--text-muted);">ជ្រើសរើសពណ៌ផ្សេង:</label>
+                                    <input type="color" id="customColorPicker" style="width: 40px; height: 40px; padding: 0; border: none; cursor: pointer; outline: none; background: transparent; border-radius: 8px;" onchange="window.handleCustomColor(this.value)" title="ចុចដើម្បីរើសពណ៌តាមចិត្ត">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="branchThemeSyncBox" style="margin-top: 22px; padding: 14px 16px; border-radius: 10px; background: rgba(16, 185, 129, 0.08); border: 1px dashed var(--primary); display: none;">
+                            <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: var(--fs-15); font-weight: bold; color: var(--text-main);">
+                                <input type="checkbox" id="setSyncBranchTheme" onchange="window.toggleBranchThemeSync && window.toggleBranchThemeSync(this.checked)" style="width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer;">
+                                <span>☁️ ប្រើ Theme នេះដូចគ្នាគ្រប់ម៉ាស៊ីនក្នុងសាខានេះ (Branch-Wide Theme Sync)</span>
+                            </label>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; margin-left: 32px; line-height: 1.5;">
+                                • <b>បិទ (លំនាំដើម)៖</b> Theme ប្តូរតែលើម៉ាស៊ីននេះប៉ុណ្ណោះ (Local) — មិនប៉ះពាល់ម៉ាស៊ីនផ្សេង ឬសាខាផ្សេងទេ។<br>
+                                • <b>បើក៖</b> គ្រប់ទូរស័ព្ទ / iPad / PC ដែលបើកសាខានេះនឹងទាញយក Theme ដូចគ្នាទាំងអស់ដោយស្វ័យប្រវត្តិ។
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid #8b5cf6;">
+                        <h2 style="font-size: var(--fs-20); margin-bottom: 20px; color: #8b5cf6; border-bottom: 1px solid var(--border); padding-bottom: 10px;">📦 មុខងារទំនិញ និងការលក់ពិសេស</h2>
+                        
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:15px; cursor:pointer; font-size: var(--fs-16);">
+                            <input type="checkbox" id="setCondition" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;">
+                            <span><strong style="color:var(--text-main);">ស្ថានភាពទំនិញ (Item Condition):</strong> សម្រាប់បញ្ជាក់ពីគុណភាព Figure (ឧ. MISB, Loose)។</span>
+                        </label>
+                        <div id="conditionListContainer" style="display:none; margin-left: 34px; margin-bottom: 20px;">
+                            <input type="text" id="setConditionList" class="form-control" placeholder="ឧ. MISB, Loose, New, Used" onchange="window.saveSysSettings()" style="width: 100%; max-width: 400px; font-size: var(--fs-13);">
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 5px;">(សរសេរស្ថានភាពដោយខណ្ឌដោយសញ្ញាក្បៀស ",")</div>
+                        </div>
+
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:15px; cursor:pointer; font-size: var(--fs-16);">
+                            <input type="checkbox" id="setExpiry" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;">
+                            <span><strong style="color:var(--text-main);">កាលបរិច្ឆេទផុតកំណត់ (Expiry Date):</strong> បើកមុខងារកត់ត្រាថ្ងៃផុតកំណត់ និងប្រព័ន្ធផ្ដល់ដំណឹង (Alert) ទំនិញជិត ឬហួសកាលកំណត់។</span>
+                        </label>
+
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:20px; cursor:pointer; font-size: var(--fs-16);">
+                            <input type="checkbox" id="setPreorder" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;">
+                            <span><strong style="color:var(--text-main);">ប្រព័ន្ធកក់ប្រាក់ (Pre-order):</strong> អនុញ្ញាតឲ្យកត់ត្រាការកក់ប្រាក់សម្រាប់ទំនិញដែលមិនទាន់ចូលស្តុក។</span>
+                        </label>
+
+                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px; font-size: var(--fs-16);">
+                            <span><strong style="color:var(--text-main);">ថ្លៃសេវាដឹកជញ្ជូនទូទៅ (Default Delivery Fee):</strong></span>
+                            <input type="number" id="setDeliveryFee" class="form-control" style="width: 80px; padding: 5px; height: 35px; text-align: center;" value="1.5" onchange="window.saveSysSettings()"> $
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:12px; margin-top: 15px; font-size: var(--fs-16);">
+                            <span id="lblSetStorePin"><strong style="color:var(--text-main);">🔐 លេខកូដសម្ងាត់ហាង (Store PIN - ៤ ខ្ទង់)៖</strong></span>
+                            <input type="text" id="setStorePin" class="form-control" maxlength="4" placeholder="1234" style="width: 100px; padding: 5px; height: 35px; text-align: center; -webkit-text-security: disc;" onchange="window.saveSysSettings()" autocomplete="off">
+                        </div>
+
+                        <div style="margin-top: 15px;">
+                            <label id="lblSetTickerNews" style="display:block; margin-bottom: 5px; font-size: var(--fs-14);"><strong style="color:var(--text-main);">📢 អក្សររត់ជូនដំណឹងលើ Welcome Screen (News Ticker)៖</strong></label>
+                            <textarea id="setTickerText" class="form-control" rows="2" placeholder="សរសេរសេចក្តីជូនដំណឹងអក្សររត់នៅទីនេះ..." onchange="window.saveSysSettings()" style="width: 100%;"></textarea>
+                        </div>
+                        
+                        <label style="display:flex; align-items:center; gap:12px; margin-top:20px; margin-bottom:15px; cursor:pointer; font-size: var(--fs-16);">
+                            <input type="checkbox" id="setEnableSound" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;" checked>
+                            <span id="lblSetEnableSound"><strong style="color:var(--text-main);">🔊 បន្លឺសំឡេង (Enable Sound):</strong> បើកសំឡេង "ទីត!" ពេលស្កេន ឬចុចទំនិញចូលកន្ត្រក។</span>
+                        </label>
+                        <div style="margin-top: 15px;">
+                            <label id="lblSetReceiptFooter" style="display:block; margin-bottom: 5px; font-size: var(--fs-14);"><strong style="color:var(--text-main);">📝 សារខាងក្រោមវិក្កយបត្រ (Receipt Footer Text)៖</strong></label>
+                            <textarea id="setReceiptFooter" class="form-control" rows="2" placeholder="សូមអរគុណ! សូមអញ្ជើញមកម្តងទៀត។" onchange="window.saveSysSettings()" style="width: 100%;"></textarea>
+                        </div>
+
+                        <div style="margin-top: 18px; padding-top: 15px; border-top: 1px dashed var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                            <label id="lblSetReceiptSize" for="setReceiptSize" style="font-size: var(--fs-15);"><strong style="color:var(--text-main);">🖨️ ទំហំក្រដាសវិក្កយបត្រ (ព្រីន & ទាញយករូប)៖</strong></label>
+                            <select id="setReceiptSize" class="form-control" style="width: 260px; font-weight: bold; border-color: var(--primary);" onchange="window.saveSysSettings()">
+                                <option value="80mm">📄 ខ្នាត 80mm (ម៉ាស៊ីនព្រីនធំស្តង់ដារ)</option>
+                                <option value="58mm">🧾 ខ្នាត 57x40mm / 58mm (ម៉ាស៊ីនព្រីនតូច)</option>
+                                <option value="A4">📋 ខ្នាតក្រដាសធម្មតា A4 (វិក្កយបត្រធំ)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="adminUserManagementBlock" style="background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--success);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px;">
+                            <div>
+                                <h2 style="font-size: var(--fs-20); color: var(--success);">👥 គ្រប់គ្រងគណនីបុគ្គលិក (User Management)</h2>
+                                <p style="color: var(--text-muted); font-size: var(--fs-13); margin-top: 5px;">បង្កើត លុប ឬកែប្រែគណនី និងកំណត់សិទ្ធិ (Role) អោយបុគ្គលិកប្រើប្រាស់។</p>
+                            </div>
+                            <button class="btn btn-success" onclick="window.openUserModal()">➕ បង្កើតគណនីថ្មី</button>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table id="mainUserTable" style="font-size: var(--fs-13);">
+                                <thead>
+                                    <tr class="header-row">
+                                        <th onclick="window.sortTable('mainUserTable', 0)">ឈ្មោះពេញ <span>⬍</span></th>
+                                        <th onclick="window.sortTable('mainUserTable', 1)">ឈ្មោះ Login <span>⬍</span></th>
+                                        <th onclick="window.sortTable('mainUserTable', 2)">សិទ្ធិប្រើប្រាស់ <span>⬍</span></th>
+                                        <th onclick="window.sortTable('mainUserTable', 3)">លេខ PIN <span>⬍</span></th>
+                                        <th style="text-align: center;">សកម្មភាព</th>
+                                    </tr>
+                                    <tr class="filter-row">
+                                        <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainUserTable')" placeholder="ស្វែងរក..."></th>
+                                        <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainUserTable')" placeholder="ស្វែងរក..."></th>
+                                        <th><select class="col-filter" onchange="window.filterTable('mainUserTable')"><option value="">ទាំងអស់</option><option value="admin">Admin</option><option value="manager">Manager</option><option value="sales">Sales</option><option value="warehouse">Warehouse</option></select></th>
+                                        <th><input type="text" class="col-filter" onkeyup="window.filterTable('mainUserTable')" placeholder="ស្វែងរក..."></th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="userListTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border);">
+                        <h2 style="font-size: var(--fs-20); margin-bottom: 20px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px;">⚙ ការកំណត់ប្រព័ន្ធ (System Settings)</h2>
+                        <p style="color: var(--text-muted); font-size: var(--fs-14); margin-bottom: 25px;">កំណត់មុខងារ (Modules) ណាខ្លះដែលអ្នកចង់បង្ហាញ ឬលាក់។</p>
+
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:20px; cursor:pointer; font-size: var(--fs-16);"><input type="checkbox" id="setCust" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;"><span><strong style="color:var(--text-main);">អតិថិជន (Customers):</strong> អនុញ្ញាតឲ្យកត់ត្រា និងគ្រប់គ្រងទិន្នន័យអតិថិជន។</span></label>
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:20px; cursor:pointer; font-size: var(--fs-16);"><input type="checkbox" id="setUnpaid" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;"><span><strong style="color:var(--text-main);">រង់ចាំទូទាត់ (Unpaid Invoices):</strong> អនុញ្ញាតឲ្យរក្សាទុកវិក្កយបត្រមិនទាន់ទូទាត់។</span></label>
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:20px; cursor:pointer; font-size: var(--fs-16);"><input type="checkbox" id="setLogs" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;"><span><strong style="color:var(--text-main);">ប្រវត្តិប្រតិបត្តិការ (Logs):</strong> កត់ត្រារាល់សកម្មភាព។</span></label>
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:20px; cursor:pointer; font-size: var(--fs-16);"><input type="checkbox" id="setCost" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;"><span><strong style="color:var(--text-main);">តម្លៃដើម (Cost Price):</strong> អនុញ្ញាតឲ្យវាយបញ្ចូលតម្លៃដើម។</span></label>
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:20px; cursor:pointer; font-size: var(--fs-16);"><input type="checkbox" id="setDiscount" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;"><span><strong style="color:var(--text-main);">ការបញ្ចុះតម្លៃ (Discount):</strong> បង្ហាញប្រអប់បញ្ចុះតម្លៃ។</span></label>
+                        <label style="display:flex; align-items:center; gap:12px; margin-bottom:20px; cursor:pointer; font-size: var(--fs-16);"><input type="checkbox" id="setShowSeller" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;"><span><strong style="color:var(--text-main);">បង្ហាញឈ្មោះអ្នកលក់ (Show Seller):</strong> បង្ហាញឈ្មោះបុគ្គលិកនៅលើផ្ទាំងគិតលុយ (POS)។</span></label>
+                        
+                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px; font-size: var(--fs-16);">
+                            <input type="checkbox" id="setTax" onchange="window.saveSysSettings()" style="width:22px; height:22px; cursor:pointer;">
+                            <span><strong style="color:var(--text-main);">ពន្ធអាករ (TAX/VAT):</strong> គិតពន្ធលើការលក់ ចំនួន</span>
+                            <input type="number" id="setTaxRate" class="form-control" style="width: 80px; padding: 5px; height: 35px; text-align: center;" value="10" onchange="window.saveSysSettings()"> %
+                        </div>
+                    </div>
+
+                    <div style="background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border);">
+                        <h2 style="font-size: var(--fs-20); margin-bottom: 20px; color: var(--warning); border-bottom: 1px solid var(--border); padding-bottom: 10px;">🔐 ផ្លាស់ប្តូរលេខកូដសម្ងាត់គណនីរបស់អ្នក</h2>
+                        <div style="max-width: 400px;">
+                            <label style="display: block; margin-bottom: 5px; font-size: var(--fs-14);">លេខកូដចាស់ (Old Password):</label>
+                            <input type="text" id="chgOldPassword" class="form-control" style="margin-bottom: 15px; width: 100%; -webkit-text-security: disc;" autocomplete="new-password">
+                            
+                            <label style="display: block; margin-bottom: 5px; font-size: var(--fs-14);">លេខកូដថ្មី (New Password):</label>
+                            <input type="text" id="chgNewPassword" class="form-control" style="margin-bottom: 15px; width: 100%; -webkit-text-security: disc;" onkeydown="if(event.key==='Enter') window.handleChangePassword()" autocomplete="new-password">
+                            
+                            <button class="btn btn-warning" onclick="window.handleChangePassword()">🔄 ផ្លាស់ប្តូរលេខកូដ</button>
+                        </div>
+                    </div>
+
+                    <!-- 🛠️ ផ្ទាំងឧបករណ៍ជំនួយពិសេស -->
+                    <div style="background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid #06b6d4;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                            <h2 style="font-size: var(--fs-20); color: #06b6d4; cursor: pointer; display: flex; align-items: center; gap: 8px;" onclick="window.toggleQuickToolsPassBox()" title="ចុចទីនេះដើម្បីដោះសោ">
+                                🛠️ ឧបករណ៍ជំនួយពិសេស & ម៉ឺនុយឌីជីថល (Quick Tools) <span style="font-size: 14px;">🔒</span>
+                            </h2>
+                            <button type="button" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px;" onclick="window.toggleQuickToolsPassBox()">🔓 ដោះសោ</button>
+                        </div>
+                        
+                        <p style="color: var(--text-muted); font-size: var(--fs-14); margin-bottom: 10px;">ផ្នែកនេះត្រូវបានចាក់សោរជាពិសេស។ សូមចុចប៊ូតុងដោះសោខាងលើដើម្បីបង្ហាញប៊ូតុងគ្រប់គ្រង។</p>
+                        
+                        <div id="quickToolsPassBox" style="display: none; gap: 10px; align-items: center; margin-top: 12px; margin-bottom: 12px; background: rgba(6, 182, 212, 0.08); padding: 12px; border-radius: 10px; border: 1px dashed #06b6d4;">
+                            <input type="text" id="quickToolsMasterPassInput" class="form-control" placeholder="🔐 បញ្ចូលលេខកូដសម្ងាត់ពិសេស (Master Password)..." style="flex: 1; -webkit-text-security: disc;" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.verifyQuickToolsPass();}" autocomplete="off" spellcheck="false">
+                            <button type="button" class="btn btn-primary" onclick="window.verifyQuickToolsPass()">✅ យល់ព្រម</button>
+                        </div>
+
+                        <div id="protectedQuickToolsPanel" style="display: none; margin-top: 15px;">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                                <button type="button" class="btn" style="background: #06b6d4; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('admin_settings.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">⚙️ គ្រប់គ្រង Digital Menu</button>
+                                <button type="button" class="btn" style="background: #0284c7; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('menu.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">🍔 បើកមើល Digital Menu</button>
+                                <button type="button" class="btn" style="background: #10b981; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('menu_app.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">📱 បើក App Menu Pro (ជំនាន់ថ្មី)</button>
+                                <button type="button" class="btn" style="background: #ec4899; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('demo_hub.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">🎯 បើក Demo Hub គ្រប់វិស័យ</button>
+                                <button type="button" class="btn" style="background: #8b5cf6; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('skm_ultimate_qr_generator.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">🔳 បង្កើតកាត QR ម៉ឺនុយ & តុ</button>
+                                <button type="button" class="btn" style="background: #f59e0b; color: #000; padding: 14px; justify-content: center;" onclick="window.open('skm_pos_52_advanced_themes.html', '_blank')">🎨 រចនា Poster (52 Themes)</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ផ្ទាំងអំពីប្រព័ន្ធ និងការ Backup/Restore ទិន្នន័យ (About & Version) -->
+            <div id="tab-about" class="tab-content">
+                <div style="display: flex; flex-direction: column; gap: 20px; max-width: 800px; margin: auto;">
+                    <div style="background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border); text-align: center;">
+                        <h1 style="color: var(--primary); font-size: var(--fs-28); margin-bottom: 5px;">SKM <span style="color: var(--warning);">INTEGRATE</span></h1>
+                        <p style="color: var(--text-muted); margin-bottom: 5px; font-size: var(--fs-14);">Version 11.0 (Multi-Size Print, Enterprise Edition)</p>
+                        <p style="color: var(--primary); margin-bottom: 20px; font-size: var(--fs-14); font-weight: bold;">👨‍💻 Created by: TANG SOPHENG</p>
+                        <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; flex-wrap: wrap;">
+                            <span class="badge" style="background: rgba(56, 189, 248, 0.1); color: var(--primary); padding: 6px 12px; font-size: var(--fs-13);">ERP System</span>
+                            <span class="badge" style="background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 6px 12px; font-size: var(--fs-13);">POS Ready</span>
+                            <span class="badge" style="background: rgba(245, 158, 11, 0.1); color: var(--warning); padding: 6px 12px; font-size: var(--fs-13);">Offline App</span>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--bg-card); padding: 25px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--warning);">
+                        <h2 style="font-size: var(--fs-18); margin-bottom: 15px; color: var(--warning); border-bottom: 1px solid var(--border); padding-bottom: 10px;">🔑 ព័ត៌មានសិទ្ធិប្រើប្រាស់ (License Status)</h2>
+                        <div id="licenseInfoDisplay" style="font-size: var(--fs-15); line-height: 2; margin-bottom: 15px;"></div>
+                        <div style="background: rgba(0,0,0,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--border);">
+                            <label style="display: block; margin-bottom: 8px; font-size: var(--fs-14); color: var(--text-main);">បញ្ចូល ឬប្តូរលេខកូដថ្មី (License Key):</label>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <input type="text" id="aboutLicenseInput" class="form-control" placeholder="ដាក់លេខកូដ License Key..." style="flex: 1; min-width: 220px; width: 100%;" onkeydown="if(event.key==='Enter') window.verifyNewLicense()">
+                                <button type="button" class="btn btn-primary" onclick="window.verifyNewLicense('about')">🔄 បញ្ចូលកូដថ្មី</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--bg-card); padding: 25px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary);">
+                        <h2 style="font-size: var(--fs-18); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">💾 គ្រប់គ្រងទិន្នន័យ (Backup & Restore All)</h2>
+                        <p style="color: var(--text-muted); font-size: var(--fs-14); margin-bottom: 15px;">ទាញយកទិន្នន័យទាំងអស់ក្នុង App នេះ (ស្តុក, ប្រវត្តិ, វិក្កយបត្រ, អតិថិជន) រក្សាទុក ដើម្បីការពារការបាត់បង់ ឬផ្ទេរទៅឧបករណ៍ផ្សេង។ <br><span style="color: var(--warning); font-size: 12px;">⚠️ ចំណាំ៖ ការ Restore មុខងារថ្មីត្រូវធ្វើឡើងដោយប្រុងប្រយ័ត្ន ប្រសិនបើអ្នកផ្លាស់ប្តូរទៅប្រើប្រព័ន្ធបំបែក Table ។</span></p>
+                        
+                        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                            <button type="button" class="btn btn-primary" style="padding: 10px 18px; font-weight: bold; border-radius: 8px;" onclick="window.triggerAppBackup()">💾 Backup ទិន្នន័យទាំងអស់</button>
+                            <button type="button" class="btn btn-warning" style="padding: 10px 18px; font-weight: bold; border-radius: 8px;" onclick="window.triggerAppRestore()">📂 Restore បញ្ចូលទិន្នន័យវិញ</button>
+                            <button type="button" class="btn btn-outline" style="padding: 10px 16px; font-weight: bold; border-radius: 8px; border-color: #10b981; color: #10b981;" onclick="window.migrateAllBase64ImagesToCloud && window.migrateAllBase64ImagesToCloud()" title="បម្លែងរូបឡូហ្គោ/QR/ទំនិញ Base64 ចាស់ៗទាំងអស់ទៅជា Cloud URL ខ្លីដើម្បីកុំឱ្យធ្ងន់ Database">☁️ បម្លែងរូប Base64 ➔ Cloud URL</button>
+                            <input type="file" id="importBackupFile2" accept=".json" style="display: none;" onchange="window.importData(event)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ========================================================
+         MODALS (ផ្ទាំងលោតផ្សេងៗ)
+         ======================================================== -->
+    <!-- Modal: បង្កើត/កែប្រែ គណនី -->
+    <div class="modal-overlay" id="userManageModal" style="z-index: 1005;" onclick="if(event.target === this) window.closeUserModal()">
+        <div class="modal" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2 id="userModalTitle" style="font-size: var(--fs-20);">👤 បង្កើតគណនីបុគ្គលិកថ្មី</h2>
+                <button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeUserModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editUserId">
+                <div style="margin-bottom: 15px;">
+                    <label style="display:block; margin-bottom: 5px;">ឈ្មោះពេញ (Full Name):</label>
+                    <input type="text" id="nuFullName" class="form-control" placeholder="ឧ. កញ្ញា ស្រីនាថ" style="width: 100%;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display:block; margin-bottom: 5px;">ឈ្មោះ Login (Username):</label>
+                    <input type="text" id="nuUsername" class="form-control" placeholder="ឧ. seryneath01" style="width: 100%;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display:block; margin-bottom: 5px;">លេខកូដសម្ងាត់ (Password):</label>
+                    <input type="password" id="nuPassword" class="form-control" placeholder="******" style="width: 100%;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display:block; margin-bottom: 5px;">លេខ PIN សម្រាប់សង្គ្រោះគណនី (Recovery PIN):</label>
+                    <input type="number" id="nuPin" class="form-control" placeholder="ឧ. 1234" style="width: 100%;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display:block; margin-bottom: 5px;">សិទ្ធិប្រើប្រាស់ (Role):</label>
+                    <select id="nuRole" class="form-control" style="width: 100%;">
+                        <option value="sales">🛒 ផ្នែកលក់ (Sales) - អាចចូលបានតែ POS ប៉ុណ្ណោះ</option>
+                        <option value="warehouse">📦 ផ្នែកឃ្លាំង (Warehouse) - អាចចូលមើលនិងបន្ថែមស្តុក</option>
+                        <option value="manager">💼 មេការ (Manager) - អាចចូលលក់ មើលស្តុក និងរបាយការណ៍</option>
+                        <option value="admin">👑 អ្នកគ្រប់គ្រង (Admin) - មានសិទ្ធិពេញលេញ</option>
+                    </select>
+                </div>
+                <hr style="border: none; border-top: 1px dashed var(--border); margin: 20px 0;">
+                <div style="background: rgba(225, 29, 72, 0.1); border: 1px solid var(--danger); padding: 15px; border-radius: 8px;">
+                    <label style="display:block; margin-bottom: 5px; color: var(--danger); font-weight: bold;">🔒 បញ្ជាក់លេខកូដ Admin របស់អ្នក:</label>
+                    <input type="password" id="adminConfirmPassword" class="form-control" placeholder="បញ្ចូលលេខកូដ Admin ដើម្បីយល់ព្រម" style="border-color: var(--danger); width: 100%;" onkeydown="if(event.key==='Enter') window.saveNewUser()">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="window.closeUserModal()">បោះបង់</button>
+                <button class="btn btn-success" onclick="window.saveNewUser()">រក្សាទុកគណនី</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Premium Checkout (ទូទាត់ប្រាក់) VVIP ថ្មី -->
+    <div class="modal-overlay" id="checkoutModal" style="z-index: 100005; backdrop-filter: blur(5px);" onclick="if(event.target === this) document.getElementById('checkoutModal').style.display='none'">
+        <style>
+            .skm-checkout-glass {
+                background: var(--bg-card, rgba(255, 255, 255, 0.95)); color: var(--text-main, #1e293b);
+                border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+                border-radius: 24px; padding: 25px; width: 95%; max-width: 480px;
+                backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+                box-shadow: 0 20px 50px rgba(0,0,0,0.2); text-align: center;
+                font-family: 'Kantumruy Pro', 'Nunito', 'Battambang', sans-serif;
+                animation: skmModalEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }
+            @media (prefers-color-scheme: dark) {
+                .skm-checkout-glass {
+                    background: var(--bg-card, rgba(15, 23, 42, 0.95)); color: var(--text-main, #f8fafc);
+                    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+                    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+                }
+            }
+            .skm-chk-input {
+                width: 100%; height: 50px; font-size: 22px; font-weight: bold; text-align: center;
+                border-radius: 12px; border: 2px solid var(--border, rgba(128,128,128,0.2));
+                background: var(--bg-input, #f8fafc); color: var(--text-main, inherit);
+                outline: none; transition: 0.2s; font-family: 'Kantumruy Pro', 'Nunito', sans-serif;
+            }
+            @media (prefers-color-scheme: dark) { .skm-chk-input { background: rgba(0,0,0,0.3); } }
+            .skm-chk-input:focus { border-color: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15); background: transparent; }
+        </style>
+        
+        <div class="skm-checkout-glass">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+                <h2 style="margin:0; font-size: 20px; font-weight:bold; display:flex; align-items:center; gap:8px;">
+                    <span style="color:#10b981;">💵</span> ទូទាត់ប្រាក់ (Checkout)
+                </h2>
+                <div onclick="document.getElementById('checkoutModal').style.display='none'" style="background:var(--bg-alt, #f1f5f9); border: 1px solid var(--border, rgba(0,0,0,0.05)); color:inherit; width:32px; height:32px; border-radius:50%; display:flex; justify-content:center; align-items:center; cursor:pointer; font-weight:bold; font-size: 14px; transition:0.2s;" onmouseover="this.style.background='#ef4444'; this.style.color='white';" onmouseout="this.style.background='var(--bg-alt, #f1f5f9)'; this.style.color='inherit';">✕</div>
+            </div>
+
+            <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 5px;">សរុបប្រាក់ត្រូវបង់ (Grand Total)</div>
+            <div id="checkoutTotalDisplay" style="font-size: 36px; font-weight: 900; color: #10b981; margin-bottom: 15px; text-shadow: 0 2px 10px rgba(16, 185, 129, 0.2);"></div>
+
+            <!-- 🌟 ប្រអប់បង្ហាញ QR Code ទូទាត់ប្រាក់ -->
+            <div id="checkoutQrContainer" style="display: none; margin-bottom: 15px;">
+                <img id="checkoutQrImage" src="" style="width: 140px; height: 140px; object-fit: contain; border-radius: 12px; background: white; padding: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border: 2px solid var(--success);">
+            </div>
+
+            <div style="display: flex; gap: 15px; margin-bottom: 20px;">
+                <div style="flex: 1; text-align: left;">
+                    <label style="display:block; margin-bottom: 8px; font-size: 13px; font-weight:bold; color: var(--text-muted);">ប្រាក់ទទួល ($):</label>
+                    <input type="number" id="checkoutReceivedUsd" class="skm-chk-input" placeholder="0.00" oninput="window.calculateChange()" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.processCheckoutPaid();}" autocomplete="off">
+                </div>
+                <div style="flex: 1; text-align: left;">
+                    <label style="display:block; margin-bottom: 8px; font-size: 13px; font-weight:bold; color: var(--text-muted);">ប្រាក់ទទួល (៛):</label>
+                    <input type="number" id="checkoutReceivedRiel" class="skm-chk-input" placeholder="0" oninput="window.calculateChange()" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.processCheckoutPaid();}" autocomplete="off">
+                </div>
+            </div>
+            
+            <div style="background: rgba(245, 158, 11, 0.1); padding: 15px; border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.2); margin-bottom: 20px;">
+                <div style="font-size: 13px; color: #b45309; font-weight:bold; margin-bottom: 5px;">ប្រាក់អាប់ (Change)</div>
+                <div id="checkoutChangeDisplay" style="font-size: 24px; font-weight: 900; color: #f59e0b;">$0.00 | 0 ៛</div>
+            </div>
+
+            <button style="width:100%; height: 50px; border-radius: 12px; border: none; background: linear-gradient(135deg, #10b981, #059669); color: white; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);" onclick="window.processCheckoutPaid()" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                ✅ បញ្ជាក់ការទូទាត់ (Confirm)
+            </button>
+        </div>
+    </div>
+    
+    <!-- Modal: បញ្ជាក់ការទូទាត់ប្រាក់ជំពាក់ (Debt Payment) -->
+    <div class="modal-overlay" id="debtPaymentModal" style="z-index: 1006;" onclick="if(event.target === this) document.getElementById('debtPaymentModal').style.display='none'">
+        <div class="modal" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2 style="font-size: var(--fs-20);">💸 បញ្ជាក់ការទូទាត់ប្រាក់</h2>
+                <button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="document.getElementById('debtPaymentModal').style.display='none'">✕</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 25px 20px;">
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: var(--fs-14);">
+                    <span style="color: var(--text-muted);">ប្រាក់សរុបក្នុងវិក្កយបត្រ:</span>
+                    <span id="debtTotalDisplay" style="font-weight: bold; color: var(--text-main);">$0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: var(--fs-14);">
+                    <span style="color: var(--text-muted);">ប្រាក់បានទូទាត់រួច:</span>
+                    <span id="debtPaidDisplay" style="font-weight: bold; color: var(--success);">$0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px; font-size: var(--fs-16); border-bottom: 1px dashed var(--border); padding-bottom: 10px;">
+                    <span style="color: var(--danger);">ប្រាក់នៅខ្វះ (Remaining):</span>
+                    <span id="debtRemainingDisplay" style="font-weight: bold; color: var(--danger);">$0.00</span>
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-bottom: 20px;">
+                    <div style="flex: 1; text-align: left;">
+                        <label style="display:block; margin-bottom: 8px; font-size: var(--fs-14); color: var(--text-main);">ប្រាក់ទូទាត់ឥឡូវ ($):</label>
+                        <input type="number" id="debtPayUsd" class="form-control" style="font-size: 20px; text-align: center; height: 50px; border-color: var(--primary); width: 100%;" placeholder="0.00" oninput="window.calculateDebtChange()" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.processDebtPayment();}" autocomplete="off">
+                    </div>
+                    <div style="flex: 1; text-align: left;">
+                        <label style="display:block; margin-bottom: 8px; font-size: var(--fs-14); color: var(--text-main);">ប្រាក់ទូទាត់ឥឡូវ (៛):</label>
+                        <input type="number" id="debtPayRiel" class="form-control" style="font-size: 20px; text-align: center; height: 50px; border-color: var(--primary); width: 100%;" placeholder="0" oninput="window.calculateDebtChange()" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.processDebtPayment();}" autocomplete="off">
+                    </div>
+                </div>
+                
+                <div style="background: rgba(0,0,0,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+                    <div style="font-size: var(--fs-14); color: var(--text-muted); margin-bottom: 5px;">ប្រាក់អាប់ (Change):</div>
+                    <div id="debtChangeDisplay" style="font-size: 24px; font-weight: bold; color: var(--warning);">$0.00 | 0 ៛</div>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: space-between; gap: 15px;">
+                <button class="btn btn-outline" style="flex:1; padding: 12px;" onclick="document.getElementById('debtPaymentModal').style.display='none'">បោះបង់</button>
+                <button class="btn btn-success" style="flex:2; font-size: var(--fs-16); padding: 12px;" onclick="window.processDebtPayment()">✅ បញ្ជាក់ការទូទាត់ប្រាក់</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal: កក់ប្រាក់ (Pre-order) -->
+    <div class="modal-overlay" id="preorderModal" style="z-index: 1005;" onclick="if(event.target === this) document.getElementById('preorderModal').style.display='none'">
+        <div class="modal" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2 style="font-size: var(--fs-20);">📝 កក់ប្រាក់ទំនិញ (Pre-order)</h2>
+                <button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="document.getElementById('preorderModal').style.display='none'">✕</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 25px 20px;">
+                <div style="font-size: var(--fs-15); margin-bottom: 5px; color: var(--text-muted);">សរុបប្រាក់ត្រូវបង់ (Grand Total):</div>
+                <div id="preorderTotalDisplay" style="font-size: 28px; font-weight: bold; color: var(--success); margin-bottom: 15px; line-height: 1.3;"></div>
+
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; margin-top: 15px;">
+                    <div style="flex: 1; text-align: left;">
+                        <label style="display:block; margin-bottom: 8px; font-size: var(--fs-14); color: var(--text-main);">ប្រាក់កក់មុន ($):</label>
+                        <input type="number" id="preorderDepositUsd" class="form-control" style="font-size: 20px; text-align: center; height: 50px; border-color: #8b5cf6; width: 100%;" placeholder="0.00" oninput="window.calculatePreorderRemaining()" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.processPreorder();}" autocomplete="off">
+                    </div>
+                    <div style="flex: 1; text-align: left;">
+                        <label style="display:block; margin-bottom: 8px; font-size: var(--fs-14); color: var(--text-main);">ប្រាក់កក់មុន (៛):</label>
+                        <input type="number" id="preorderDepositRiel" class="form-control" style="font-size: 20px; text-align: center; height: 50px; border-color: #8b5cf6; width: 100%;" placeholder="0" oninput="window.calculatePreorderRemaining()" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.processPreorder();}" autocomplete="off">
+                    </div>
+                </div>
+                
+                <div style="background: rgba(0,0,0,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+                    <div style="font-size: var(--fs-14); color: var(--text-muted); margin-bottom: 5px;">ប្រាក់នៅខ្វះ (Remaining):</div>
+                    <div id="preorderRemainingDisplay" style="font-size: 24px; font-weight: bold; color: var(--danger);">$0.00 | 0 ៛</div>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: space-between; gap: 15px;">
+                <button class="btn btn-outline" style="flex:1; padding: 12px;" onclick="document.getElementById('preorderModal').style.display='none'">បោះបង់</button>
+                <button class="btn" style="flex:2; font-size: var(--fs-16); padding: 12px; background: #8b5cf6; color: white;" onclick="window.processPreorder()">✅ បញ្ជាក់ការកក់ប្រាក់</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: ប្រអប់សារ Alert ជូនដំណឹង (Message Box) -->
+    <div class="modal-overlay" id="ksMsgBox" style="z-index: 999999;">
+        <div class="modal" style="max-width: 400px; text-align: center; margin: auto;">
+            <div class="modal-body">
+                <h3 id="ksMsgTitle" style="margin-bottom: 10px; color: var(--primary); font-size: var(--fs-18);">ជូនដំណឹង</h3>
+                <p id="ksMsgText" style="color: var(--text-main); font-size: var(--fs-15);"></p>
+            </div>
+            <div class="modal-footer" style="justify-content: center; border-top: none; padding-top: 0;" id="ksMsgActions"></div>
+        </div>
+    </div>
+
+    <!-- Modal: ប្តូរឈ្មោះហាង និង QR Code (Shop Profile) -->
+    <div class="modal-overlay" id="shopNameModal" style="z-index: 9000;" onclick="if(event.target === this) window.closeShopNameModal()">
+        <div class="modal" style="max-width: 440px;">
+            <div class="modal-header"><h2 style="font-size: var(--fs-18);">✏️ ប្តូរឈ្មោះហាង និង Logo</h2><button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeShopNameModal()">✕</button></div>
+            <div class="modal-body">
+                <label style="font-size: var(--fs-14); display:block; margin-bottom: 5px;">ឈ្មោះហាង:</label>
+                <input type="text" id="newShopNameInput" class="form-control" placeholder="វាយឈ្មោះហាងនៅទីនេះ..." style="text-align: center; font-size: var(--fs-16); width: 100%;">
+                
+                <div style="margin-top: 12px;">
+                    <label style="font-size: var(--fs-14); display:block; margin-bottom: 5px;">លេខទូរស័ព្ទហាង:</label>
+                    <input type="text" id="newShopPhoneInput" class="form-control" placeholder="ឧ. 012 345 678" style="font-size: var(--fs-14); width: 100%;">
+                </div>
+                <div style="margin-top: 12px;">
+                    <label style="font-size: var(--fs-14); display:block; margin-bottom: 5px;">អាសយដ្ឋានហាង:</label>
+                    <textarea id="newShopAddressInput" class="form-control" placeholder="ឧ. ផ្ទះលេខ ១, ផ្លូវ ០០..." style="font-size: var(--fs-14); height: 55px; resize:none; width: 100%;"></textarea>
+                </div>
+
+                <div style="margin-top: 15px; display: flex; gap: 12px; border-top: 1px dashed var(--border); padding-top: 15px;">
+                    <div style="flex: 1; min-width: 0; text-align: center;">
+                        <label style="font-size: var(--fs-13); display:block; margin-bottom: 6px;">ឡូហ្គោហាង:</label>
+                        <input type="file" id="shopLogoInput" accept="image/*" style="display:none;" onchange="window.handleShopLogo(event)">
+                        <button class="btn btn-outline" style="width:100%; font-size: var(--fs-12); padding: 8px;" onclick="document.getElementById('shopLogoInput').click()">📸 ឡូហ្គោ</button>
+                        <div style="text-align: center; margin-top: 10px;"><img id="shopLogoPreview" src="" style="width: 90px; height: 90px; object-fit: cover; border-radius: 50%; display: none; margin: auto; border: 2px solid var(--border);"></div>
+                    </div>
+                    <div style="flex: 1; min-width: 0; text-align: center;">
+                        <label style="font-size: var(--fs-13); display:block; margin-bottom: 6px;">QR ទូទាត់ប្រាក់:</label>
+                        <input type="file" id="shopQRInput" accept="image/*" style="display:none;" onchange="window.handleShopQR(event)">
+                        <button class="btn btn-outline" style="width:100%; font-size: var(--fs-12); padding: 8px;" onclick="document.getElementById('shopQRInput').click()">📷 QR Code</button>
+                        <div style="text-align: center; margin-top: 10px;"><img id="shopQRPreview" src="" style="width: 90px; height: 90px; object-fit: contain; border-radius: 10px; background: #fff; padding: 3px; display: none; margin: auto; border: 2px solid var(--border);"></div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 15px; border-top: 1px dashed var(--border); padding-top: 15px;">
+                    <label style="font-size: var(--fs-14); display:block; margin-bottom: 8px; color: #38bdf8; font-weight: bold;">🤖 ការកំណត់ Telegram អតិថិជន:</label>
+                    <input type="text" id="newShopTelegramInput" class="form-control" placeholder="Telegram Username (ឧ. yourusername)" style="font-size: var(--fs-14); width: 100%; margin-bottom: 10px;">
+                    <input type="text" id="newBotTokenInput" class="form-control" placeholder="Bot Token សម្រាប់ការលោតសារ" style="font-size: var(--fs-14); width: 100%; margin-bottom: 10px;">
+                    <input type="text" id="newChatIdInput" class="form-control" placeholder="Chat ID សម្រាប់ទទួលសារ" style="font-size: var(--fs-14); width: 100%;">
+                </div>
+                <div style="margin-top: 15px; border-top: 1px dashed var(--border); padding-top: 15px;">
+                    <label id="lblBakongTitle" style="font-size: var(--fs-14); display:block; margin-bottom: 8px; color: var(--success); font-weight: bold;">🏦 ការកំណត់ Bakong Dynamic KHQR:</label>
+                    <input type="text" id="newBakongIdInput" class="form-control" placeholder="Bakong ID (ឧ. user@aba) ឬ Paste កូដ KHQR ទាំងមូល (000201...)" style="font-size: var(--fs-14); width: 100%; margin-bottom: 10px;">
+                    <input type="text" id="newBakongNameInput" class="form-control" placeholder="ឈ្មោះគណនី Bakong (ឧ. SOK DARA)" style="font-size: var(--fs-14); width: 100%; text-transform: uppercase;">
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: center;"><button class="btn btn-outline" onclick="window.closeShopNameModal()">បោះបង់</button><button class="btn btn-primary" onclick="window.saveShopName()">រក្សាទុក</button></div>
+        </div>
+    </div>
+
+    <!-- Modal: បង្កើត/កែប្រែ ទំនិញ (Product) -->
+    <div class="modal-overlay" id="productModal" onclick="if(event.target === this) window.closeModal()">
+        <div class="modal">
+            <div class="modal-header"><h2 id="modalTitle" style="font-size: var(--fs-20);">ទំនិញថ្មី</h2><button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeModal()">✕</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="pId">
+                <div class="form-row">
+                    <div style="flex: 2;"><label>ឈ្មោះទំនិញ *</label><input type="text" id="pName" class="form-control" style="width: 100%;"></div>
+                    <div><label>ប្រភេទ (Category)</label><input type="text" id="pCategory" class="form-control" list="catList" autocomplete="off" style="width: 100%;"><datalist id="catList"></datalist></div>
+                </div>
+                <div class="form-row">
+                    <div id="costPriceContainer"><label>តម្លៃដើម (Cost) $</label><input type="number" id="pCost" class="form-control" placeholder="0.00" style="width: 100%;"></div>
+                    <div><label>តម្លៃលក់ (Price) $</label><input type="number" id="pPrice" class="form-control" placeholder="0.00" style="width: 100%;"></div>
+                    <div><label>តម្លៃលក់ (Riel) ៛</label><input type="number" id="pRiel" class="form-control" placeholder="0" style="width: 100%;"></div>
+                </div>
+                <div class="form-row">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                            <label style="margin-bottom:0;">លេខកូដ / Barcode</label>
+                            <button type="button" class="btn btn-outline" style="padding:2px 8px; font-size:11px;" onclick="window.generateProductBarcode()">✨ បង្កើតកូដស្វ័យប្រវត្តិ</button>
+                        </div>
+                        <input type="text" id="pCustomId" class="form-control" placeholder="ស្កេន ឬ ដាក់លេខកូដ..." style="width: 100%;">
+                    </div>
+                    <div><label>ខ្នាត/ឯកតា (Unit)</label><input type="text" id="pUnit" class="form-control" list="unitList" autocomplete="off" placeholder="ឧ. ប្រអប់, បន្ទះ, ដប" style="width: 100%;"><datalist id="unitList"></datalist></div>
+                </div>
+                
+                <div class="form-row" style="margin-top: 15px;">
+                    <div id="pConditionContainer" style="display: none;">
+                        <label>ស្ថានភាពទំនិញ (Condition)</label>
+                        <select id="pCondition" class="form-control" style="width: 100%;">
+                            <option value="">-- ជ្រើសរើស --</option>
+                        </select>
+                    </div>
+                    <div id="pExpiryContainer" style="display: none;">
+                        <label>ថ្ងៃផុតកំណត់ (Expiry Date) *</label>
+                        <input type="date" id="pExpiry" class="form-control" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div class="form-row" style="margin-top: 15px;">
+                    <div><label>ចំនួនស្តុក (Qty)</label><input type="number" id="pQty" class="form-control" value="0" style="width: 100%;"></div>
+                </div>
+                <div><label>ការពណ៌នា</label><textarea id="pDesc" class="form-control" style="height: 60px; resize:none; width: 100%;"></textarea></div>
+                <div style="margin-top: 15px;">
+                    <label>រូបភាព (URL ឬ ចុចអាប់ឡូត)</label>
+                    <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="window.handleImage(event)">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="pImage" class="form-control" placeholder="URL រូបភាព..." style="flex:1; width: 100%;" oninput="window.updateImagePreview(this.value)">
+                        <button class="btn btn-outline" onclick="document.getElementById('imageInput').click()">📸 ជ្រើសរើស</button>
+                    </div>
+                    <div style="margin-top: 10px; text-align: center;">
+                        <img id="imagePreviewBox" src="" alt="Preview" title="ចុចដើម្បីមើលរូបធំ និងពង្រីក" onclick="window.openImageZoom(this.src)" style="max-height: 120px; max-width: 100%; display: none; border-radius: 8px; border: 1px solid var(--border); margin: auto; cursor: zoom-in; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+                        <div id="imagePreviewHint" style="display: none; font-size: 11px; color: var(--text-muted, #94a3b8); margin-top: 5px;">🔍 ចុចលើរូបភាពដើម្បីមើលធំ និងពង្រីក</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline" onclick="window.closeModal()">បោះបង់</button><button class="btn btn-primary" onclick="window.saveProduct()">រក្សាទុក</button></div>
+        </div>
+    </div>
+
+    <!-- Modal: បង្កើត/កែប្រែ អតិថិជន (Customer) -->
+    <div class="modal-overlay" id="customerModal" onclick="if(event.target === this) window.closeCustomerModal()">
+        <div class="modal" style="max-width: 400px;">
+            <div class="modal-header"><h2 id="customerModalTitle" style="font-size: var(--fs-20);">អតិថិជនថ្មី</h2><button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeCustomerModal()">✕</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="cId">
+                <div style="margin-bottom: 15px;"><label style="display:block; margin-bottom:5px; font-size: var(--fs-14);">ឈ្មោះអតិថិជន *</label><input type="text" id="cName" class="form-control" style="width: 100%;"></div>
+                <div><label style="display:block; margin-bottom:5px; font-size: var(--fs-14);">លេខទូរស័ព្ទ</label><input type="text" id="cPhone" class="form-control" style="width: 100%;" onkeydown="if(event.key==='Enter') window.saveCustomer()"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline" onclick="window.closeCustomerModal()">បោះបង់</button><button class="btn btn-primary" onclick="window.saveCustomer()">រក្សាទុក</button></div>
+        </div>
+    </div>
+
+    <!-- Modal: ប្រវត្តិអតិថិជន (Customer History) -->
+    <div class="modal-overlay" id="customerHistoryModal" style="z-index: 1001;" onclick="if(event.target === this) window.closeCustomerHistoryModal()">
+        <div class="modal" style="max-width: 700px;">
+            <div class="modal-header"><h2 style="font-size: var(--fs-20);">🛍️ ប្រវត្តិទិញរបស់: <span id="chCustName" style="color: var(--primary);"></span></h2><button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeCustomerHistoryModal()">✕</button></div>
+            <div class="modal-body"><div class="table-responsive"><table style="font-size: var(--fs-13);"><thead><tr><th>កាលបរិច្ឆេទ</th><th>ទំនិញដែលបានទិញ (សង្ខេប)</th><th>សរុប</th><th>ស្ថានភាព</th><th>សកម្មភាព</th></tr></thead><tbody id="customerHistoryTableBody"></tbody></table></div></div>
+            <div class="modal-footer"><button class="btn btn-outline" onclick="window.closeCustomerHistoryModal()">បិទ</button></div>
+        </div>
+    </div>
+
+    <!-- Modal: មើលវិក្កយបត្រ (Invoice View/Print) -->
+    <div class="modal-overlay" id="invoiceViewModal" style="z-index: 1002;" onclick="if(event.target === this) window.closeInvoiceViewModal()">
+        <div class="modal" style="max-width: 500px;">
+            <div class="modal-header"><h2 style="font-size: var(--fs-20);">👁️ លម្អិតវិក្កយបត្រ</h2><button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeInvoiceViewModal()">✕</button></div>
+            <div class="modal-body" style="background: #e2e8f0;">
+                <div id="invoiceCaptureArea">
+                    <div style="text-align: center; margin-bottom: 10px;">
+                        <img id="viewInvoiceLogo" crossorigin="anonymous" src="" style="width: 120px; height: 120px; object-fit: cover; border-radius: 50%; display: none; margin: 0 auto 5px;">
+                        <h3 style="margin-bottom: 5px; color: #000; font-size: var(--fs-18); font-weight:bold;" id="viewShopName">SKM INTEGRATE</h3>
+                        <div id="viewShopContact" style="font-size: 12px; color: #555; margin-bottom: 5px;"></div>
+                        <p id="viewInvoiceType" style="text-align:center; font-size: var(--fs-14); font-weight:bold; color: #000; margin-top: 10px; margin-bottom: 5px;">វិក្កយបត្រ / Invoice</p>
+                        <p id="viewInvoiceDate" style="text-align:center; font-size: var(--fs-12); color: #555; margin-bottom: 2px;"></p>
+                        <p id="viewInvoiceIdDisplay" style="text-align:center; font-size: var(--fs-12); color: #555; margin-bottom: 10px;"></p>
+                    </div>
+                    <div id="invoiceViewContent"></div>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: space-between;"><div><button class="btn btn-outline" style="background: rgba(16, 185, 129, 0.1); color: var(--success); border-color: var(--success);" onclick="window.downloadInvoicePNG()">🖼️ ទាញយក (PNG)</button></div><div style="display: flex; gap: 10px;"><button class="btn btn-outline" onclick="window.reprintInvoice()">🖨️ បោះពុម្ព</button><button class="btn btn-primary" onclick="window.closeInvoiceViewModal()">បិទ</button></div></div>
+        </div>
+    </div>
+
+    <!-- Modal: កែប្រែវិក្កយបត្ររង់ចាំទូទាត់ (Edit Unpaid Invoice) -->
+    <div class="modal-overlay" id="invoiceEditModal" onclick="if(event.target === this) window.closeInvoiceEditModal()">
+        <div class="modal" style="max-width: 700px;">
+            <div class="modal-header"><h2 style="font-size: var(--fs-20);">✏️ កែប្រែវិក្កយបត្ររង់ចាំទូទាត់</h2><button class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeInvoiceEditModal()">✕</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="editInvId">
+                <div class="form-row"><div><label>ឈ្មោះអតិថិជន *</label><input type="text" id="editInvName" class="form-control" list="customerDatalist" onchange="window.autoFillCustomerPhone('edit')" style="width: 100%;"></div><div><label>លេខទូរស័ព្ទ</label><input type="text" id="editInvPhone" class="form-control" style="width: 100%;"></div></div>
+                <hr style="border: none; border-top: 1px dashed var(--border); margin: 20px 0;">
+                <h3 style="margin-bottom: 10px; font-size: var(--fs-16);">ទំនិញក្នុងវិក្កយបត្រ</h3>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: flex-end;"><div style="flex: 1;"><select id="editInvAddItemSelect" class="form-control" style="width: 100%;"><option value="">-- ជ្រើសរើសទំនិញបន្ថែម --</option></select></div><button class="btn btn-primary" onclick="window.addItemToEditingInvoice()">➕ បន្ថែម</button></div>
+                <div class="table-responsive"><table style="font-size: var(--fs-13);"><thead><tr><th>ទំនិញ</th><th style="width: 100px; text-align: center;">ចំនួន</th><th style="width: 100px; text-align: right;">តម្លៃលក់</th><th style="width: 100px; text-align: right;">សរុប</th><th style="width: 50px; text-align: center;">លុប</th></tr></thead><tbody id="editInvItemsList"></tbody></table></div>
+                <div style="text-align: right; margin-top: 15px; font-size: var(--fs-18);">សរុបទឹកប្រាក់ថ្មី: <strong id="editInvTotalPreview" style="color: var(--success);">$0.00</strong></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline" onclick="window.closeInvoiceEditModal()">បោះបង់</button><button class="btn btn-primary" onclick="window.saveInvoiceChanges()">រក្សាទុករាល់ការផ្លាស់ប្តូរ</button></div>
+        </div>
+    </div>
+
+    <!-- Modal: កត់ត្រាការចំណាយថ្មី (Expense Modal) -->
+    <div class="modal-overlay" id="expenseModal" onclick="if(event.target === this) window.closeExpenseModal()">
+        <div class="modal" style="max-width: 460px;">
+            <div class="modal-header">
+                <h2 id="expenseModalTitle" style="font-size: var(--fs-20); color: var(--danger);">📉 កត់ត្រាការចំណាយ (Expense)</h2>
+                <button type="button" class="btn-outline" style="border:none; font-size: var(--fs-20); padding:0;" onclick="window.closeExpenseModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="expId">
+                <div style="margin-bottom: 14px;">
+                    <label style="display:block; margin-bottom:5px; font-size: var(--fs-14);">កាលបរិច្ឆេទ (Date &amp; Time) *</label>
+                    <input type="datetime-local" id="expDate" class="form-control" style="width: 100%;">
+                </div>
+                <div style="margin-bottom: 14px;">
+                    <label style="display:block; margin-bottom:5px; font-size: var(--fs-14);">ចំណាត់ថ្នាក់ចំណាយ (Category) *</label>
+                    <input type="text" id="expCategory" class="form-control" list="expCategoryList" placeholder="ឧ. ទិញវត្ថុធាតុដើម, ថ្លៃភ្លើង/ទឹក, ប្រាក់ខែបុគ្គលិក..." style="width: 100%;">
+                    <datalist id="expCategoryList">
+                        <option value="ទិញវត្ថុធាតុដើម / ម្ហូប"></option>
+                        <option value="ទិញទំនិញចូលស្តុក"></option>
+                        <option value="ថ្លៃជួលទីតាំង"></option>
+                        <option value="ថ្លៃភ្លើង / ទឹក / អ៊ីនធឺណិត"></option>
+                        <option value="ប្រាក់ខែបុគ្គលិក"></option>
+                        <option value="ដឹកជញ្ជូន / សាំង"></option>
+                        <option value="ចំណាយផ្សេងៗ"></option>
+                    </datalist>
+                </div>
+                <div style="margin-bottom: 14px;">
+                    <label style="display:block; margin-bottom:5px; font-size: var(--fs-14);">ទឹកប្រាក់ចំណាយ ($ USD) *</label>
+                    <input type="number" step="0.01" min="0" id="expAmount" class="form-control" placeholder="0.00" style="width: 100%; font-size: 18px; font-weight: bold;" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.saveExpense();}">
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:5px; font-size: var(--fs-14);">បរិយាយ / ចំណាំ (Note)</label>
+                    <textarea id="expNote" class="form-control" placeholder="សរសេរចំណាំបន្ថែម..." style="height: 70px; resize: none; width: 100%;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="window.closeExpenseModal()">បោះបង់</button>
+                <button type="button" class="btn btn-danger" onclick="window.saveExpense()">💾 រក្សាទុកចំណាយ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- កន្លែងសម្រាប់ព្រីន (Print Area) -->
+    <div id="printReceiptArea" style="display: none;"></div>
+
+    <!-- ភ្ជាប់ឯកសារ JavaScript Module ទាំងអស់ -->
+    <script src="config.js"></script>
+    <script src="theme.js"></script>
+    <script src="auth.js"></script>
+    <script src="inventory.js?v=12.30"></script>
+    <script src="pos.js?v=12.41"></script>
+    <script src="finance.js"></script>
+    <script src="customer.js"></script>
+    <script src="main.js?v=12.46"></script>
+
+    <!-- កូដចុះឈ្មោះ Service Worker និងមុខងារ Helper Globals -->
+    <script>
+        // ==========================================
+        // 🌟 មុខងារគ្រប់គ្រងទំហំ និងរូបរាង Logo លើ Sidebar (Scale & Shape)
+        // ==========================================
+        window.applySidebarLogoSettings = function() {
+            const logoImg = document.getElementById('sidebarLogo');
+            const logoWrapper = document.getElementById('sidebarLogoWrapper');
+            if (!logoImg) return;
+
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            let sys = window.sysSettings || {};
+            try {
+                const rawSys = localStorage.getItem(`ks2_${branchId}_sys_settings`);
+                if (rawSys) sys = Object.assign({}, sys, JSON.parse(rawSys));
+            } catch(e) {}
+
+            const logoSrc = localStorage.getItem(`ks2_${branchId}_shop_logo`) || sys.shopLogo || '';
+            if (logoSrc) {
+                logoImg.src = logoSrc;
+                logoImg.style.display = 'block';
+            }
+
+            const scale = parseFloat(sys.logoScale) || 1.0;
+            const shape = sys.logoShape || 'circle';
+
+            if (logoWrapper) {
+                logoWrapper.style.setProperty('width', '120px', 'important');
+                logoWrapper.style.setProperty('height', '120px', 'important');
+                logoWrapper.style.setProperty('overflow', 'hidden', 'important');
+                logoWrapper.style.setProperty('display', 'flex', 'important');
+                logoWrapper.style.setProperty('align-items', 'center', 'important');
+                logoWrapper.style.setProperty('justify-content', 'center', 'important');
+            }
+
+            logoImg.style.setProperty('width', '120px', 'important');
+            logoImg.style.setProperty('height', '120px', 'important');
+            logoImg.style.setProperty('max-width', 'none', 'important');
+            logoImg.style.setProperty('transform', `scale(${scale})`, 'important');
+            logoImg.style.setProperty('transform-origin', 'center center', 'important');
+
+            if (shape === 'circle') {
+                if (logoWrapper) logoWrapper.style.setProperty('border-radius', '50%', 'important');
+                logoImg.style.setProperty('border-radius', '50%', 'important');
+                logoImg.style.setProperty('object-fit', 'cover', 'important');
+            } else {
+                if (logoWrapper) logoWrapper.style.setProperty('border-radius', '12px', 'important');
+                logoImg.style.setProperty('border-radius', '12px', 'important');
+                logoImg.style.setProperty('object-fit', 'contain', 'important');
+            }
+        };
+
+        // ==========================================
+        // 🌟 មុខងារប្តូររូបភាព Background ផ្ទាំង Login
+        // ==========================================
+        const loginWallpaperDB = [
+            10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 
+            20, 24, 25, 26, 27, 28, 29, 30, 36, 37, 
+            38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 
+            50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 
+            60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 
+            70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 
+            80, 81, 82, 83, 84, 85, 87, 88, 89, 90, 
+            91, 92, 93, 94, 96, 98, 100, 101, 102, 103, 
+            104, 106, 107, 108, 109, 110, 111, 112, 113, 114, 
+            115, 116, 117, 118, 119, 120, 121, 122, 123, 124
+        ].map(id => ({
+            thumb: `https://picsum.photos/id/${id}/320/200`,
+            full: `https://picsum.photos/id/${id}/1920/1080`
+        }));
+
+        let currentLoginBgIndex = 0;
+
+        function loadSavedLoginBg() {
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const savedBg = localStorage.getItem(`ks2_${branchId}_login_bg`);
+            if (savedBg) {
+                document.getElementById('authScreen').style.backgroundImage = savedBg;
+                const foundIdx = loginWallpaperDB.findIndex(item => savedBg.includes(item.full));
+                if (foundIdx !== -1) {
+                    currentLoginBgIndex = foundIdx;
+                    document.getElementById('loginBgCounterText').innerText = `${foundIdx + 1}/100`;
+                } else {
+                    document.getElementById('loginBgCounterText').innerText = 'ផ្ទាល់ខ្លួន';
+                }
+            }
+        }
+        loadSavedLoginBg();
+
+        window.navLoginBg = function(direction) {
+            currentLoginBgIndex = (currentLoginBgIndex + direction + loginWallpaperDB.length) % loginWallpaperDB.length;
+            applyAndSaveLoginBg(`url("${loginWallpaperDB[currentLoginBgIndex].full}")`, currentLoginBgIndex);
+        };
+
+        window.openLoginGalleryModal = function() {
+            const grid = document.getElementById('loginGalleryGrid');
+            if (grid.children.length === 0) {
+                grid.innerHTML = loginWallpaperDB.map((item, idx) => `
+                    <div style="aspect-ratio: 16/10; border-radius: 10px; overflow: hidden; cursor: pointer; border: 2px solid ${idx === currentLoginBgIndex ? '#38bdf8' : 'transparent'}; position: relative;" onclick="selectLoginBgFromGallery(${idx}, this)">
+                        <img src="${item.thumb}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">
+                        <span style="position: absolute; bottom: 4px; right: 6px; background: rgba(0,0,0,0.65); font-size: 10px; padding: 1px 5px; border-radius: 4px; color: #cbd5e1;">#${idx + 1}</span>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('loginGalleryModal').style.display = 'flex';
+        };
+
+        window.selectLoginBgFromGallery = function(index, el) {
+            currentLoginBgIndex = index;
+            applyAndSaveLoginBg(`url("${loginWallpaperDB[index].full}")`, index);
+            
+            const children = document.getElementById('loginGalleryGrid').children;
+            for(let i=0; i<children.length; i++) {
+                children[i].style.borderColor = (i === index) ? '#38bdf8' : 'transparent';
+            }
+            document.getElementById('loginGalleryModal').style.display = 'none';
+        };
+
+        function applyAndSaveLoginBg(bgStyle, index = null) {
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            document.getElementById('authScreen').style.backgroundImage = bgStyle;
+            localStorage.setItem(`ks2_${branchId}_login_bg`, bgStyle);
+            
+            if (index !== null) {
+                document.getElementById('loginBgCounterText').innerText = `${index + 1}/100`;
+            } else {
+                document.getElementById('loginBgCounterText').innerText = 'ផ្ទាល់ខ្លួន';
+            }
+        }
+
+        window.handleLoginBgUpload = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (typeof window.showToast === 'function') window.showToast("កំពុង Upload រូបភាព...", false);
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 1600;
+                    let w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    
+                    const compressedBg = `url("${canvas.toDataURL('image/jpeg', 0.75)}")`;
+                    applyAndSaveLoginBg(compressedBg, null);
+                    
+                    if (typeof window.showToast === 'function') window.showToast("✅ បានប្តូររូប Background ផ្ទាល់ខ្លួន!");
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+            let swReloadPromptShown = false;
+            function showSkmUpdateBanner(waitingWorker) {
+                if (swReloadPromptShown || document.getElementById('skmSwUpdateBanner')) return;
+                swReloadPromptShown = true;
+                const bar = document.createElement('div');
+                bar.id = 'skmSwUpdateBanner';
+                bar.style.cssText = 'position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:1000001; background:linear-gradient(135deg,#0f172a,#1e293b); color:#f8fafc; border:1.5px solid #10b981; border-radius:999px; padding:9px 14px 9px 18px; display:flex; align-items:center; gap:10px; box-shadow:0 12px 32px rgba(0,0,0,0.45); font-size:13px; font-weight:800; max-width:94vw;';
+                bar.innerHTML = '<span>🔄 មានកំណែប្រែប្រព័ន្ធថ្មី!</span><button type="button" id="skmSwUpdateNowBtn" style="background:#10b981; color:#fff; border:none; border-radius:999px; padding:6px 14px; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap;">អាប់ដេតឥឡូវនេះ</button><button type="button" onclick="this.parentElement.remove()" style="background:transparent; color:#94a3b8; border:none; font-size:15px; cursor:pointer; padding:0 4px;">✕</button>';
+                document.body.appendChild(bar);
+                const btn = document.getElementById('skmSwUpdateNowBtn');
+                if (btn) {
+                    btn.onclick = function() {
+                        btn.textContent = '⏳ កំពុងអាប់ដេត...';
+                        if (waitingWorker) { try { waitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {} }
+                        setTimeout(() => window.location.reload(), 350);
+                    };
+                }
+            }
+            navigator.serviceWorker.register('pwabuilder-sw.js', { scope: './' }).then(function(reg) {
+                if (reg.waiting) {
+                    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    showSkmUpdateBanner(reg.waiting);
+                }
+                reg.addEventListener('updatefound', function() {
+                    const nw = reg.installing;
+                    if (!nw) return;
+                    nw.addEventListener('statechange', function() {
+                        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                            nw.postMessage({ type: 'SKIP_WAITING' });
+                            showSkmUpdateBanner(nw);
+                        }
+                    });
+                });
+                // Gently check for new GitHub Pages deploy every 15 mins & on tab focus
+                setInterval(() => { try { reg.update(); } catch (_) {} }, 15 * 60000);
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { reg.update(); } catch (_) {} } });
+            }).catch(function(err) {
+                console.log('Service Worker registration skipped or failed in preview: ', err);
+            });
+            navigator.serviceWorker.addEventListener('controllerchange', function() {
+                if (swReloadPromptShown) window.location.reload();
+            });
+        }
+        
+        window.toggleSection = function(id) {
+            const el = document.getElementById(id);
+            if(el) el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+        };
+
+        window.toggleLowStockSection = function() {
+            window.toggleSection('lowStockCardContainer');
+        };
+
+        // 🔓 មុខងារដោះសោ Quick Tools
+        window.toggleQuickToolsPassBox = function() {
+            const panel = document.getElementById('protectedQuickToolsPanel');
+            if (panel && panel.style.display === 'block') {
+                panel.style.display = 'none';
+                return;
+            }
+            const passBox = document.getElementById('quickToolsPassBox');
+            const passInput = document.getElementById('quickToolsMasterPassInput');
+            if (passBox) {
+                const isHidden = passBox.style.display === 'none';
+                passBox.style.display = isHidden ? 'flex' : 'none';
+                if (isHidden && passInput) {
+                    passInput.value = '';
+                    setTimeout(() => passInput.focus(), 50);
+                }
+            }
+        };
+
+        window.verifyQuickToolsPass = function() {
+            const passInput = document.getElementById('quickToolsMasterPassInput');
+            const passBox = document.getElementById('quickToolsPassBox');
+            const panel = document.getElementById('protectedQuickToolsPanel');
+            if (!passInput) return;
+
+            if (passInput.value.toLowerCase() === 'tang sopheng') {
+                if (passBox) passBox.style.display = 'none';
+                if (panel) panel.style.display = 'block';
+                passInput.value = '';
+                if (typeof window.showToast === 'function') window.showToast('🔓 ដោះសោជោគជ័យ!');
+            } else {
+                if (typeof window.showToast === 'function') window.showToast('❌ លេខកូដសម្ងាត់មិនត្រឹមត្រូវទេ!', true);
+                else if (typeof window.ksMsg === 'function') window.ksMsg('❌ លេខកូដសម្ងាត់មិនត្រឹមត្រូវទេ!', 'បរាជ័យ');
+            }
+        };
+
+        // 💾 មុខងារ Backup ទិន្នន័យ (Export JSON)
+        window.triggerAppBackup = function() {
+            try {
+                if (typeof window.exportData === 'function') {
+                    window.exportData();
+                    return;
+                }
+                const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+                const backupData = {};
+                
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key.includes(branchId) || key.startsWith('ks2_')) {
+                        backupData[key] = localStorage.getItem(key);
+                    }
+                }
+
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+                const downloadAnchor = document.createElement('a');
+                downloadAnchor.setAttribute("href", dataStr);
+                const dateStr = new Date().toISOString().slice(0, 10);
+                downloadAnchor.setAttribute("download", `backup_${branchId}_${dateStr}.json`);
+                document.body.appendChild(downloadAnchor);
+                downloadAnchor.click();
+                downloadAnchor.remove();
+
+                if (typeof window.ksMsg === 'function') {
+                    window.ksMsg("✅ Backup ទិន្នន័យបានជោគជ័យ!", "ជោគជ័យ");
+                } else if (typeof window.showToast === 'function') {
+                    window.showToast("✅ Backup ទិន្នន័យបានជោគជ័យ!");
+                }
+            } catch (e) {
+                if (typeof window.ksMsg === 'function') {
+                    window.ksMsg("❌ មានបញ្ហាក្នុងការ Backup: " + e.message, "បរាជ័យ");
+                }
+            }
+        };
+
+        // 📂 មុខងារ Restore ទិន្នន័យ (Import JSON)
+        window.triggerAppRestore = function() {
+            const fileInput2 = document.getElementById('importBackupFile2');
+            if (fileInput2) {
+                fileInput2.click();
+                return;
+            }
+
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                if (typeof window.ksMsg === 'function') {
+                    window.ksMsg("⚠️ តើអ្នកពិតជាចង់ Restore ទិន្នន័យនេះមែនទេ? ទិន្នន័យចាស់ទាំងអស់នឹងត្រូវជំនួសដោយទិន្នន័យពី File នេះ!", "បញ្ជាក់ការ Restore", true, () => {
+                        processRestore(file);
+                    });
+                } else {
+                    processRestore(file);
+                }
+            };
+
+            input.click();
+
+            function processRestore(file) {
+                const reader = new FileReader();
+                reader.onload = async function(event) {
+                    try {
+                        const backupData = JSON.parse(event.target.result);
+                        if (typeof backupData !== 'object' || backupData === null) {
+                            throw new Error("ទ្រង់ទ្រាយឯកសារមិនត្រឹមត្រូវ");
+                        }
+
+                        Object.keys(backupData).forEach(key => {
+                            localStorage.setItem(key, backupData[key]);
+                        });
+
+                        const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+                        if (window.supabaseClient && navigator.onLine) {
+                            try {
+                                const payload = {};
+                                Object.keys(backupData).forEach(k => {
+                                    try { payload[k] = JSON.parse(backupData[k]); } catch(err) { payload[k] = backupData[k]; }
+                                });
+                                await window.supabaseClient.from('branch_store').upsert({
+                                    branch_id: branchId,
+                                    data_json: payload,
+                                    updated_at: new Date().toISOString()
+                                });
+                            } catch(err) {
+                                console.warn("Supabase Sync Warning:", err);
+                            }
+                        }
+
+                        if (typeof window.ksMsg === 'function') {
+                            window.ksMsg("✅ Restore ទិន្នន័យបានជោគជ័យ! ប្រព័ន្ធនឹងដំណើរការឡើងវិញ។", "ជោគជ័យ", false, () => {
+                                window.location.reload();
+                            });
+                        } else {
+                            window.location.reload();
+                        }
+                    } catch (err) {
+                        if (typeof window.ksMsg === 'function') {
+                            window.ksMsg("❌ ឯកសារ Backup មិនត្រឹមត្រូវ (Invalid JSON): " + err.message, "បរាជ័យ");
+                        }
+                    }
+                };
+                reader.readAsText(file);
+            }
+        };
+
+        window.filterTable = function(tableId) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            const tbody = table.querySelector('tbody');
+            const rows = tbody.querySelectorAll('tr');
+            const thead = table.querySelector('thead');
+            const filterRow = thead.querySelector('.filter-row');
+            
+            if (!filterRow) return;
+            
+            const filterInputs = filterRow.querySelectorAll('.col-filter');
+
+            rows.forEach(row => {
+                let showRow = true;
+                const cells = row.querySelectorAll('td');
+                
+                filterInputs.forEach((input, index) => {
+                    const filterValue = input.value.toLowerCase();
+                    if (filterValue && cells[index]) {
+                        let cellText = cells[index].textContent || cells[index].innerText;
+                        if (input.tagName === 'SELECT') {
+                            const sortVal = (cells[index].getAttribute('data-sort') || '').toLowerCase().trim();
+                            const targetVal = input.value.toLowerCase().trim();
+                            if (targetVal && sortVal !== targetVal && cellText.toLowerCase().indexOf(targetVal) === -1) {
+                                showRow = false;
+                            }
+                        } else {
+                            if (cellText.toLowerCase().indexOf(filterValue) === -1) {
+                                showRow = false;
+                            }
+                        }
+                    }
+                });
+
+                row.style.display = showRow ? '' : 'none';
+            });
+            
+            recalculateTotals(tableId, rows);
+        };
+        
+        function recalculateTotals(tableId, rows) {
+            if (tableId === 'mainUnpaidTable') {
+                let totalPaid = 0;
+                let totalUnpaid = 0;
+                rows.forEach(row => {
+                    if (row.style.display !== 'none' && row.hasAttribute('data-paid')) {
+                        totalPaid += parseFloat(row.getAttribute('data-paid')) || 0;
+                        totalUnpaid += parseFloat(row.getAttribute('data-unpaid')) || 0;
+                    }
+                });
+                const paidEl = document.getElementById('summaryInvoicePaid');
+                const unpaidEl = document.getElementById('summaryInvoiceUnpaid');
+                if(paidEl) paidEl.innerText = '$' + totalPaid.toFixed(2);
+                if(unpaidEl) unpaidEl.innerText = '$' + totalUnpaid.toFixed(2);
+            } else if (tableId === 'mainExpenseTable') {
+                let totalExp = 0;
+                rows.forEach(row => {
+                    if (row.style.display !== 'none') {
+                        let cells = row.querySelectorAll('td');
+                        if(cells.length > 2) {
+                            totalExp += parseFloat(cells[2].getAttribute('data-sort') || cells[2].textContent.replace(/[^0-9.-]+/g,"")) || 0;
+                        }
+                    }
+                });
+                const expEl = document.getElementById('summaryTotalExpense');
+                if(expEl) expEl.innerText = '$' + totalExp.toFixed(2);
+            }
+        }
+
+        window.sortDirection = {};
+        window.sortTable = function(tableId, n, type = 'string') {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            window.sortDirection[tableId + n] = !window.sortDirection[tableId + n];
+            const dir = window.sortDirection[tableId + n] ? 1 : -1;
+
+            rows.sort((a, b) => {
+                const cellA = a.querySelectorAll('td')[n];
+                const cellB = b.querySelectorAll('td')[n];
+                
+                if (!cellA || !cellB) return 0;
+                
+                const x = cellA.textContent.trim();
+                const y = cellB.textContent.trim();
+
+                if (type === 'number') {
+                    const numX = parseFloat(x.replace(/[^0-9.-]+/g, ""));
+                    const numY = parseFloat(y.replace(/[^0-9.-]+/g, ""));
+                    if (!isNaN(numX) && !isNaN(numY)) {
+                        return (numX - numY) * dir;
+                    }
+                }
+                return x.localeCompare(y) * dir;
+            });
+
+            rows.forEach(row => tbody.appendChild(row));
+            
+            const headers = table.querySelectorAll('.header-row th');
+            headers.forEach((th, index) => {
+                const span = th.querySelector('span');
+                if (span) {
+                    if (index === n) {
+                        span.textContent = dir === 1 ? '↑' : '↓';
+                    } else {
+                        span.textContent = '⬍';
+                    }
+                }
+            });
+        };
+
+        if (typeof window.openExpenseModal !== 'function') {
+            window.openExpenseModal = function() {
+                const modal = document.getElementById('expenseModal');
+                if (modal) {
+                    document.getElementById('expId').value = '';
+                    const catInp = document.getElementById('expCategory');
+                    if (catInp) catInp.value = '';
+                    document.getElementById('expAmount').value = '';
+                    document.getElementById('expNote').value = '';
+                    const now = new Date();
+                    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                    const dateInput = document.getElementById('expDate');
+                    if(dateInput) dateInput.value = now.toISOString().slice(0, 16);
+                    modal.style.display = 'flex';
+                }
+            };
+        }
+
+        if (typeof window.closeExpenseModal !== 'function') {
+            window.closeExpenseModal = function() {
+                const modal = document.getElementById('expenseModal');
+                if (modal) {
+                    modal.style.display = 'none';
+                }
+            };
+        }
+
+        if (typeof window.saveExpense !== 'function') {
+            window.saveExpense = function() {
+                const idVal = (document.getElementById('expId')?.value || '').trim();
+                const catVal = (document.getElementById('expCategory')?.value || '').trim() || 'ចំណាយផ្សេងៗ';
+                const amtVal = parseFloat(document.getElementById('expAmount')?.value) || 0;
+                const noteVal = (document.getElementById('expNote')?.value || '').trim();
+                const dateVal = document.getElementById('expDate')?.value;
+                if (amtVal <= 0) {
+                    if (typeof window.showToast === 'function') window.showToast('⚠️ សូមបញ្ចូលទឹកប្រាក់ចំណាយ!', true);
+                    return;
+                }
+                const ts = dateVal ? new Date(dateVal).getTime() : Date.now();
+                if (!Array.isArray(window.expenses)) window.expenses = [];
+                if (idVal) {
+                    const ex = window.expenses.find(e => e && String(e.id) === String(idVal));
+                    if (ex) { ex.category = catVal; ex.amount = amtVal; ex.note = noteVal; ex.timestamp = ts; ex.date = new Date(ts).toLocaleString('km-KH'); }
+                } else {
+                    window.expenses.unshift({ id: 'EXP-' + Date.now(), timestamp: ts, date: new Date(ts).toLocaleString('km-KH'), category: catVal, amount: amtVal, note: noteVal });
+                }
+                if (typeof window.getBranchKey === 'function') localStorage.setItem(window.getBranchKey('expenses_pro'), JSON.stringify(window.expenses));
+                if (typeof window.saveData === 'function') window.saveData(window.userAccounts);
+                if (typeof window.renderExpenses === 'function') window.renderExpenses();
+                if (typeof window.renderDashboard === 'function') window.renderDashboard();
+                window.closeExpenseModal();
+                if (typeof window.showToast === 'function') window.showToast('✅ បានរក្សាទុកការចំណាយរួចរាល់!');
+            };
+        }
+
+        window.loadTableSettingsForPOS = function() {
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            let sysSettings = window.sysSettings || {};
+            try {
+                const raw = localStorage.getItem(`ks2_${branchId}_sys_settings`);
+                if (raw) sysSettings = Object.assign({}, sysSettings, JSON.parse(raw));
+            } catch(e) {}
+            
+            const tableContainer = document.getElementById('posTableInputContainer');
+            const tableSelect = document.getElementById('posTableSelect');
+            
+            if (sysSettings.toggleTableFeature && tableContainer && tableSelect) {
+                const prevSelected = tableSelect.value;
+                tableContainer.style.display = 'block'; 
+                let totalTables = parseInt(sysSettings.totalTables) || 20;
+                let prefix = sysSettings.tablePrefix || 'តុលេខ';
+                
+                let customTablesRaw = sysSettings.customTables !== undefined ? sysSettings.customTables : (sysSettings.customTablesList !== undefined ? sysSettings.customTablesList : 'VIP 1, VIP 2, VIP 3');
+                let customTables = String(customTablesRaw)
+                    .split(',')
+                    .map(s => s.trim())
+                    .filter(Boolean);
+
+                let html = '<option value="">-- សូមជ្រើសរើសតុ / VIP --</option>';
+                if (customTables.length > 0) {
+                    html += '<optgroup label="🌟 តុ VIP / តុពិសេស">';
+                    customTables.forEach(ct => {
+                        const safeVal = ct.replace(/"/g, '&quot;');
+                        html += `<option value="${safeVal}">🌟 ${ct}</option>`;
+                    });
+                    html += '</optgroup>';
+                }
+
+                html += `<optgroup label="🪑 ${prefix} (១ ដល់ ${totalTables})">`;
+                for (let i = 1; i <= totalTables; i++) {
+                    let tableName = `${prefix} ${i}`;
+                    html += `<option value="${tableName}">${tableName}</option>`;
+                }
+                html += '</optgroup>';
+
+                tableSelect.innerHTML = html;
+                if (prevSelected) tableSelect.value = prevSelected;
+            } else if (tableContainer) {
+                tableContainer.style.display = 'none'; 
+            }
+        };
+
+        window.toggleAddCustomTableBox = function() {
+            const box = document.getElementById('posQuickAddTableBox');
+            const inp = document.getElementById('posNewCustomTableInput');
+            if (!box) return;
+            const isHidden = box.style.display === 'none';
+            box.style.display = isHidden ? 'flex' : 'none';
+            if (isHidden && inp) {
+                inp.value = '';
+                setTimeout(() => inp.focus(), 50);
+            }
+        };
+
+        window.addQuickCustomTable = async function() {
+            const inp = document.getElementById('posNewCustomTableInput');
+            const box = document.getElementById('posQuickAddTableBox');
+            const tableSelect = document.getElementById('posTableSelect');
+            if (!inp) return;
+            const newTable = inp.value.trim();
+            if (!newTable) return;
+
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            if (!window.sysSettings) window.sysSettings = {};
+            let currentCustom = window.sysSettings.customTables !== undefined ? window.sysSettings.customTables : 'VIP 1, VIP 2, VIP 3';
+            let list = String(currentCustom).split(',').map(s => s.trim()).filter(Boolean);
+
+            if (!list.some(t => t.toLowerCase() === newTable.toLowerCase())) {
+                list.push(newTable);
+            }
+            window.sysSettings.customTables = list.join(', ');
+            window.sysSettings.toggleTableFeature = true;
+            localStorage.setItem(`ks2_${branchId}_sys_settings`, JSON.stringify(window.sysSettings));
+
+            window.loadTableSettingsForPOS();
+            if (tableSelect) {
+                tableSelect.value = newTable;
+                window.handleTableSelectionChange();
+            }
+            if (box) box.style.display = 'none';
+            inp.value = '';
+
+            if (typeof window.showToast === 'function') window.showToast(`✅ បានបន្ថែមតុ "${newTable}" រួចរាល់!`);
+            if (typeof window.saveData === 'function') window.saveData(window.userAccounts);
+        };
+
+        window.handleTableSelectionChange = function() {
+            const tableSelect = document.getElementById('posTableSelect');
+            const custNameInput = document.getElementById('posCustomerName');
+            
+            if (!custNameInput) return;
+
+            if (tableSelect && tableSelect.value) {
+                custNameInput.value = tableSelect.value;
+                custNameInput.style.borderLeft = "4px solid var(--success)"; 
+            } else {
+                custNameInput.value = "";
+                custNameInput.placeholder = "ឈ្មោះអតិថិជន (ចាំបាច់បើមិនទាន់ទូទាត់)";
+                custNameInput.style.borderLeft = "1px solid var(--border)";
+            }
+        };
+
+        window.validateTableAndProceed = function(action) {
+            const tableContainer = document.getElementById('posTableInputContainer');
+            const tableSelect = document.getElementById('posTableSelect');
+            const custNameInput = document.getElementById('posCustomerName');
+            
+            if (tableContainer && tableContainer.style.display !== 'none') {
+                if (!tableSelect.value) {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast("⚠️ សូមជ្រើសរើសលេខតុជាមុនសិន ទើបអាចបន្តបាន!", true);
+                    } else if (typeof window.ksMsg === 'function') {
+                        window.ksMsg("⚠️ សូមជ្រើសរើសលេខតុជាមុនសិន!", "បរាជ័យ");
+                    }
+                    tableSelect.focus();
+                    return; 
+                }
+                
+                if (custNameInput && custNameInput.value.trim() === '') {
+                    custNameInput.value = tableSelect.value;
+                }
+            }
+            
+            try {
+                if (action === 'unpaid') {
+                    if (typeof window.checkout === 'function') window.checkout('unpaid');
+                    else if (typeof window.ksMsg === 'function') window.ksMsg("ប៊ូតុងរង់ចាំទូទាត់ត្រូវបានចុច! (Function ដើមមិនទាន់ភ្ជាប់)", "ជូនដំណឹង");
+                } 
+                else if (action === 'paid') {
+                    if (typeof window.openCheckoutModal === 'function') window.openCheckoutModal();
+                    else if (typeof window.ksMsg === 'function') window.ksMsg("ប៊ូតុងទូទាត់រួចត្រូវបានចុច! (Function ដើមមិនទាន់ភ្ជាប់)", "ជូនដំណឹង");
+                } 
+                else if (action === 'preorder') {
+                    if (typeof window.openPreorderModal === 'function') window.openPreorderModal();
+                    else if (typeof window.ksMsg === 'function') window.ksMsg("ប៊ូតុងកក់ប្រាក់ត្រូវបានចុច! (Function ដើមមិនទាន់ភ្ជាប់)", "ជូនដំណឹង");
+                }
+            } catch (err) {
+                console.error("កំហុសពេលចុចគិតលុយ:", err);
+                if (typeof window.ksMsg === 'function') window.ksMsg("មានបញ្ហាក្នុងការដំណើរការ សូមឆែកមើល Console។", "បរាជ័យ");
+            }
+        };
+
+        window.debounceTimer = null;
+        window.debounce = function(func, delay = 300) {
+            return function(...args) {
+                clearTimeout(window.debounceTimer);
+                window.debounceTimer = setTimeout(() => func.apply(this, args), delay);
+            };
+        };
+        
+        window.debounceInventorySearch = window.debounce(() => { if(typeof window.renderInventory === 'function') window.renderInventory(); });
+        window.debouncePosSearch = window.debounce(() => { if(typeof window.renderPOSProducts === 'function') window.renderPOSProducts(); });
+        window.debounceUnpaidSearch = window.debounce(() => { if(typeof window.renderUnpaid === 'function') window.renderUnpaid(); });
+        window.debounceExpenseSearch = window.debounce(() => { if(typeof window.renderExpenses === 'function') window.renderExpenses(); });
+        window.debounceCustomerSearch = window.debounce(() => { if(typeof window.renderCustomers === 'function') window.renderCustomers(); });
+        window.debounceHistorySearch = window.debounce(() => { if(typeof window.renderHistory === 'function') window.renderHistory(); });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            window.loadTableSettingsForPOS(); 
+            if (typeof window.applySidebarLogoSettings === 'function') window.applySidebarLogoSettings();
+            
+            if (typeof window.handleLogin !== 'function') window.handleLogin = () => { document.getElementById('authScreen').style.display = 'none'; };
+            if (typeof window.handleLogout !== 'function') window.handleLogout = () => { document.getElementById('authScreen').style.display = 'flex'; };
+            if (typeof window.toggleForgotPass !== 'function') window.toggleForgotPass = (show) => { 
+                document.getElementById('loginForm').style.display = show ? 'none' : 'block';
+                document.getElementById('forgotPassForm').style.display = show ? 'block' : 'none';
+            };
+            if (typeof window.handleResetPassword !== 'function') window.handleResetPassword = () => window.toggleForgotPass(false);
+            if (typeof window.verifyAndSaveLicense !== 'function') window.verifyAndSaveLicense = () => { document.getElementById('licenseLockScreen').style.display = 'none'; };
+            if (typeof window.toggleDesktopSidebar !== 'function') window.toggleDesktopSidebar = () => {
+                const s = document.getElementById('appSidebar');
+                if (s) s.classList.toggle('active');
+            };
+            if (typeof window.switchTab !== 'function') window.switchTab = (tabId, title, btn) => {
+                document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                const target = document.getElementById('tab-' + tabId);
+                if (target) target.style.display = 'block';
+                if (btn) btn.classList.add('active');
+                const titleEl = document.getElementById('pageTitle');
+                if (titleEl && title) titleEl.innerText = title;
+            };
+            
+            const registerModal = (openFn, closeFn, modalId) => {
+                if (typeof window[openFn] !== 'function') window[openFn] = () => { const m = document.getElementById(modalId); if(m) m.style.display = 'flex'; };
+                if (typeof window[closeFn] !== 'function') window[closeFn] = () => { const m = document.getElementById(modalId); if(m) m.style.display = 'none'; };
+            };
+            registerModal('openUserModal', 'closeUserModal', 'userManageModal');
+            registerModal('openProductModal', 'closeModal', 'productModal');
+            registerModal('openCustomerModal', 'closeCustomerModal', 'customerModal');
+            registerModal('openShopNameModal', 'closeShopNameModal', 'shopNameModal');
+            registerModal('openCheckoutModal', 'closeCheckoutModal', 'checkoutModal');
+            registerModal('openPreorderModal', 'closePreorderModal', 'preorderModal');
+            
+            if(typeof window.closeInvoiceViewModal !== 'function') window.closeInvoiceViewModal = () => document.getElementById('invoiceViewModal').style.display = 'none';
+            if(typeof window.closeInvoiceEditModal !== 'function') window.closeInvoiceEditModal = () => document.getElementById('invoiceEditModal').style.display = 'none';
+            if(typeof window.closeCustomerHistoryModal !== 'function') window.closeCustomerHistoryModal = () => document.getElementById('customerHistoryModal').style.display = 'none';
+        });
+    </script>
+
+    <!-- ========================================== -->
+    <!-- មុខងារដំណើរការ POS Custom JS ដោយគោរពតាមការបិទ/បើក (On/Off) ១០០% -->
+    <!-- ========================================== -->
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                if (typeof window.injectPosScripts === 'function') {
+                    window.injectPosScripts();
+                }
+            }, 600); 
+        });
+
+        // 🔑 មុខងារផ្ទៀងផ្ទាត់ License (ដំណើរការទាំងលើ About និង Lock Screen)
+        window.verifyNewLicense = async function(sourceHint) {
+            const lockScreen = document.getElementById('licenseLockScreen');
+            const isLockVisible = lockScreen && window.getComputedStyle(lockScreen).display !== 'none';
+            const lockInp = document.getElementById('licenseInputBox');
+            const aboutInp = document.getElementById('aboutLicenseInput');
+
+            let inputEl = null;
+            if (sourceHint === 'lock' || isLockVisible) {
+                inputEl = (lockInp && String(lockInp.value).trim()) ? lockInp : (aboutInp && String(aboutInp.value).trim() ? aboutInp : lockInp);
+            } else {
+                inputEl = (aboutInp && String(aboutInp.value).trim()) ? aboutInp : (lockInp && String(lockInp.value).trim() ? lockInp : aboutInp);
+            }
+            const key = inputEl ? String(inputEl.value).trim() : '';
+            const branchId = window.SHOP_BRANCH_ID || new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+
+            if (!key) {
+                if (typeof window.ksMsg === 'function') window.ksMsg("សូមបញ្ចូលលេខកូដ License ជាមុនសិន!", "បរាជ័យ");
+                return;
+            }
+
+            if (!navigator.onLine || !window.supabaseClient) {
+                if (typeof window.ksMsg === 'function') window.ksMsg("គ្មានអ៊ីនធឺណិត! មិនអាចផ្ទៀងផ្ទាត់បានទេ។", "បរាជ័យ");
+                return;
+            }
+
+            try {
+                if (typeof window.ksMsg === 'function') window.ksMsg("កំពុងផ្ទៀងផ្ទាត់កូដ...", "ជូនដំណឹង");
+
+                const { data, error } = await window.supabaseClient
+                    .from('branch_licenses')
+                    .select('*')
+                    .eq('branch_id', branchId)
+                    .eq('license_key', key)
+                    .maybeSingle();
+
+                if (error || !data) {
+                    if (typeof window.ksMsg === 'function') window.ksMsg("លេខកូដ License មិនមានក្នុងប្រព័ន្ធទេ!", "បរាជ័យ");
+                    return;
+                }
+
+                if (data.is_active === false) {
+                    if (typeof window.ksMsg === 'function') window.ksMsg("លេខកូដនេះត្រូវបានបិទ!", "បរាជ័យ");
+                    return;
+                }
+
+                const expiryDate = new Date(data.expires_at);
+                if (expiryDate < new Date()) {
+                    if (typeof window.ksMsg === 'function') window.ksMsg("លេខកូដនេះបានផុតកំណត់ហើយ!", "បរាជ័យ");
+                    return;
+                }
+
+                localStorage.setItem('ks2_' + branchId + '_license_key', key);
+                localStorage.setItem('ks2_' + branchId + '_license_expiry', data.expires_at);
+                
+                if (inputEl) inputEl.value = '';
+                
+                const doneAction = function() {
+                    const lockScreen = document.getElementById('licenseLockScreen');
+                    if (lockScreen) lockScreen.style.display = 'none';
+                    window.location.reload();
+                };
+
+                if (typeof window.ksMsg === 'function') {
+                    window.ksMsg("បញ្ចូលកូដជោគជ័យ! ប្រព័ន្ធបើកដំណើរការពេញលេញ។", "ជោគជ័យ", false, doneAction);
+                } else {
+                    doneAction();
+                }
+
+            } catch (err) {
+                console.error("License Verification Error:", err);
+                if (typeof window.ksMsg === 'function') window.ksMsg("មានបញ្ហាក្នុងការភ្ជាប់ទៅ Server!", "បរាជ័យ");
+            }
+        };
+
+        // ភ្ជាប់ឈ្មោះ Function ទាំងពីរឱ្យស្គាល់គ្នាពេលប្រព័ន្ធជាប់សោរ
+        window.verifyAndSaveLicense = window.verifyNewLicense;
+    </script>
+    <!-- All-In-One POS Plugins (Loaded from GitHub Pages - 0 Supabase Egress) -->
+    <script id="skm-root-pos-plugins" src="all_pos_plugins.js" defer></script>
+    <script id="skm-pro-erp-addons" src="pro_erp_addons.js" defer></script>
+    <script id="skm-pos-advanced-suite" src="pos_advanced_suite.js?v=12.8" defer></script>
+    <script id="skm-pwa-installer" src="pwa_app_installer.js" defer></script>
+
+    <!-- Lightbox មើលរូបភាពធំ និងពង្រីក (Zoom & Pan) -->
+    <style>
+        #imagePreviewBox:hover {
+            transform: scale(1.04);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+        #imagePreviewBox[style*="display: block"] + #imagePreviewHint,
+        #imagePreviewBox[style*="display:block"] + #imagePreviewHint {
+            display: block !important;
+        }
+        #imageZoomModal {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 6, 12, 0.92);
+            backdrop-filter: blur(10px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999995;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+        }
+        #imageZoomStage {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #zoomModalImg {
+            max-width: 90vw;
+            max-height: 82vh;
+            border-radius: 12px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+            object-fit: contain;
+            cursor: zoom-in;
+            transition: transform 0.15s ease-out;
+            will-change: transform;
+        }
+        #imageZoomClose {
+            position: fixed;
+            top: 18px;
+            right: 22px;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(20, 20, 35, 0.75);
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999997;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        #imageZoomClose:hover {
+            background: rgba(239, 68, 68, 0.85);
+            transform: scale(1.08);
+        }
+        #imageZoomToolbar {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(20, 20, 35, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(8px);
+            z-index: 999997;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+        #imageZoomToolbar button {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 6px 13px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        #imageZoomToolbar button:hover {
+            background: rgba(255, 255, 255, 0.26);
+        }
+        #zoomLevelText {
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 48px;
+            text-align: center;
+        }
+    </style>
+
+    <div id="imageZoomModal">
+        <button id="imageZoomClose" type="button" onclick="window.closeImageZoom()" title="បិទ (Esc)">✕</button>
+        <div id="imageZoomStage">
+            <img id="zoomModalImg" src="" alt="Zoom Preview" draggable="false">
+        </div>
+        <div id="imageZoomToolbar">
+            <button type="button" onclick="window.adjustImageZoom(-0.3)" title="បង្រួម">➖</button>
+            <span id="zoomLevelText">100%</span>
+            <button type="button" onclick="window.adjustImageZoom(0.3)" title="ពង្រីក">➕</button>
+            <button type="button" onclick="window.resetImageZoom()" title="ទំហំដើម">↺ 100%</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let scale = 1;
+            let translateX = 0;
+            let translateY = 0;
+            let isDragging = false;
+            let startX = 0;
+            let startY = 0;
+            let lastTouchDist = 0;
+            let lastTapTime = 0;
+
+            const modal = document.getElementById('imageZoomModal');
+            const stage = document.getElementById('imageZoomStage');
+            const img = document.getElementById('zoomModalImg');
+            const zoomText = document.getElementById('zoomLevelText');
+
+            function applyTransform(smooth = true) {
+                img.style.transition = smooth ? 'transform 0.15s ease-out' : 'none';
+                img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+                zoomText.textContent = Math.round(scale * 100) + '%';
+                img.style.cursor = scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in';
+            }
+
+            window.openImageZoom = function (src) {
+                if (!src || !src.trim()) return;
+                img.src = src;
+                scale = 1;
+                translateX = 0;
+                translateY = 0;
+                applyTransform(false);
+                modal.style.display = 'flex';
+            };
+
+            window.closeImageZoom = function () {
+                modal.style.display = 'none';
+                img.src = '';
+            };
+
+            window.adjustImageZoom = function (delta) {
+                scale = Math.min(5, Math.max(0.5, +(scale + delta).toFixed(2)));
+                if (scale <= 1) {
+                    translateX = 0;
+                    translateY = 0;
+                }
+                applyTransform(true);
+            };
+
+            window.resetImageZoom = function () {
+                scale = 1;
+                translateX = 0;
+                translateY = 0;
+                applyTransform(true);
+            };
+
+            stage.addEventListener('click', function (e) {
+                if (e.target === stage) window.closeImageZoom();
+            });
+
+            img.addEventListener('dblclick', function (e) {
+                e.stopPropagation();
+                if (scale > 1) {
+                    window.resetImageZoom();
+                } else {
+                    scale = 2.5;
+                    translateX = 0;
+                    translateY = 0;
+                    applyTransform(true);
+                }
+            });
+
+            modal.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                window.adjustImageZoom(e.deltaY < 0 ? 0.25 : -0.25);
+            }, { passive: false });
+
+            img.addEventListener('mousedown', function (e) {
+                if (scale <= 1) return;
+                e.preventDefault();
+                isDragging = true;
+                startX = e.clientX - translateX;
+                startY = e.clientY - translateY;
+                applyTransform(false);
+            });
+
+            window.addEventListener('mousemove', function (e) {
+                if (!isDragging) return;
+                translateX = e.clientX - startX;
+                translateY = e.clientY - startY;
+                applyTransform(false);
+            });
+
+            window.addEventListener('mouseup', function () {
+                if (!isDragging) return;
+                isDragging = false;
+                applyTransform(true);
+            });
+
+            stage.addEventListener('touchstart', function (e) {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    lastTouchDist = Math.hypot(dx, dy);
+                } else if (e.touches.length === 1) {
+                    const now = Date.now();
+                    if (now - lastTapTime < 300 && e.target === img) {
+                        if (scale > 1) window.resetImageZoom();
+                        else { scale = 2.5; translateX = 0; translateY = 0; applyTransform(true); }
+                        lastTapTime = 0;
+                        return;
+                    }
+                    lastTapTime = now;
+                    if (scale > 1) {
+                        isDragging = true;
+                        startX = e.touches[0].clientX - translateX;
+                        startY = e.touches[0].clientY - translateY;
+                    }
+                }
+            }, { passive: true });
+
+            stage.addEventListener('touchmove', function (e) {
+                if (e.touches.length === 2) {
+                    e.preventDefault();
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+                    if (lastTouchDist > 0) {
+                        scale = Math.min(5, Math.max(0.5, scale * (dist / lastTouchDist)));
+                        if (scale <= 1) { translateX = 0; translateY = 0; }
+                        applyTransform(false);
+                    }
+                    lastTouchDist = dist;
+                } else if (e.touches.length === 1 && isDragging && scale > 1) {
+                    e.preventDefault();
+                    translateX = e.touches[0].clientX - startX;
+                    translateY = e.touches[0].clientY - startY;
+                    applyTransform(false);
+                }
+            }, { passive: false });
+
+            stage.addEventListener('touchend', function () {
+                isDragging = false;
+                lastTouchDist = 0;
+            });
+
+            window.addEventListener('keydown', function (e) {
+                if (modal.style.display !== 'flex') return;
+                if (e.key === 'Escape') window.closeImageZoom();
+                else if (e.key === '+' || e.key === '=') window.adjustImageZoom(0.3);
+                else if (e.key === '-') window.adjustImageZoom(-0.3);
+                else if (e.key === '0') window.resetImageZoom();
+            });
+        })();
+    </script>
+    <script src="all_pos_plugins_2.js" defer></script>
+    <script src="all_pos_plugins_3.js" defer></script>
+
+    <!-- Adaptive Contrast Auto-Guard v12.25 (Ultra-Light, Zero-Lag on iPad/iOS Safari) -->
+    <script>
+        (function () {
+            function parseRgb(bgStr) {
+                if (!bgStr || bgStr === 'transparent' || bgStr === 'rgba(0, 0, 0, 0)') return null;
+                const m = String(bgStr).match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)/i);
+                if (!m) return null;
+                const a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+                if (a < 0.15) return null;
+                return { r: parseInt(m[1], 10), g: parseInt(m[2], 10), b: parseInt(m[3], 10), a };
+            }
+            function getEffectiveBg(el) {
+                let cur = el, depth = 0;
+                while (cur && cur.nodeType === 1 && depth < 6) {
+                    const cs = window.getComputedStyle(cur);
+                    const rgb = parseRgb(cs.backgroundColor);
+                    if (rgb) return rgb;
+                    const bgImg = cs.backgroundImage || '';
+                    if (bgImg && bgImg !== 'none') {
+                        const gm = bgImg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+                        if (gm) return { r: parseInt(gm[1], 10), g: parseInt(gm[2], 10), b: parseInt(gm[3], 10), a: 1 };
+                    }
+                    cur = cur.parentElement;
+                    depth++;
+                }
+                return null;
+            }
+            function getLuminance(rgb) {
+                if (!rgb) return -1;
+                return (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+            }
+            function isLightColor(rgb) {
+                return rgb ? getLuminance(rgb) > 0.62 : false;
+            }
+
+            let timer = null;
+            let isApplying = false;
+
+            function fixFloatingModalsContrast() {
+                const isDarkApp = !document.documentElement.classList.contains('light-theme') && !document.documentElement.classList.contains('skm-light-surface');
+                const skipIds = new Set(['appSidebar', 'invoiceViewModal', 'skmMobilePngSaveModal', 'imageZoomModal', 'skmMsScannerModal', 'skmMsPhotoModal', 'toastNotification', 'authScreen', 'licenseLockScreen']);
+
+                // Scan ONLY visible floating direct children of body (exits in <0.5ms when no plugin popup is open!)
+                const bodyKids = document.body ? document.body.children : [];
+                for (let i = 0; i < bodyKids.length; i++) {
+                    const rootEl = bodyKids[i];
+                    if (!rootEl || rootEl.tagName !== 'DIV' || skipIds.has(rootEl.id) || rootEl.classList.contains('main-content') || rootEl.classList.contains('sidebar-overlay')) continue;
+                    const inlineDisp = rootEl.style.display;
+                    if (inlineDisp === 'none') continue;
+                    const rootCs = window.getComputedStyle(rootEl);
+                    if (rootCs.display === 'none' || rootCs.visibility === 'hidden') continue;
+                    if (rootCs.position !== 'fixed' && rootCs.position !== 'absolute') continue;
+
+                    // Mini Calculator Display Fix
+                    const txt = (rootEl.textContent || '');
+                    if (/Calculator/i.test(txt) && txt.length <= 400) {
+                        rootEl.querySelectorAll('input, [id*="calc" i][id*="disp" i], [id*="calc" i][id*="screen" i]').forEach(inp => {
+                            if (inp.tagName === 'BUTTON' || inp.classList.contains('skm-calc-display-fixed')) return;
+                            inp.classList.add('skm-calc-display-fixed');
+                        });
+                    }
+
+                    // Skip re-scanning an already-processed modal under the same theme mode
+                    const modeTag = isDarkApp ? 'dark' : 'light';
+                    if (rootEl.dataset.skmContrastMode === modeTag) continue;
+
+                    if (isDarkApp) {
+                        rootEl.querySelectorAll('div').forEach(card => {
+                            if (card.id === 'invoiceCaptureArea' || card.closest('#invoiceCaptureArea')) return;
+                            if (card.classList.contains('skm-plugin-dark-card') || card.classList.contains('skm-calc-display-fixed')) return;
+                            const cs = window.getComputedStyle(card);
+                            if (cs.display === 'none') return;
+                            const ownBg = parseRgb(cs.backgroundColor);
+                            if (!ownBg || getLuminance(ownBg) <= 0.74) return;
+                            if (card.querySelector('img[src*="qr"], img[id*="qr" i], canvas')) return;
+                            const pBg = card.parentElement ? getEffectiveBg(card.parentElement) : null;
+                            if (pBg && getLuminance(pBg) < 0.36 && card.parentElement !== rootEl && card.parentElement !== document.body) {
+                                card.classList.add('skm-plugin-dark-card');
+                            }
+                        });
+                        rootEl.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]), select, textarea').forEach(inp => {
+                            if (inp.classList.contains('glass-input') || inp.classList.contains('skm-calc-display-fixed') || inp.classList.contains('skm-plugin-dark-input') || inp.closest('#invoiceCaptureArea')) return;
+                            const cs = window.getComputedStyle(inp);
+                            if (cs.display === 'none') return;
+                            const ownBg = parseRgb(cs.backgroundColor);
+                            const pBg = getEffectiveBg(inp.parentElement);
+                            if (pBg && getLuminance(pBg) < 0.32 && ownBg && getLuminance(ownBg) > 0.72) {
+                                inp.classList.add('skm-plugin-dark-input');
+                            }
+                        });
+                    }
+
+                    rootEl.querySelectorAll('button, span, div, p, strong, b, small, h2, h3, label').forEach(el => {
+                        if (el.id === 'invoiceCaptureArea' || el.closest('#invoiceCaptureArea')) return;
+                        if (el.tagName !== 'BUTTON' && el.children.length > 0) {
+                            const hasDirectTxt = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim().length > 0);
+                            if (!hasDirectTxt) return;
+                        }
+                        if (!(el.textContent || '').trim()) return;
+                        const cs = window.getComputedStyle(el);
+                        if (cs.display === 'none') return;
+                        const ownBg = parseRgb(cs.backgroundColor);
+                        const effBg = ownBg || getEffectiveBg(el.parentElement);
+                        if (!effBg) return;
+                        const bgLum = getLuminance(effBg);
+                        const fgLum = getLuminance(parseRgb(cs.color));
+                        if (bgLum > 0.68 && fgLum > 0.56) {
+                            if (isDarkApp && ownBg) {
+                                el.classList.add(el.tagName === 'BUTTON' ? 'skm-plugin-dark-btn' : 'skm-plugin-dark-pill');
+                            } else {
+                                el.style.setProperty('color', '#0f172a', 'important');
+                                el.style.setProperty('-webkit-text-fill-color', '#0f172a', 'important');
+                            }
+                        } else if (bgLum >= 0 && bgLum < 0.30 && fgLum >= 0 && fgLum < 0.34) {
+                            el.style.setProperty('color', '#f8fafc', 'important');
+                            el.style.setProperty('-webkit-text-fill-color', '#f8fafc', 'important');
+                        }
+                    });
+
+                    rootEl.dataset.skmContrastMode = modeTag;
+                }
+            }
+
+            window.skmSyncAdaptiveContrast = function () {
+                if (isApplying) return;
+                isApplying = true;
+                try {
+                    const hdr = document.getElementById('topHeaderBar');
+                    if (hdr) {
+                        const hLight = isLightColor(getEffectiveBg(hdr));
+                        if (hdr.classList.contains('skm-light-header') !== hLight) hdr.classList.toggle('skm-light-header', hLight);
+                    }
+                    const surfEl = document.querySelector('.content-body') || document.body;
+                    if (surfEl) {
+                        const bLight = isLightColor(getEffectiveBg(surfEl));
+                        if (document.documentElement.classList.contains('skm-light-surface') !== bLight) {
+                            document.documentElement.classList.toggle('skm-light-surface', bLight);
+                        }
+                    }
+                    fixFloatingModalsContrast();
+                } finally {
+                    isApplying = false;
+                }
+            };
+
+            function scheduleSync(delayMs = 220) {
+                if (isApplying) return;
+                clearTimeout(timer);
+                timer = setTimeout(window.skmSyncAdaptiveContrast, delayMs);
+            }
+
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => scheduleSync(120));
+            else scheduleSync(120);
+            window.addEventListener('load', () => scheduleSync(300));
+
+            try {
+                const obs = new MutationObserver(() => scheduleSync(260));
+                obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-pos-lux-theme', 'data-theme'] });
+                if (document.body) obs.observe(document.body, { childList: true });
+            } catch (_) {}
+
+            // Lightweight click hook: only checks if a plugin button opened a floating popup
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.closest('button, .nav-item, [onclick]')) {
+                    scheduleSync(280);
+                }
+            }, { passive: true });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>SKM POS — Super Admin Master Console</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700;800&family=Battambang:wght@400;700;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b1120;
+            --bg-card: #111827;
+            --bg-elevated: #1e293b;
+            --bg-input: #0f172a;
+            --border: rgba(148, 163, 184, 0.22);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #38bdf8;
+            --primary-dark: #0284c7;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --purple: #8b5cf6;
+            --gold: #eab308;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Kantumruy Pro', 'Nunito', 'Battambang', sans-serif; }
+        body {
+            background: radial-gradient(circle at top right, rgba(56,189,248,0.08), transparent 40%),
+                        radial-gradient(circle at bottom left, rgba(139,92,246,0.08), transparent 40%),
+                        var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+
+        /* Lock Screen */
+        #saLockGate {
+            position: fixed; inset: 0; z-index: 99999;
+            background: radial-gradient(circle at 30% 20%, #1e1b4b, #020617 70%);
+            display: flex; align-items: center; justify-content: center; padding: 18px;
+        }
+        .sa-lock-card {
+            width: 100%; max-width: 410px; background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 24px;
+            padding: 30px 26px; text-align: center;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(16px);
+        }
+        .sa-lock-icon {
+            width: 66px; height: 66px; margin: 0 auto 14px; border-radius: 50%;
+            background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(139,92,246,0.25));
+            border: 1.5px solid rgba(56,189,248,0.5);
+            display: flex; align-items: center; justify-content: center; font-size: 28px; color: #38bdf8;
+        }
+
+        /* Header */
+        .sa-header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+        }
+        .sa-header-inner {
+            max-width: 1360px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        }
+        .sa-brand { display: flex; align-items: center; gap: 10px; }
+        .sa-brand-badge {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, #0284c7, #8b5cf6);
+            display: flex; align-items: center; justify-content: center; font-size: 19px; color: #fff;
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+        }
+        .sa-brand h1 { font-size: 17px; font-weight: 900; letter-spacing: 0.2px; }
+        .sa-brand small { font-size: 11px; color: var(--text-muted); display: block; }
+
+        .sa-container { max-width: 1360px; margin: 18px auto 0; padding: 0 16px; }
+
+        /* Buttons & Inputs */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 9px 14px; border-radius: 11px; border: 1px solid transparent;
+            font-size: 12.5px; font-weight: 800; cursor: pointer; transition: all 0.18s ease;
+            color: #fff; background: var(--bg-elevated); white-space: nowrap;
+        }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-primary { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+        .btn-tg { background: linear-gradient(135deg, #0088cc, #0284c7); }
+        .btn-outline { background: transparent; border-color: var(--border); color: var(--text-main); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 8px; }
+
+        .inp {
+            width: 100%; padding: 10px 13px; border-radius: 11px;
+            border: 1px solid var(--border); background: var(--bg-input); color: var(--text-main);
+            font-size: 13.5px; font-weight: 600; outline: none; transition: border-color 0.2s;
+        }
+        .inp:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14); }
+        label.lbl { display: block; font-size: 12px; font-weight: 800; color: #cbd5e1; margin-bottom: 5px; }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px; margin-bottom: 18px;
+        }
+        .kpi-card {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 15px 16px; cursor: pointer; transition: all 0.2s ease;
+            position: relative; overflow: hidden;
+        }
+        .kpi-card:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.5); }
+        .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+        .kpi-val { font-size: 24px; font-weight: 900; line-height: 1.15; }
+        .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 5px; font-weight: 700; }
+
+        /* Alert Banner */
+        .sa-alert-banner {
+            display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+            background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(239,68,68,0.14));
+            border: 1px solid rgba(245,158,11,0.5); border-radius: 14px;
+            padding: 12px 16px; margin-bottom: 16px; font-size: 13px; font-weight: 800;
+        }
+
+        /* Toolbar & Filter Pills */
+        .sa-panel {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+            padding: 16px; margin-bottom: 18px;
+        }
+        .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+        .pill {
+            padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--bg-input); color: var(--text-muted); font-size: 11.5px; font-weight: 800;
+            cursor: pointer; transition: all 0.18s;
+        }
+        .pill:hover { border-color: var(--primary); color: var(--text-main); }
+        .pill.active { background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; border-color: transparent; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border); }
+        table.sa-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 920px; }
+        table.sa-table th {
+            background: #172033; color: #93c5fd; font-weight: 900; text-align: left;
+            padding: 12px 12px; font-size: 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
+        }
+        table.sa-table td {
+            padding: 12px; border-bottom: 1px solid rgba(148,163,184,0.12); vertical-align: middle;
+        }
+        table.sa-table tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
+        table.sa-table tbody tr.row-expired { background: rgba(239, 68, 68, 0.06); }
+        table.sa-table tbody tr.row-soon { background: rgba(245, 158, 11, 0.06); }
+
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+            border-radius: 999px; font-size: 11px; font-weight: 900; white-space: nowrap;
+        }
+        .b-ok { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+        .b-warn { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+        .b-err { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+        .b-lock { background: rgba(148,163,184,0.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+        .b-ph { background: rgba(16,185,129,0.14); color: #6ee7b7; }
+        .b-rest { background: rgba(245,158,11,0.14); color: #fcd34d; }
+        .b-ret { background: rgba(56,189,248,0.14); color: #7dd3fc; }
+
+        .key-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 800;
+            background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+            padding: 3px 7px; border-radius: 7px; color: #e2e8f0; display: inline-block;
+        }
+
+        /* Mobile Cards (shown on small screens) */
+        .mobile-cards { display: none; flex-direction: column; gap: 12px; }
+        .m-card {
+            background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px;
+            padding: 14px; display: flex; flex-direction: column; gap: 9px;
+        }
+        .m-card.row-expired { border-color: rgba(239,68,68,0.55); }
+        .m-card.row-soon { border-color: rgba(245,158,11,0.55); }
+
+        @media (max-width: 860px) {
+            .table-wrap { display: none; }
+            .mobile-cards { display: flex; }
+            .sa-header-actions { width: 100%; justify-content: flex-start; }
+        }
+
+        /* Modals */
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 10000;
+            background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
+            display: none; align-items: center; justify-content: center; padding: 14px;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-box {
+            width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+            background: var(--bg-card); border: 1px solid rgba(56,189,248,0.35);
+            border-radius: 20px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+        }
+        .modal-head {
+            padding: 15px 18px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(30, 41, 59, 0.65);
+        }
+        .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+        .modal-foot {
+            padding: 14px 18px; border-top: 1px solid var(--border);
+            display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .dur-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        .dur-chip {
+            padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border);
+            background: var(--bg-input); color: #e2e8f0; font-size: 11.5px; font-weight: 800; cursor: pointer;
+        }
+        .dur-chip:hover, .dur-chip.active { border-color: #10b981; background: rgba(16,185,129,0.18); color: #34d399; }
+
+        /* Toast */
+        #saToast {
+            position: fixed; top: 18px; left: 50%; transform: translate(-50%, -120px);
+            background: var(--success); color: #fff; padding: 11px 22px; border-radius: 999px;
+            font-size: 13.5px; font-weight: 800; z-index: 100000;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.45); transition: transform 0.32s ease;
+            max-width: 92vw; text-align: center;
+        }
+        #saToast.show { transform: translate(-50%, 0); }
+    </style>
+</head>
+<body>
+
+    <!-- 🔐 SUPER ADMIN LOCK SCREEN -->
+    <div id="saLockGate">
+        <div class="sa-lock-card">
+            <div class="sa-lock-icon"><i class="fa-solid fa-crown"></i></div>
+            <h2 style="font-size:20px; font-weight:900; margin-bottom:6px; color:#f8fafc;">SKM Super Admin Console</h2>
+            <p style="font-size:12.5px; color:#94a3b8; margin-bottom:18px; line-height:1.55;">
+                ផ្ទាំងគ្រប់គ្រងគ្រប់សាខា &amp; License Key សម្រាប់តែម្ចាស់ប្រព័ន្ធ (Owner Only)
+            </p>
+            <div style="text-align:left; margin-bottom:12px;">
+                <label class="lbl">🔐 លេខកូដសម្ងាត់ Super Admin (Master Passcode)</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="password" id="saGatePassInput" class="inp" placeholder="បញ្ចូល Master Passcode..." onkeydown="if(event.key==='Enter') unlockSuperAdmin()">
+                    <button type="button" class="btn btn-outline" style="padding:0 12px;" onclick="const p=document.getElementById('saGatePassInput'); p.type=p.type==='password'?'text':'password';" title="បង្ហាញ/លាក់">👁️</button>
+                </div>
+            </div>
+            <div id="saGateErr" style="display:none; color:#f87171; font-size:12px; font-weight:800; margin-bottom:10px;"></div>
+            <button type="button" class="btn btn-primary" style="width:100%; padding:12px; font-size:14px;" onclick="unlockSuperAdmin()">
+                <i class="fa-solid fa-unlock-keyhole"></i> ចូលផ្ទាំង Super Admin
+            </button>
+            <div style="margin-top:14px; font-size:11px; color:#64748b;">
+                💡 លេខកូដដើមដូច Quick Tools ក្នុង POS (អាចប្តូរលេខកូដថ្មីបានក្រោយចូលក្នុងផ្ទាំង Settings)
+            </div>
+        </div>
+    </div>
+
+    <!-- 🧭 STICKY HEADER -->
+    <header class="sa-header">
+        <div class="sa-header-inner">
+            <div class="sa-brand">
+                <div class="sa-brand-badge"><i class="fa-solid fa-crown"></i></div>
+                <div>
+                    <h1>SKM INTEGRATE — Super Admin</h1>
+                    <small id="saHeaderSub">គ្រប់គ្រងសាខាទាំងអស់ • License Key • Telegram Alert</small>
+                </div>
+            </div>
+            <div class="sa-header-actions" style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn btn-success" onclick="openLicenseModal('')">
+                    <i class="fa-solid fa-plus"></i> បង្កើតសាខា / License ថ្មី
+                </button>
+                <button type="button" class="btn btn-tg" onclick="sendExpiringTelegramAlert(false)">
+                    <i class="fa-brands fa-telegram"></i> ផ្ញើដាស់តឿន Telegram
+                </button>
+                <button type="button" class="btn btn-outline" onclick="loadAllBranches(true)" id="saRefreshBtn">
+                    <i class="fa-solid fa-rotate"></i> អាប់ដេត
+                </button>
+                <button type="button" class="btn btn-outline" onclick="openSaSettingsModal()">
+                    <i class="fa-solid fa-gear"></i> ការកំណត់
+                </button>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:9px 11px;" onclick="lockSuperAdmin()" title="ចាក់សោចេញ">
+                    <i class="fa-solid fa-lock"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 📦 MAIN CONTENT -->
+    <main class="sa-container">
+        <!-- ⚠️ EXPIRY ALERT BANNER -->
+        <div id="saAlertBanner" class="sa-alert-banner">
+            <div id="saAlertBannerText"></div>
+            <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-warning btn-sm" onclick="setStatusFilter('expiring_7')">👁️ មើលសាខាជិតផុត</button>
+                <button type="button" class="btn btn-tg btn-sm" onclick="sendExpiringTelegramAlert(false)">✈️ បាញ់ដាស់តឿនចូល Telegram</button>
+            </div>
+        </div>
+
+        <!-- 📊 KPI CARDS -->
+        <section class="kpi-grid">
+            <div class="kpi-card" onclick="setStatusFilter('all')" style="border-left:4px solid var(--primary);">
+                <div class="kpi-label"><span>🏪 សាខាសរុប</span><i class="fa-solid fa-store" style="color:var(--primary);"></i></div>
+                <div class="kpi-val" id="kpiTotal" style="color:#38bdf8;">0</div>
+                <div class="kpi-sub" id="kpiTotalSub">💊 0 • 🍽️ 0 • 🛒 0</div>
+            </div>
+            <div class="kpi-card" onclick="setStatusFilter('active')" style="border-left:4px solid var(--success);">
+                <div class="kpi-label"><span>✅ កំពុងដំណើរការ</span><i class="fa-solid fa-circle-check" style="color:var(--success);"></i></div>
+                <div class="kpi-val" id="kpiActive" style="color:#34d399;">0</div>
+                <div class="kpi-sub">License នៅមានសុពលភាព</div>
+            </div>
+            <div class="kpi-card" onclick="setStatusFilter('expiring_7')" style="border-left:4px solid var(--warning);">
+                <div class="kpi-label"><span>⚠️ ជិតផុតកំណត់</span><i class="fa-solid fa-clock" style="color:var(--warning);"></i></div>
+                <div class="kpi-val" id="kpiSoon" style="color:#fbbf24;">0</div>
+                <div class="kpi-sub" id="kpiSoonSub">ក្នុងរយៈពេល ≤ 7 ថ្ងៃ</div>
+            </div>
+            <div class="kpi-card" onclick="setStatusFilter('expired')" style="border-left:4px solid var(--danger);">
+                <div class="kpi-label"><span>🔴 ផុតកំណត់ / ចាក់សោ</span><i class="fa-solid fa-ban" style="color:var(--danger);"></i></div>
+                <div class="kpi-val" id="kpiExpired" style="color:#f87171;">0</div>
+                <div class="kpi-sub" id="kpiExpiredSub">ផុត: 0 • ចាក់សោ: 0</div>
+            </div>
+            <div class="kpi-card" onclick="openSaSettingsModal()" style="border-left:4px solid var(--purple);">
+                <div class="kpi-label"><span>💰 ចំណូលប៉ាន់ស្មាន/ខែ (MRR)</span><i class="fa-solid fa-sack-dollar" style="color:var(--purple);"></i></div>
+                <div class="kpi-val" id="kpiMrr" style="color:#c4b5fd;">$0</div>
+                <div class="kpi-sub" id="kpiMrrSub">ផ្អែកលើកញ្ចប់សាខា Active</div>
+            </div>
+        </section>
+
+        <!-- 🔍 SEARCH, FILTER & EXPORT BAR -->
+        <section class="sa-panel">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <input type="text" id="saSearchInput" class="inp" style="flex:2; min-width:220px;" placeholder="🔍 ស្វែងរក branch_id, ឈ្មោះហាង, លេខទូរស័ព្ទ ឬ License Key..." oninput="renderBranchesUI()">
+                <select id="saSortSelect" class="inp" style="flex:0.8; min-width:170px;" onchange="renderBranchesUI()">
+                    <option value="expiry_asc">⏳ តម្រៀប៖ ជិតផុតកំណត់ឡើងលើ</option>
+                    <option value="updated_desc">🕒 តម្រៀប៖ ទើបប្រើថ្មីបំផុត</option>
+                    <option value="branch_asc">🔤 តម្រៀប៖ ឈ្មោះសាខា A-Z</option>
+                </select>
+                <button type="button" class="btn btn-outline" onclick="exportBranchesCsv()">
+                    <i class="fa-solid fa-file-csv"></i> Excel CSV
+                </button>
+                <button type="button" class="btn btn-outline" onclick="backupCrmJson()">
+                    <i class="fa-solid fa-download"></i> Backup CRM
+                </button>
+            </div>
+
+            <div class="filter-pills" id="saFilterPills">
+                <button type="button" class="pill active" data-f="all" onclick="setStatusFilter('all')">✨ ទាំងអស់</button>
+                <button type="button" class="pill" data-f="active" onclick="setStatusFilter('active')">✅ Active</button>
+                <button type="button" class="pill" data-f="expiring_7" onclick="setStatusFilter('expiring_7')">⚠️ ជិតផុត (≤7ថ្ងៃ)</button>
+                <button type="button" class="pill" data-f="expiring_30" onclick="setStatusFilter('expiring_30')">⏰ ជិតផុត (≤30ថ្ងៃ)</button>
+                <button type="button" class="pill" data-f="expired" onclick="setStatusFilter('expired')">🔴 ផុតកំណត់</button>
+                <button type="button" class="pill" data-f="locked" onclick="setStatusFilter('locked')">🔒 ចាក់សោ</button>
+                <button type="button" class="pill" data-f="no_license" onclick="setStatusFilter('no_license')">⚪ គ្មាន License</button>
+                <button type="button" class="pill" data-f="pkg_pharmacy" onclick="setStatusFilter('pkg_pharmacy')">💊 ឱសថស្ថាន</button>
+                <button type="button" class="pill" data-f="pkg_restaurant" onclick="setStatusFilter('pkg_restaurant')">🍽️ អាហារដ្ឋាន</button>
+                <button type="button" class="pill" data-f="pkg_retail" onclick="setStatusFilter('pkg_retail')">🛒 លក់រាយ</button>
+            </div>
+        </section>
+
+        <!-- 📋 DESKTOP TABLE -->
+        <div class="table-wrap">
+            <table class="sa-table">
+                <thead>
+                    <tr>
+                        <th>សាខា / ឈ្មោះហាង</th>
+                        <th>កញ្ចប់ &amp; មុខងារ Pro</th>
+                        <th>License Key</th>
+                        <th>ថ្ងៃផុតកំណត់ &amp; ស្ថានភាព</th>
+                        <th>តម្លៃ / ថែទាំ</th>
+                        <th style="text-align:right;">សកម្មភាពរហ័ស</th>
+                    </tr>
+                </thead>
+                <tbody id="saTableBody">
+                    <tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">⏳ កំពុងទាញទិន្នន័យគ្រប់សាខាពី Cloud...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 📱 MOBILE CARDS -->
+        <div class="mobile-cards" id="saMobileCards"></div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CREATE / RENEW LICENSE & BRANCH                              -->
+    <!-- ===================================================================== -->
+    <div id="saLicenseModal" class="modal-bg" onclick="if(event.target===this) closeModal('saLicenseModal')">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 id="saLicModalTitle" style="font-size:16px; font-weight:900; color:#38bdf8;">🔑 បង្កើត / បន្ត License Key</h3>
+                <button type="button" class="btn btn-outline btn-sm" style="border:none; font-size:18px;" onclick="closeModal('saLicenseModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="grid-2">
+                    <div>
+                        <label class="lbl">លេខកូដសាខា (branch_id) *</label>
+                        <input type="text" id="licBranchId" class="inp" placeholder="ឧ. PHARM_01 ឬ HENG">
+                    </div>
+                    <div>
+                        <label class="lbl">ឈ្មោះហាង (សម្រាប់ចំណាំ / បង្កើតថ្មី)</label>
+                        <input type="text" id="licShopName" class="inp" placeholder="ឧ. ឱសថស្ថាន សុខភាពល្អ">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="lbl">លេខកូដ License Key *</label>
+                    <div style="display:flex; gap:7px;">
+                        <input type="text" id="licKeyInput" class="inp" style="font-family:monospace; font-weight:900; letter-spacing:0.6px;" placeholder="SKM-XXXX-XXXX-XXXX">
+                        <button type="button" class="btn btn-purple" onclick="generateNewKeyIntoInput()">🎲 បង្កើតកូដ</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="lbl">⏱️ រើសរយៈពេលបន្ត / បង្កើតរហ័ស (គិតបូកបន្តពីថ្ងៃផុតកំណត់ចាស់ បើនៅសល់ថ្ងៃ)៖</label>
+                    <div class="dur-chips">
+                        <button type="button" class="dur-chip" onclick="applyQuickDuration(7, 'trial')">🧪 7 ថ្ងៃ (Trial)</button>
+                        <button type="button" class="dur-chip" onclick="applyQuickDuration(30, 'monthly')">📅 +១ ខែ</button>
+                        <button type="button" class="dur-chip" onclick="applyQuickDuration(90, '3months')">📅 +៣ ខែ</button>
+                        <button type="button" class="dur-chip" onclick="applyQuickDuration(180, '6months')">📅 +៦ ខែ</button>
+                        <button type="button" class="dur-chip" onclick="applyQuickDuration(365, 'yearly')">⭐ +១ ឆ្នាំ</button>
+                        <button type="button" class="dur-chip" onclick="applyQuickDuration(3650, 'lifetime')">👑 ទិញផ្តាច់ (10 ឆ្នាំ)</button>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label class="lbl">ថ្ងៃផុតកំណត់ (Expires At) *</label>
+                        <input type="datetime-local" id="licExpiresAt" class="inp">
+                    </div>
+                    <div>
+                        <label class="lbl">ស្ថានភាព (Active / Lock)</label>
+                        <select id="licIsActive" class="inp">
+                            <option value="true">✅ បើកដំណើរការ (Active)</option>
+                            <option value="false">🔒 ចាក់សោបណ្តោះអាសន្ន (Locked)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="border-top:1px dashed var(--border); padding-top:10px;">
+                    <div style="font-size:12px; font-weight:900; color:#fbbf24; margin-bottom:8px;">💼 ព័ត៌មានកញ្ចប់ &amp; តាមដានការបង់ប្រាក់ (CRM ផ្ទាល់ខ្លួនរបស់អ្នក)</div>
+                    <div class="grid-2" style="margin-bottom:8px;">
+                        <div>
+                            <label class="lbl">ប្រភេទអាជីវកម្ម / កញ្ចប់</label>
+                            <select id="licBizType" class="inp" onchange="onLicBizTypeChange()">
+                                <option value="retail">🛒 លក់រាយធម្មតា ($16/ខែ • $280 ផ្តាច់)</option>
+                                <option value="restaurant">🍽️ អាហារដ្ឋាន Pro ($25/ខែ • $420 ផ្តាច់)</option>
+                                <option value="pharmacy">💊 ឱសថស្ថាន រាយ+បោះដុំ ($30/ខែ • $500 ផ្តាច់)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="lbl">ប្រភេទបង់ប្រាក់ (Plan)</label>
+                            <select id="licPlanTerm" class="inp" onchange="onLicBizTypeChange()">
+                                <option value="monthly">ប្រចាំខែ (Monthly)</option>
+                                <option value="6months">៦ ខែ (6 Months)</option>
+                                <option value="yearly">១ ឆ្នាំ (1 Year)</option>
+                                <option value="lifetime">ទិញផ្តាច់ (Lifetime + ថែទាំឆ្នាំទី ២)</option>
+                                <option value="trial">សាកល្បង (Free Trial)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid-2" style="margin-bottom:8px;">
+                        <div>
+                            <label class="lbl">តម្លៃបិទលក់ ($) / ថ្លៃថែទាំឆ្នាំទី ២ ($)</label>
+                            <div style="display:flex; gap:6px;">
+                                <input type="number" step="0.5" id="licPriceUsd" class="inp" placeholder="តម្លៃ ($)" value="16">
+                                <input type="number" step="0.5" id="licMaintUsd" class="inp" placeholder="ថែទាំ/ឆ្នាំ" value="50">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="lbl">លេខទូរស័ព្ទ / Telegram ម្ចាស់ហាង</label>
+                            <input type="text" id="licOwnerPhone" class="inp" placeholder="ឧ. 012 345 678 / @username">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="lbl">ថ្ងៃត្រូវបង់ថ្លៃថែទាំឆ្នាំទី ២ (បើទិញផ្តាច់)</label>
+                            <input type="date" id="licMaintDue" class="inp">
+                        </div>
+                        <div>
+                            <label class="lbl">កំណត់ចំណាំផ្ទៃក្នុង</label>
+                            <input type="text" id="licCrmNote" class="inp" placeholder="ឧ. បង់តាម ABA រួច...">
+                        </div>
+                    </div>
+                </div>
+
+                <label id="licInitBranchWrap" style="display:flex; align-items:center; gap:8px; cursor:pointer; background:rgba(16,185,129,0.09); border:1px dashed rgba(16,185,129,0.45); padding:10px 12px; border-radius:10px; font-size:12px;">
+                    <input type="checkbox" id="licInitBranchChk" style="width:18px; height:18px; accent-color:#10b981;">
+                    <span>🚀 <b>បង្កើត/កំណត់កញ្ចប់មុខងារក្នុង <code>branch_store</code> អូតូ</b> (បើកតែមុខងារត្រូវប្រភេទហាង — មុខងារផ្សេង Default OFF)</span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" onclick="closeModal('saLicenseModal')">បោះបង់</button>
+                <button type="button" class="btn btn-success" id="saSaveLicBtn" onclick="saveLicenseModal()">
+                    <i class="fa-solid fa-floppy-disk"></i> រក្សាទុក License ឡើង Cloud
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: SUPER ADMIN SETTINGS (TELEGRAM BOT, ALERT DAYS, PASSCODE)    -->
+    <!-- ===================================================================== -->
+    <div id="saSettingsModal" class="modal-bg" onclick="if(event.target===this) closeModal('saSettingsModal')">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 style="font-size:16px; font-weight:900; color:#fbbf24;">⚙️ ការកំណត់ Super Admin &amp; Telegram Alert</h3>
+                <button type="button" class="btn btn-outline btn-sm" style="border:none; font-size:18px;" onclick="closeModal('saSettingsModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="background:rgba(0,136,204,0.1); border:1px dashed rgba(56,189,248,0.45); padding:13px; border-radius:12px; display:flex; flex-direction:column; gap:10px;">
+                    <div style="font-size:13px; font-weight:900; color:#38bdf8;"><i class="fa-brands fa-telegram"></i> Telegram Bot ផ្ទាល់ខ្លួនរបស់អ្នក (សម្រាប់ទទួលសារដាស់តឿនសាខាជិតផុតកំណត់)</div>
+                    <div>
+                        <label class="lbl">Bot Token (ពី @BotFather)</label>
+                        <input type="text" id="saCfgTgToken" class="inp" placeholder="123456789:AAH...">
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="lbl">Chat ID / Group ID របស់អ្នក</label>
+                            <input type="text" id="saCfgTgChatId" class="inp" placeholder="ឧ. 123456789 ឬ -100...">
+                        </div>
+                        <div>
+                            <label class="lbl">ដាស់តឿនមុនផុតកំណត់ (ថ្ងៃ)</label>
+                            <input type="number" id="saCfgWarnDays" class="inp" value="7" min="1" max="90">
+                        </div>
+                    </div>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:700;">
+                        <input type="checkbox" id="saCfgAutoAlert" style="width:17px; height:17px; accent-color:#38bdf8;">
+                        <span>🔔 ផ្ញើសារដាស់តឿនចូល Telegram អូតូ ១ ដង/ថ្ងៃ ពេលបើកទំព័រនេះ (បើមានសាខាជិតផុត)</span>
+                    </label>
+                    <button type="button" class="btn btn-tg btn-sm" style="align-self:flex-start;" onclick="testSaTelegramBot()">
+                        <i class="fa-solid fa-paper-plane"></i> 🧪 សាកល្បងផ្ញើសារ Test Telegram
+                    </button>
+                </div>
+
+                <div>
+                    <label class="lbl">🏦 ព័ត៌មានធនាគាររបស់អ្នក (សម្រាប់ភ្ជាប់ក្នុងសាររំលឹកបង់ប្រាក់ផ្ញើភ្ញៀវ)</label>
+                    <input type="text" id="saCfgPayInfo" class="inp" placeholder="ឧ. ABA: 000 123 456 (TANG SOPHENG)">
+                </div>
+
+                <div style="border-top:1px dashed var(--border); padding-top:10px;">
+                    <label class="lbl">🔐 ប្តូរលេខកូដសម្ងាត់ចូល Super Admin (ទុកទទេ = រក្សាលេខកូដចាស់)</label>
+                    <input type="password" id="saCfgNewPass" class="inp" placeholder="វាយ Master Passcode ថ្មី...">
+                </div>
+
+                <div style="display:flex; gap:8px; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:10px;">
+                    <input type="file" id="saRestoreCrmInp" accept=".json" style="display:none;" onchange="restoreCrmJson(event)">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('saRestoreCrmInp').click()">📂 Restore CRM JSON</button>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" onclick="closeModal('saSettingsModal')">បិទ</button>
+                <button type="button" class="btn btn-success" onclick="saveSaSettings()">💾 រក្សាទុក &amp; Sync Cloud</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="saToast">Saved!</div>
+
+    <script>
+        const SUPABASE_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+        const CRM_BRANCH_KEY = '__SUPER_ADMIN_CRM__';
+        const LOCAL_CRM_KEY = 'skm_super_admin_crm_v1';
+        const SESSION_AUTH_KEY = 'skm_super_admin_unlocked_v1';
+
+        const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+        // Pure-JS SHA-256 (works even on file:// or http://)
+        function saSha256(ascii) {
+            function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+            const maxWord = Math.pow(2, 32);
+            const words = [], isComp = {}, h = [], k = [];
+            let pc = 0;
+            for (let c = 2; pc < 64; c++) {
+                if (!isComp[c]) {
+                    for (let i = 0; i < 313; i += c) isComp[i] = c;
+                    h[pc] = (Math.pow(c, 0.5) * maxWord) | 0;
+                    k[pc++] = (Math.pow(c, 1 / 3) * maxWord) | 0;
+                }
+            }
+            const utf8 = unescape(encodeURIComponent(String(ascii)));
+            const bitLen = utf8.length * 8;
+            let pad = utf8 + '\x80';
+            while (pad.length % 64 - 56) pad += '\x00';
+            for (let i = 0; i < pad.length; i++) words[i >> 2] |= pad.charCodeAt(i) << ((3 - i) % 4) * 8;
+            words.push((bitLen / maxWord) | 0, bitLen | 0);
+            for (let j = 0; j < words.length;) {
+                const w = words.slice(j, j += 16), oldH = h.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2], a = h[0], e = h[4];
+                    const t1 = h[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & h[5]) ^ ((~e) & h[6])) + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+                    const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+                    h.unshift((t1 + t2) | 0); h.pop(); h[4] = (h[4] + t1) | 0;
+                }
+                for (let i = 0; i < 8; i++) h[i] = (h[i] + oldH[i]) | 0;
+            }
+            let out = '';
+            for (let i = 0; i < 8; i++) for (let j = 3; j >= 0; j--) {
+                const b = (h[i] >> (j * 8)) & 255;
+                out += (b < 16 ? '0' : '') + b.toString(16);
+            }
+            return out;
+        }
+
+        function hashMasterPass(raw) {
+            return 'sha256:' + saSha256('SKM_SUPER_ADMIN_V1|' + String(raw || '').trim().toLowerCase());
+        }
+
+        const DEFAULT_PASS_HASH = hashMasterPass('tang sopheng');
+
+        let crmState = {
+            _updatedAt: 0,
+            masterPassHash: DEFAULT_PASS_HASH,
+            tgToken: '',
+            tgChatId: '',
+            warnDays: 7,
+            autoDailyAlert: false,
+            lastAlertDate: '',
+            payInfo: '',
+            branches: {} // { [branch_id]: { bizType, planTerm, priceUsd, maintUsd, ownerPhone, maintDue, note } }
+        };
+
+        let allBranches = [];
+        let activeFilter = 'all';
+
+        function esc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function escJs(s) {
+            return esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
+        }
+
+        let toastTimer = null;
+        function showToast(msg, isErr = false) {
+            const el = document.getElementById('saToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.background = isErr ? '#ef4444' : '#10b981';
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+        }
+
+        function copyText(txt) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).catch(() => fallbackCopy(txt));
+            } else {
+                fallbackCopy(txt);
+            }
+        }
+        function fallbackCopy(txt) {
+            const ta = document.createElement('textarea');
+            ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            ta.remove();
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('open');
+        }
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('open');
+        }
+
+        // =========================================================================
+        // CRM STATE PERSISTENCE (LocalStorage + Optional Cloud Sync via __SUPER_ADMIN_CRM__)
+        // =========================================================================
+        function loadLocalCrm() {
+            try {
+                const raw = localStorage.getItem(LOCAL_CRM_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    if (p && typeof p === 'object') {
+                        crmState = Object.assign({}, crmState, p);
+                        crmState.branches = Object.assign({}, crmState.branches || {}, p.branches || {});
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function loadCloudCrm() {
+            if (!sb || !navigator.onLine) return;
+            try {
+                const { data } = await sb.from('branch_store')
+                    .select('sys_settings')
+                    .eq('branch_id', CRM_BRANCH_KEY)
+                    .maybeSingle();
+                if (data && data.sys_settings && typeof data.sys_settings === 'object') {
+                    const cloud = data.sys_settings;
+                    if (Number(cloud._updatedAt || 0) >= Number(crmState._updatedAt || 0)) {
+                        crmState = Object.assign({}, crmState, cloud);
+                        crmState.branches = Object.assign({}, crmState.branches || {}, cloud.branches || {});
+                        localStorage.setItem(LOCAL_CRM_KEY, JSON.stringify(crmState));
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function saveCrmState() {
+            crmState._updatedAt = Date.now();
+            try { localStorage.setItem(LOCAL_CRM_KEY, JSON.stringify(crmState)); } catch (e) {}
+            if (sb && navigator.onLine) {
+                try {
+                    await sb.from('branch_store').upsert({
+                        branch_id: CRM_BRANCH_KEY,
+                        shop_info: { shopName: 'SKM Super Admin CRM (Internal)' },
+                        sys_settings: crmState,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'branch_id' });
+                } catch (e) { console.warn('Cloud CRM sync skipped:', e); }
+            }
+        }
+
+        // =========================================================================
+        // AUTH GATE
+        // =========================================================================
+        async function unlockSuperAdmin() {
+            const inp = document.getElementById('saGatePassInput');
+            const errEl = document.getElementById('saGateErr');
+            const raw = (inp?.value || '').trim();
+            if (!raw) {
+                errEl.textContent = 'សូមបញ្ចូល Master Passcode!';
+                errEl.style.display = 'block';
+                return;
+            }
+            await loadCloudCrm();
+            const expectedHash = crmState.masterPassHash || DEFAULT_PASS_HASH;
+            const enteredHash = hashMasterPass(raw);
+            if (enteredHash !== expectedHash) {
+                errEl.textContent = '❌ លេខកូដសម្ងាត់មិនត្រឹមត្រូវទេ!';
+                errEl.style.display = 'block';
+                return;
+            }
+            sessionStorage.setItem(SESSION_AUTH_KEY, expectedHash);
+            errEl.style.display = 'none';
+            if (inp) inp.value = '';
+            document.getElementById('saLockGate').style.display = 'none';
+            showToast('🔓 ចូលផ្ទាំង Super Admin ជោគជ័យ!');
+            await loadAllBranches(false);
+        }
+
+        function lockSuperAdmin() {
+            sessionStorage.removeItem(SESSION_AUTH_KEY);
+            document.getElementById('saLockGate').style.display = 'flex';
+            setTimeout(() => document.getElementById('saGatePassInput')?.focus(), 80);
+        }
+
+        // =========================================================================
+        // LOAD ALL BRANCHES FROM SUPABASE (Low-Egress: Never selects data_json!)
+        // =========================================================================
+        function detectBizTypeFromPro(pf, crmMeta) {
+            if (crmMeta && crmMeta.bizType) return crmMeta.bizType;
+            if (pf && pf.pharmacyPro === true) return 'pharmacy';
+            if (pf && (pf.restaurantPro === true || pf.floorPlan === true)) return 'restaurant';
+            return 'retail';
+        }
+
+        function getDaysLeft(isoStr) {
+            if (!isoStr) return null;
+            const ms = new Date(isoStr).getTime();
+            if (isNaN(ms)) return null;
+            return Math.ceil((ms - Date.now()) / 86400000);
+        }
+
+        function countEnabledPro(sys) {
+            const pf = (sys && sys.proFeatures) ? sys.proFeatures : {};
+            const p2 = (sys && sys.pos2Enabled) ? sys.pos2Enabled : {};
+            const p3 = (sys && sys.pos3Enabled) ? sys.pos3Enabled : {};
+            let cnt = 0;
+            Object.values(pf).forEach(v => { if (v === true) cnt++; });
+            Object.values(p2).forEach(v => { if (v === true) cnt++; });
+            Object.values(p3).forEach(v => { if (v === true) cnt++; });
+            return cnt;
+        }
+
+        async function loadAllBranches(isManual = false) {
+            if (!sb) return showToast('❌ មិនទាន់ផ្ទុក Supabase Library!', true);
+            const refBtn = document.getElementById('saRefreshBtn');
+            if (refBtn) { refBtn.disabled = true; refBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> កំពុងទាញ...'; }
+
+            try {
+                await loadCloudCrm();
+                const [licRes, storeRes] = await Promise.all([
+                    sb.from('branch_licenses').select('*'),
+                    sb.from('branch_store').select('branch_id, shop_info, sys_settings, updated_at')
+                ]);
+
+                if (licRes.error) console.warn('branch_licenses fetch error:', licRes.error);
+                if (storeRes.error) console.warn('branch_store fetch error:', storeRes.error);
+
+                const map = new Map();
+
+                (storeRes.data || []).forEach(row => {
+                    if (!row || !row.branch_id || row.branch_id === CRM_BRANCH_KEY) return;
+                    const bid = String(row.branch_id).trim();
+                    const sInfo = row.shop_info || {};
+                    const sys = row.sys_settings || {};
+                    map.set(bid, {
+                        branchId: bid,
+                        shopName: sInfo.shopName || bid,
+                        shopPhone: sInfo.shopPhone || '',
+                        shopAddress: sInfo.shopAddress || '',
+                        sysSettings: sys,
+                        proFeatures: sys.proFeatures || {},
+                        enabledProCount: countEnabledPro(sys),
+                        storeUpdatedAt: row.updated_at || '',
+                        hasStore: true,
+                        licenseRow: null,
+                        licenseKey: '',
+                        isActive: false,
+                        expiresAt: ''
+                    });
+                });
+
+                (licRes.data || []).forEach(lic => {
+                    if (!lic || !lic.branch_id || lic.branch_id === CRM_BRANCH_KEY) return;
+                    const bid = String(lic.branch_id).trim();
+                    let entry = map.get(bid);
+                    if (!entry) {
+                        entry = {
+                            branchId: bid,
+                            shopName: bid,
+                            shopPhone: '',
+                            shopAddress: '',
+                            sysSettings: {},
+                            proFeatures: {},
+                            enabledProCount: 0,
+                            storeUpdatedAt: '',
+                            hasStore: false,
+                            licenseRow: null,
+                            licenseKey: '',
+                            isActive: false,
+                            expiresAt: ''
+                        };
+                        map.set(bid, entry);
+                    }
+                    // If multiple license rows exist for same branch_id, prefer active / latest expiry
+                    const curExp = entry.expiresAt ? new Date(entry.expiresAt).getTime() : 0;
+                    const newExp = lic.expires_at ? new Date(lic.expires_at).getTime() : 0;
+                    if (!entry.licenseRow || (lic.is_active && !entry.isActive) || newExp >= curExp) {
+                        entry.licenseRow = lic;
+                        entry.licenseKey = lic.license_key || '';
+                        entry.isActive = lic.is_active !== false;
+                        entry.expiresAt = lic.expires_at || '';
+                    }
+                });
+
+                // Attach CRM metadata + computed status
+                const warnDays = Math.max(1, parseInt(crmState.warnDays) || 7);
+                allBranches = Array.from(map.values()).map(b => {
+                    const crm = (crmState.branches && crmState.branches[b.branchId]) || {};
+                    const bizType = detectBizTypeFromPro(b.proFeatures, crm);
+                    const daysLeft = getDaysLeft(b.expiresAt);
+                    let status = 'no_license';
+                    if (b.licenseRow) {
+                        if (!b.isActive) status = 'locked';
+                        else if (daysLeft !== null && daysLeft <= 0) status = 'expired';
+                        else if (daysLeft !== null && daysLeft <= warnDays) status = 'soon';
+                        else status = 'active';
+                    }
+                    const defaultMonthly = bizType === 'pharmacy' ? 30 : (bizType === 'restaurant' ? 25 : 16);
+                    const planTerm = crm.planTerm || (daysLeft !== null && daysLeft > 1500 ? 'lifetime' : 'monthly');
+                    const priceUsd = crm.priceUsd != null ? Number(crm.priceUsd) : defaultMonthly;
+                    const maintUsd = crm.maintUsd != null ? Number(crm.maintUsd) : (bizType === 'pharmacy' ? 85 : (bizType === 'restaurant' ? 70 : 50));
+
+                    // Estimate MRR contribution for active branches
+                    let estMrr = 0;
+                    if (status === 'active' || status === 'soon') {
+                        if (planTerm === 'monthly') estMrr = priceUsd;
+                        else if (planTerm === '6months') estMrr = priceUsd / 6;
+                        else if (planTerm === 'yearly') estMrr = priceUsd / 12;
+                        else if (planTerm === 'lifetime') estMrr = maintUsd / 12;
+                    }
+
+                    return Object.assign(b, {
+                        crm,
+                        bizType,
+                        planTerm,
+                        priceUsd,
+                        maintUsd,
+                        estMrr,
+                        ownerPhone: crm.ownerPhone || b.shopPhone || '',
+                        maintDue: crm.maintDue || '',
+                        note: crm.note || '',
+                        daysLeft,
+                        status
+                    });
+                });
+
+                renderDashboardKPIs();
+                renderBranchesUI();
+
+                const sub = document.getElementById('saHeaderSub');
+                if (sub) sub.textContent = `សាខាសរុប ${allBranches.length} • អាប់ដេតចុងក្រោយ៖ ${new Date().toLocaleTimeString('en-GB')}`;
+                if (isManual) showToast(`✅ អាប់ដេតទិន្នន័យ ${allBranches.length} សាខាជោគជ័យ!`);
+
+                // Optional Auto-Daily Telegram Alert when opening Super Admin
+                if (!isManual && crmState.autoDailyAlert === true && crmState.tgToken && crmState.tgChatId) {
+                    const todayKey = new Date().toISOString().slice(0, 10);
+                    const urgentCnt = allBranches.filter(b => b.status === 'soon' || b.status === 'expired').length;
+                    if (urgentCnt > 0 && crmState.lastAlertDate !== todayKey) {
+                        sendExpiringTelegramAlert(true);
+                    }
+                }
+            } catch (err) {
+                console.error('loadAllBranches error:', err);
+                showToast('❌ មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ' + err.message, true);
+            } finally {
+                if (refBtn) { refBtn.disabled = false; refBtn.innerHTML = '<i class="fa-solid fa-rotate"></i> អាប់ដេត'; }
+            }
+        }
+
+        function renderDashboardKPIs() {
+            const warnDays = Math.max(1, parseInt(crmState.warnDays) || 7);
+            const tot = allBranches.length;
+            const act = allBranches.filter(b => b.status === 'active').length;
+            const soon = allBranches.filter(b => b.status === 'soon').length;
+            const exp = allBranches.filter(b => b.status === 'expired').length;
+            const lck = allBranches.filter(b => b.status === 'locked').length;
+            const phCnt = allBranches.filter(b => b.bizType === 'pharmacy').length;
+            const rsCnt = allBranches.filter(b => b.bizType === 'restaurant').length;
+            const rtCnt = allBranches.filter(b => b.bizType === 'retail').length;
+            const mrr = allBranches.reduce((s, b) => s + (b.estMrr || 0), 0);
+
+            document.getElementById('kpiTotal').textContent = tot;
+            document.getElementById('kpiTotalSub').textContent = `💊 ${phCnt} • 🍽️ ${rsCnt} • 🛒 ${rtCnt}`;
+            document.getElementById('kpiActive').textContent = act + soon;
+            document.getElementById('kpiSoon').textContent = soon;
+            document.getElementById('kpiSoonSub').textContent = `ក្នុងរយៈពេល ≤ ${warnDays} ថ្ងៃ`;
+            document.getElementById('kpiExpired').textContent = exp + lck;
+            document.getElementById('kpiExpiredSub').textContent = `ផុត: ${exp} • ចាក់សោ: ${lck}`;
+            document.getElementById('kpiMrr').textContent = '$' + Math.round(mrr).toLocaleString();
+
+            const banner = document.getElementById('saAlertBanner');
+            const bTxt = document.getElementById('saAlertBannerText');
+            if (soon > 0 || exp > 0) {
+                banner.style.display = 'flex';
+                bTxt.innerHTML = `🚨 មាន <b>${soon} សាខា</b> ជិតផុតកំណត់ក្នុង ≤ ${warnDays} ថ្ងៃ និង <b>${exp} សាខា</b> ផុតកំណត់រួចហើយ — ចុចដើម្បីពិនិត្យ ឬផ្ញើដាស់តឿនចូល Telegram!`;
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        function setStatusFilter(f) {
+            activeFilter = f;
+            document.querySelectorAll('#saFilterPills .pill').forEach(p => {
+                p.classList.toggle('active', p.getAttribute('data-f') === f);
+            });
+            renderBranchesUI();
+        }
+
+        function getFilteredBranches() {
+            const q = (document.getElementById('saSearchInput')?.value || '').trim().toLowerCase();
+            const sort = document.getElementById('saSortSelect')?.value || 'expiry_asc';
+            const warnDays = Math.max(1, parseInt(crmState.warnDays) || 7);
+
+            let list = allBranches.filter(b => {
+                if (q) {
+                    const hay = `${b.branchId} ${b.shopName} ${b.ownerPhone} ${b.licenseKey} ${b.note}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                if (activeFilter === 'active') return b.status === 'active' || b.status === 'soon';
+                if (activeFilter === 'expiring_7') return b.status === 'soon' || (b.isActive && b.daysLeft !== null && b.daysLeft > 0 && b.daysLeft <= warnDays);
+                if (activeFilter === 'expiring_30') return b.isActive && b.daysLeft !== null && b.daysLeft > 0 && b.daysLeft <= 30;
+                if (activeFilter === 'expired') return b.status === 'expired';
+                if (activeFilter === 'locked') return b.status === 'locked';
+                if (activeFilter === 'no_license') return b.status === 'no_license';
+                if (activeFilter === 'pkg_pharmacy') return b.bizType === 'pharmacy';
+                if (activeFilter === 'pkg_restaurant') return b.bizType === 'restaurant';
+                if (activeFilter === 'pkg_retail') return b.bizType === 'retail';
+                return true;
+            });
+
+            list.sort((a, b) => {
+                if (sort === 'branch_asc') return a.branchId.localeCompare(b.branchId);
+                if (sort === 'updated_desc') return String(b.storeUpdatedAt || '').localeCompare(String(a.storeUpdatedAt || ''));
+                // Default: expiring soonest / expired first, no_license last
+                const da = a.daysLeft !== null ? a.daysLeft : 999999;
+                const db = b.daysLeft !== null ? b.daysLeft : 999999;
+                return da - db;
+            });
+            return list;
+        }
+
+        function renderStatusBadge(b) {
+            if (b.status === 'no_license') return '<span class="badge b-lock">⚪ គ្មាន License</span>';
+            if (b.status === 'locked') return '<span class="badge b-lock">🔒 ចាក់សោ (Locked)</span>';
+            if (b.status === 'expired') return `<span class="badge b-err">🔴 ផុត ${Math.abs(b.daysLeft)} ថ្ងៃហើយ</span>`;
+            if (b.status === 'soon') return `<span class="badge b-warn">⚠️ សល់ ${b.daysLeft} ថ្ងៃ</span>`;
+            if (b.daysLeft > 1500) return '<span class="badge b-ok">👑 ទិញផ្តាច់ (Lifetime)</span>';
+            return `<span class="badge b-ok">✅ សល់ ${b.daysLeft} ថ្ងៃ</span>`;
+        }
+
+        function renderPkgBadge(b) {
+            if (b.bizType === 'pharmacy') return '<span class="badge b-ph">💊 ឱសថស្ថាន Pro</span>';
+            if (b.bizType === 'restaurant') return '<span class="badge b-rest">🍽️ អាហារដ្ឋាន Pro</span>';
+            return '<span class="badge b-ret">🛒 លក់រាយធម្មតា</span>';
+        }
+
+        function fmtDateShort(iso) {
+            if (!iso) return '-';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '-';
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function renderBranchesUI() {
+            const list = getFilteredBranches();
+            const tb = document.getElementById('saTableBody');
+            const mc = document.getElementById('saMobileCards');
+
+            if (!list.length) {
+                tb.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">រកមិនឃើញសាខាដែលត្រូវនឹងលក្ខខណ្ឌទេ។</td></tr>';
+                mc.innerHTML = '<div class="sa-panel" style="text-align:center; color:var(--text-muted);">រកមិនឃើញសាខាដែលត្រូវនឹងលក្ខខណ្ឌទេ។</div>';
+                return;
+            }
+
+            tb.innerHTML = list.map(b => {
+                const bidJs = escJs(b.branchId);
+                const rowCls = b.status === 'expired' ? 'row-expired' : (b.status === 'soon' ? 'row-soon' : '');
+                const planMap = { monthly: 'ប្រចាំខែ', '6months': '៦ ខែ', yearly: '១ ឆ្នាំ', lifetime: 'ទិញផ្តាច់', trial: 'Trial' };
+                const mobTag = b.proFeatures?.mobileSpeedSuite ? ' • 📱Speed' : '';
+                return `
+                    <tr class="${rowCls}">
+                        <td>
+                            <div style="font-weight:900; font-size:14px; color:#f8fafc;">${esc(b.shopName)}</div>
+                            <div style="font-size:11.5px; color:#38bdf8; font-family:monospace; font-weight:800;">branch=${esc(b.branchId)}</div>
+                            ${b.ownerPhone ? `<div style="font-size:11px; color:var(--text-muted);">📞 ${esc(b.ownerPhone)}</div>` : ''}
+                        </td>
+                        <td>
+                            ${renderPkgBadge(b)}
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Pro ON: <b>${b.enabledProCount}</b>${mobTag}</div>
+                        </td>
+                        <td>
+                            ${b.licenseKey ? `<span class="key-code">${esc(b.licenseKey)}</span>` : '<span style="color:var(--text-muted); font-size:12px;">-</span>'}
+                        </td>
+                        <td>
+                            ${renderStatusBadge(b)}
+                            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">📅 ${fmtDateShort(b.expiresAt)}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight:800; color:#e2e8f0;">$${Number(b.priceUsd || 0).toFixed(0)} <span style="font-size:11px; color:var(--text-muted);">(${planMap[b.planTerm] || b.planTerm})</span></div>
+                            ${b.planTerm === 'lifetime' ? `<div style="font-size:11px; color:#fbbf24;">🔧 ថែទាំ $${b.maintUsd}/ឆ្នាំ${b.maintDue ? ' • ' + esc(b.maintDue) : ''}</div>` : ''}
+                            ${b.note ? `<div style="font-size:10.5px; color:#94a3b8; max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(b.note)}">📝 ${esc(b.note)}</div>` : ''}
+                        </td>
+                        <td style="text-align:right; white-space:nowrap;">
+                            <div style="display:inline-flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+                                <button type="button" class="btn btn-success btn-sm" onclick="openLicenseModal('${bidJs}')" title="កែប្រែ ឬបន្ត License">🔑 បន្ត/កែ</button>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="quickExtendDays('${bidJs}', 30)" title="បន្ថែម +30 ថ្ងៃភ្លាម">+១ខែ</button>
+                                ${b.licenseRow ? `<button type="button" class="btn ${b.isActive ? 'btn-danger' : 'btn-warning'} btn-sm" onclick="toggleBranchLock('${bidJs}')" title="${b.isActive ? 'ចាក់សោសាខានេះ' : 'បើកដំណើរការវិញ'}">${b.isActive ? '🔒' : '🔓'}</button>` : ''}
+                                <button type="button" class="btn btn-outline btn-sm" onclick="copyClientLicenseMsg('${bidJs}')" title="Copy កូដ & សារផ្ញើភ្ញៀវ">📋</button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="window.open('admin_settings.html?branch=' + encodeURIComponent('${bidJs}'), '_blank')" title="បើក Admin Settings សាខានេះ">⚙️</button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="window.open('index.html?branch=' + encodeURIComponent('${bidJs}'), '_blank')" title="បើកផ្ទាំង POS">🛒</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            mc.innerHTML = list.map(b => {
+                const bidJs = escJs(b.branchId);
+                const rowCls = b.status === 'expired' ? 'row-expired' : (b.status === 'soon' ? 'row-soon' : '');
+                return `
+                    <div class="m-card ${rowCls}">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                            <div>
+                                <div style="font-weight:900; font-size:15px;">${esc(b.shopName)}</div>
+                                <div style="font-size:12px; color:#38bdf8; font-family:monospace; font-weight:800;">${esc(b.branchId)} ${b.ownerPhone ? '• ' + esc(b.ownerPhone) : ''}</div>
+                            </div>
+                            ${renderStatusBadge(b)}
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            ${renderPkgBadge(b)}
+                            <span style="font-size:11.5px; color:var(--text-muted);">📅 ផុត៖ <b>${fmtDateShort(b.expiresAt)}</b></span>
+                            <span style="font-size:11.5px; color:#34d399; font-weight:800;">$${Number(b.priceUsd || 0).toFixed(0)}</span>
+                        </div>
+                        ${b.licenseKey ? `<div><span class="key-code">${esc(b.licenseKey)}</span></div>` : ''}
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; padding-top:4px; border-top:1px dashed var(--border);">
+                            <button type="button" class="btn btn-success btn-sm" style="flex:1;" onclick="openLicenseModal('${bidJs}')">🔑 បន្ត/កែ</button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="quickExtendDays('${bidJs}', 30)">+១ខែ</button>
+                            ${b.licenseRow ? `<button type="button" class="btn ${b.isActive ? 'btn-danger' : 'btn-warning'} btn-sm" onclick="toggleBranchLock('${bidJs}')">${b.isActive ? '🔒 សោ' : '🔓 បើក'}</button>` : ''}
+                            <button type="button" class="btn btn-outline btn-sm" onclick="copyClientLicenseMsg('${bidJs}')">📋 សារ</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="window.open('admin_settings.html?branch=' + encodeURIComponent('${bidJs}'), '_blank')">⚙️</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        // =========================================================================
+        // CREATE / RENEW LICENSE MODAL LOGIC
+        // =========================================================================
+        function toDatetimeLocalVal(dateObj) {
+            const d = new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000);
+            return d.toISOString().slice(0, 16);
+        }
+
+        function generateRandomLicenseKey(bizType) {
+            const pref = bizType === 'pharmacy' ? 'PHARM' : (bizType === 'restaurant' ? 'REST' : 'POS');
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const seg = (n) => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+            return `SKM-${pref}-${seg(4)}-${seg(4)}`;
+        }
+
+        function generateNewKeyIntoInput() {
+            const bt = document.getElementById('licBizType')?.value || 'retail';
+            document.getElementById('licKeyInput').value = generateRandomLicenseKey(bt);
+        }
+
+        function onLicBizTypeChange() {
+            const bt = document.getElementById('licBizType').value;
+            const term = document.getElementById('licPlanTerm').value;
+            const priceTable = {
+                retail:     { trial: 0, monthly: 16, '6months': 88,  yearly: 160, lifetime: 280, maint: 50 },
+                restaurant: { trial: 0, monthly: 25, '6months': 135, yearly: 240, lifetime: 420, maint: 70 },
+                pharmacy:   { trial: 0, monthly: 30, '6months': 165, yearly: 300, lifetime: 500, maint: 85 }
+            };
+            const row = priceTable[bt] || priceTable.retail;
+            document.getElementById('licPriceUsd').value = row[term] ?? row.monthly;
+            document.getElementById('licMaintUsd').value = row.maint;
+        }
+
+        let editingBranchObj = null;
+
+        function applyQuickDuration(days, planTermKey) {
+            const now = Date.now();
+            // If renewing an active license with remaining days, stack on top of existing expiry!
+            let baseMs = now;
+            if (editingBranchObj && editingBranchObj.expiresAt) {
+                const exMs = new Date(editingBranchObj.expiresAt).getTime();
+                if (!isNaN(exMs) && exMs > now) baseMs = exMs;
+            }
+            const nextDate = new Date(baseMs + days * 86400000);
+            document.getElementById('licExpiresAt').value = toDatetimeLocalVal(nextDate);
+            if (planTermKey && document.getElementById('licPlanTerm')) {
+                const mapTerm = { trial: 'trial', monthly: 'monthly', '3months': 'monthly', '6months': '6months', yearly: 'yearly', lifetime: 'lifetime' };
+                document.getElementById('licPlanTerm').value = mapTerm[planTermKey] || 'monthly';
+                onLicBizTypeChange();
+                if (planTermKey === 'lifetime') {
+                    const y2 = new Date(now + 365 * 86400000);
+                    document.getElementById('licMaintDue').value = y2.toISOString().slice(0, 10);
+                }
+            }
+        }
+
+        function openLicenseModal(branchId) {
+            editingBranchObj = branchId ? (allBranches.find(b => b.branchId === branchId) || null) : null;
+            const titleEl = document.getElementById('saLicModalTitle');
+            const bidInp = document.getElementById('licBranchId');
+            const initChk = document.getElementById('licInitBranchChk');
+
+            if (editingBranchObj) {
+                titleEl.textContent = `🔑 បន្ត / កែប្រែ License — ${editingBranchObj.branchId}`;
+                bidInp.value = editingBranchObj.branchId;
+                bidInp.readOnly = true;
+                document.getElementById('licShopName').value = editingBranchObj.shopName || '';
+                document.getElementById('licKeyInput').value = editingBranchObj.licenseKey || generateRandomLicenseKey(editingBranchObj.bizType);
+                document.getElementById('licIsActive').value = String(editingBranchObj.licenseRow ? editingBranchObj.isActive : true);
+                const expDate = editingBranchObj.expiresAt ? new Date(editingBranchObj.expiresAt) : new Date(Date.now() + 30 * 86400000);
+                document.getElementById('licExpiresAt').value = toDatetimeLocalVal(isNaN(expDate.getTime()) ? new Date(Date.now() + 30 * 86400000) : expDate);
+                document.getElementById('licBizType').value = editingBranchObj.bizType || 'retail';
+                document.getElementById('licPlanTerm').value = editingBranchObj.planTerm || 'monthly';
+                document.getElementById('licPriceUsd').value = editingBranchObj.priceUsd ?? 16;
+                document.getElementById('licMaintUsd').value = editingBranchObj.maintUsd ?? 50;
+                document.getElementById('licOwnerPhone').value = editingBranchObj.ownerPhone || '';
+                document.getElementById('licMaintDue').value = editingBranchObj.maintDue || '';
+                document.getElementById('licCrmNote').value = editingBranchObj.note || '';
+                initChk.checked = !editingBranchObj.hasStore;
+            } else {
+                titleEl.textContent = '➕ បង្កើតសាខាថ្មី & License Key';
+                bidInp.value = '';
+                bidInp.readOnly = false;
+                document.getElementById('licShopName').value = '';
+                document.getElementById('licBizType').value = 'retail';
+                document.getElementById('licPlanTerm').value = 'monthly';
+                document.getElementById('licKeyInput').value = generateRandomLicenseKey('retail');
+                document.getElementById('licIsActive').value = 'true';
+                document.getElementById('licExpiresAt').value = toDatetimeLocalVal(new Date(Date.now() + 30 * 86400000));
+                document.getElementById('licPriceUsd').value = 16;
+                document.getElementById('licMaintUsd').value = 50;
+                document.getElementById('licOwnerPhone').value = '';
+                document.getElementById('licMaintDue').value = '';
+                document.getElementById('licCrmNote').value = '';
+                initChk.checked = true;
+            }
+            openModal('saLicenseModal');
+        }
+
+        function buildDefaultProFeaturesForBiz(bizType) {
+            // Strict Default OFF for every unrelated module!
+            const base = {
+                installAppBtn: true,
+                shiftManagement: true,
+                itemDiscounts: true,
+                telegramZReport: true,
+                strictAdminAuth: true,
+                digitalReceipt: true,
+                productTags: true,
+                restaurantPro: false,
+                pharmacyPro: false,
+                mobileSpeedSuite: false,
+                deletePinGuard: false,
+                kitchenAutoPrint: false
+            };
+            if (bizType === 'restaurant') {
+                return Object.assign(base, {
+                    restaurantPro: true, floorPlan: true, kds: true, kitchenAutoPrint: true,
+                    splitBill: true, orderModes: true, posModifiers: true, comboSets: true,
+                    deletePinGuard: true, customerDisplay: true, antiFraudAudit: true, antiFraudTelegram: true
+                });
+            }
+            if (bizType === 'pharmacy') {
+                return Object.assign(base, {
+                    pharmacyPro: true, mobileSpeedSuite: true, expiryAlerts: true,
+                    multiWarehouse: true, suppliers: true, stockAudit: true, comboSets: true,
+                    customerDisplay: true, antiFraudAudit: true, antiFraudTelegram: true
+                });
+            }
+            return base;
+        }
+
+        async function saveLicenseModal() {
+            const bid = (document.getElementById('licBranchId').value || '').trim();
+            const shopName = (document.getElementById('licShopName').value || '').trim() || bid;
+            const key = (document.getElementById('licKeyInput').value || '').trim();
+            const expVal = document.getElementById('licExpiresAt').value;
+            const isActive = document.getElementById('licIsActive').value === 'true';
+            const bizType = document.getElementById('licBizType').value;
+            const planTerm = document.getElementById('licPlanTerm').value;
+            const priceUsd = parseFloat(document.getElementById('licPriceUsd').value) || 0;
+            const maintUsd = parseFloat(document.getElementById('licMaintUsd').value) || 50;
+            const ownerPhone = (document.getElementById('licOwnerPhone').value || '').trim();
+            const maintDue = document.getElementById('licMaintDue').value || '';
+            const note = (document.getElementById('licCrmNote').value || '').trim();
+            const shouldInitStore = Boolean(document.getElementById('licInitBranchChk')?.checked);
+
+            if (!bid || bid === CRM_BRANCH_KEY) return showToast('⚠️ សូមបញ្ចូលលេខកូដសាខា (branch_id)!', true);
+            if (!key) return showToast('⚠️ សូមបញ្ចូល ឬបង្កើត License Key!', true);
+            if (!expVal) return showToast('⚠️ សូមជ្រើសថ្ងៃផុតកំណត់!', true);
+
+            const expIso = new Date(expVal).toISOString();
+            const btn = document.getElementById('saSaveLicBtn');
+            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> កំពុងរក្សាទុក...';
+
+            try {
+                // Safe Upsert for branch_licenses (works whether branch_id is unique or not)
+                const { data: existingLic } = await sb.from('branch_licenses').select('*').eq('branch_id', bid).maybeSingle();
+                if (existingLic) {
+                    const { error } = await sb.from('branch_licenses')
+                        .update({ license_key: key, is_active: isActive, expires_at: expIso })
+                        .eq('branch_id', bid);
+                    if (error) throw error;
+                } else {
+                    const { error } = await sb.from('branch_licenses')
+                        .insert([{ branch_id: bid, license_key: key, is_active: isActive, expires_at: expIso }]);
+                    if (error) throw error;
+                }
+
+                // Optionally initialize / update branch_store with clean Default-OFF package preset
+                if (shouldInitStore) {
+                    const { data: exStore } = await sb.from('branch_store').select('shop_info, sys_settings').eq('branch_id', bid).maybeSingle();
+                    const nextShopInfo = Object.assign({}, exStore?.shop_info || {}, {
+                        shopName: shopName,
+                        shopPhone: ownerPhone || exStore?.shop_info?.shopPhone || ''
+                    });
+                    const nextSys = Object.assign({}, exStore?.sys_settings || {});
+                    if (!exStore || !exStore.sys_settings || !exStore.sys_settings.proFeatures) {
+                        nextSys.proFeatures = buildDefaultProFeaturesForBiz(bizType);
+                        nextSys.pos2Enabled = {
+                            offlineSyncQueue: true,
+                            multiUnitWholesale: bizType === 'pharmacy',
+                            stickerPro: bizType === 'pharmacy',
+                            stockHealthAnalytics: bizType === 'pharmacy',
+                            autoLowStockAlert: bizType !== 'retail',
+                            dualReceiptBarcode: bizType === 'pharmacy',
+                            attendancePro: false,
+                            powerShareHub: false
+                        };
+                    }
+                    await sb.from('branch_store').upsert({
+                        branch_id: bid,
+                        shop_info: nextShopInfo,
+                        sys_settings: nextSys,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'branch_id' });
+                }
+
+                // Save CRM metadata
+                crmState.branches[bid] = { bizType, planTerm, priceUsd, maintUsd, ownerPhone, maintDue, note };
+                await saveCrmState();
+
+                closeModal('saLicenseModal');
+                showToast(`✅ រក្សាទុក License សាខា "${bid}" រួចរាល់!`);
+                await loadAllBranches(false);
+            } catch (err) {
+                console.error('saveLicenseModal error:', err);
+                showToast('❌ រក្សាទុកបរាជ័យ៖ ' + err.message, true);
+            } finally {
+                btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> រក្សាទុក License ឡើង Cloud';
+            }
+        }
+
+        async function quickExtendDays(branchId, days) {
+            const b = allBranches.find(x => x.branchId === branchId);
+            if (!b) return;
+            if (!confirm(`បន្តសុពលភាពសាខា "${b.shopName}" (${branchId}) បន្ថែម +${days} ថ្ងៃ?`)) return;
+            const now = Date.now();
+            const curMs = b.expiresAt ? new Date(b.expiresAt).getTime() : now;
+            const baseMs = (!isNaN(curMs) && curMs > now) ? curMs : now;
+            const nextIso = new Date(baseMs + days * 86400000).toISOString();
+            const key = b.licenseKey || generateRandomLicenseKey(b.bizType);
+
+            try {
+                if (b.licenseRow) {
+                    const { error } = await sb.from('branch_licenses')
+                        .update({ expires_at: nextIso, is_active: true })
+                        .eq('branch_id', branchId);
+                    if (error) throw error;
+                } else {
+                    const { error } = await sb.from('branch_licenses')
+                        .insert([{ branch_id: branchId, license_key: key, is_active: true, expires_at: nextIso }]);
+                    if (error) throw error;
+                }
+                showToast(`✅ បន្តសាខា "${branchId}" +${days} ថ្ងៃ ដល់ ${fmtDateShort(nextIso)}!`);
+                await loadAllBranches(false);
+            } catch (err) {
+                showToast('❌ បរាជ័យ៖ ' + err.message, true);
+            }
+        }
+
+        async function toggleBranchLock(branchId) {
+            const b = allBranches.find(x => x.branchId === branchId);
+            if (!b || !b.licenseRow) return;
+            const nextState = !b.isActive;
+            const msg = nextState
+                ? `បើកដំណើរការសាខា "${b.shopName}" (${branchId}) វិញ?`
+                : `🔒 ចាក់សោសាខា "${b.shopName}" (${branchId}) ភ្លាមៗ? (POS សាខានេះនឹងជាប់សោ License)`;
+            if (!confirm(msg)) return;
+            try {
+                const { error } = await sb.from('branch_licenses')
+                    .update({ is_active: nextState })
+                    .eq('branch_id', branchId);
+                if (error) throw error;
+                showToast(nextState ? `🔓 បានបើកសាខា "${branchId}" វិញ!` : `🔒 បានចាក់សោសាខា "${branchId}" រួចរាល់!`);
+                await loadAllBranches(false);
+            } catch (err) {
+                showToast('❌ បរាជ័យ៖ ' + err.message, true);
+            }
+        }
+
+        function copyClientLicenseMsg(branchId) {
+            const b = allBranches.find(x => x.branchId === branchId);
+            if (!b) return;
+            const baseDir = window.location.href.split('?')[0].replace(/[^/]*$/, '');
+            const posUrl = `${baseDir}index.html?branch=${encodeURIComponent(b.branchId)}`;
+            const payLine = crmState.payInfo ? `\n🏦 ព័ត៌មានទូទាត់៖ ${crmState.payInfo}` : '';
+            let text = '';
+            if (b.status === 'expired' || b.status === 'soon') {
+                text = `សួស្តីបង (${b.shopName}) 🙏\nសូមជម្រាបជូនថា License ប្រព័ន្ធ SKM POS សាខា [${b.branchId}] ${b.status === 'expired' ? 'បានផុតកំណត់នៅថ្ងៃ' : 'ជិតដល់ថ្ងៃផុតកំណត់នៅ'} ${fmtDateShort(b.expiresAt)} ហើយ។\n💵 តម្លៃបន្តកញ្ចប់៖ $${Number(b.priceUsd || 0).toFixed(2)}${payLine}\nសូមអរគុណបង!`;
+            } else {
+                text = `🔑 ព័ត៌មានប្រព័ន្ធ SKM POS — ${b.shopName}\n• សាខា (Branch): ${b.branchId}\n• លេខកូដ License Key: ${b.licenseKey || '(មិនទាន់មាន)'}\n• សុពលភាពដល់ថ្ងៃ: ${fmtDateShort(b.expiresAt)}\n• តំណភ្ជាប់ចូល POS: ${posUrl}`;
+            }
+            copyText(text);
+            showToast(`📋 បាន Copy សារ & License Key សាខា "${b.branchId}" រួចរាល់!`);
+        }
+
+        // =========================================================================
+        // TELEGRAM ALERT ENGINE
+        // =========================================================================
+        async function sendTelegramRaw(token, chatId, htmlText) {
+            const resp = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chatId, text: htmlText, parse_mode: 'HTML', disable_web_page_preview: true })
+            });
+            const data = await resp.json().catch(() => ({}));
+            return { ok: Boolean(resp.ok && data.ok !== false), desc: data.description || '' };
+        }
+
+        async function sendExpiringTelegramAlert(isAuto = false) {
+            const token = (crmState.tgToken || '').trim();
+            const chatId = (crmState.tgChatId || '').trim();
+            if (!token || !chatId) {
+                if (!isAuto) {
+                    showToast('⚠️ សូមកំណត់ Telegram Bot Token និង Chat ID ក្នុង «⚙️ ការកំណត់» សិន!', true);
+                    openSaSettingsModal();
+                }
+                return;
+            }
+            const warnDays = Math.max(1, parseInt(crmState.warnDays) || 7);
+            const expired = allBranches.filter(b => b.status === 'expired');
+            const soon = allBranches.filter(b => b.status === 'soon');
+            const maintSoon = allBranches.filter(b => {
+                if (b.planTerm !== 'lifetime' || !b.maintDue) return false;
+                const d = getDaysLeft(b.maintDue + 'T23:59:59');
+                return d !== null && d <= 30;
+            });
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const lines = [
+                `👑 <b>SKM POS — របាយការណ៍តាមដាន License (${todayStr})</b>`,
+                `🏪 សាខាសរុប៖ <b>${allBranches.length}</b> | ✅ Active: <b>${allBranches.filter(b => b.status === 'active' || b.status === 'soon').length}</b>`
+            ];
+
+            if (expired.length) {
+                lines.push(`\n🔴 <b>ផុតកំណត់ហើយ (${expired.length} សាខា)៖</b>`);
+                expired.slice(0, 15).forEach((b, i) => {
+                    lines.push(`${i + 1}. <b>${esc(b.shopName)}</b> (<code>${esc(b.branchId)}</code>) — ផុត ${Math.abs(b.daysLeft)} ថ្ងៃ • $${b.priceUsd} ${b.ownerPhone ? '• ' + esc(b.ownerPhone) : ''}`);
+                });
+            }
+            if (soon.length) {
+                lines.push(`\n⚠️ <b>ជិតផុតក្នុង ≤ ${warnDays} ថ្ងៃ (${soon.length} សាខា)៖</b>`);
+                soon.slice(0, 15).forEach((b, i) => {
+                    lines.push(`${i + 1}. <b>${esc(b.shopName)}</b> (<code>${esc(b.branchId)}</code>) — សល់ <b>${b.daysLeft} ថ្ងៃ</b> (${fmtDateShort(b.expiresAt)}) • $${b.priceUsd} ${b.ownerPhone ? '• ' + esc(b.ownerPhone) : ''}`);
+                });
+            }
+            if (maintSoon.length) {
+                lines.push(`\n🔧 <b>ដល់ថ្ងៃថ្លៃថែទាំឆ្នាំទី ២ (${maintSoon.length} សាខា)៖</b>`);
+                maintSoon.slice(0, 10).forEach((b, i) => {
+                    lines.push(`${i + 1}. <b>${esc(b.shopName)}</b> (<code>${esc(b.branchId)}</code>) — ${esc(b.maintDue)} • $${b.maintUsd}/ឆ្នាំ`);
+                });
+            }
+            if (!expired.length && !soon.length && !maintSoon.length) {
+                lines.push('\n✅ <b>គ្មានសាខាណាជិតផុតកំណត់ទេថ្ងៃនេះ!</b> គ្រប់សាខាទាំងអស់កំពុងដំណើរការធម្មតា។');
+            }
+
+            try {
+                const res = await sendTelegramRaw(token, chatId, lines.join('\n'));
+                if (res.ok) {
+                    crmState.lastAlertDate = todayStr;
+                    await saveCrmState();
+                    if (!isAuto) showToast('✈️ បានផ្ញើរបាយការណ៍ដាស់តឿនចូល Telegram ជោគជ័យ!');
+                } else if (!isAuto) {
+                    showToast('❌ ផ្ញើ Telegram មិនជោគជ័យ៖ ' + res.desc, true);
+                }
+            } catch (e) {
+                if (!isAuto) showToast('❌ កំហុសបណ្តាញ៖ ' + e.message, true);
+            }
+        }
+
+        async function testSaTelegramBot() {
+            const token = (document.getElementById('saCfgTgToken')?.value || '').trim();
+            const chatId = (document.getElementById('saCfgTgChatId')?.value || '').trim();
+            if (!token || !chatId) return showToast('⚠️ សូមបញ្ចូល Bot Token និង Chat ID សិន!', true);
+            try {
+                const res = await sendTelegramRaw(token, chatId, '👑 <b>[TEST] SKM Super Admin Telegram Alert ភ្ជាប់ជោគជ័យ ១០០%!</b>');
+                if (res.ok) showToast('✅ ផ្ញើសារតេស្ត Telegram ជោគជ័យ!');
+                else showToast('❌ Error: ' + res.desc, true);
+            } catch (e) {
+                showToast('❌ Error: ' + e.message, true);
+            }
+        }
+
+        // =========================================================================
+        // SETTINGS, EXPORT CSV & BACKUP CRM JSON
+        // =========================================================================
+        function openSaSettingsModal() {
+            document.getElementById('saCfgTgToken').value = crmState.tgToken || '';
+            document.getElementById('saCfgTgChatId').value = crmState.tgChatId || '';
+            document.getElementById('saCfgWarnDays').value = crmState.warnDays || 7;
+            document.getElementById('saCfgAutoAlert').checked = crmState.autoDailyAlert === true;
+            document.getElementById('saCfgPayInfo').value = crmState.payInfo || '';
+            document.getElementById('saCfgNewPass').value = '';
+            openModal('saSettingsModal');
+        }
+
+        async function saveSaSettings() {
+            crmState.tgToken = (document.getElementById('saCfgTgToken').value || '').trim();
+            crmState.tgChatId = (document.getElementById('saCfgTgChatId').value || '').trim();
+            crmState.warnDays = Math.max(1, parseInt(document.getElementById('saCfgWarnDays').value) || 7);
+            crmState.autoDailyAlert = Boolean(document.getElementById('saCfgAutoAlert').checked);
+            crmState.payInfo = (document.getElementById('saCfgPayInfo').value || '').trim();
+
+            const newPw = (document.getElementById('saCfgNewPass').value || '').trim();
+            if (newPw) {
+                if (newPw.length < 4) return showToast('⚠️ Master Passcode ត្រូវមានយ៉ាងតិច ៤ តួ!', true);
+                crmState.masterPassHash = hashMasterPass(newPw);
+                sessionStorage.setItem(SESSION_AUTH_KEY, crmState.masterPassHash);
+            }
+
+            await saveCrmState();
+            closeModal('saSettingsModal');
+            showToast('✅ រក្សាទុកការកំណត់ Super Admin ជោគជ័យ!');
+            await loadAllBranches(false);
+        }
+
+        function exportBranchesCsv() {
+            if (!allBranches.length) return showToast('⚠️ គ្មានទិន្នន័យសាខាទេ!', true);
+            const rows = [
+                ['branch_id', 'shop_name', 'package', 'plan_term', 'price_usd', 'maint_usd', 'owner_phone', 'license_key', 'is_active', 'expires_at', 'days_left', 'status', 'note'],
+                ...allBranches.map(b => [
+                    b.branchId, b.shopName, b.bizType, b.planTerm, b.priceUsd, b.maintUsd,
+                    b.ownerPhone, b.licenseKey, b.isActive, fmtDateShort(b.expiresAt),
+                    b.daysLeft ?? '', b.status, b.note
+                ])
+            ];
+            const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            a.download = `SKM_SuperAdmin_Branches_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        }
+
+        function backupCrmJson() {
+            const payload = { exportedAt: new Date().toISOString(), crmState, branchesSnapshot: allBranches.map(b => ({ branchId: b.branchId, shopName: b.shopName, licenseKey: b.licenseKey, isActive: b.isActive, expiresAt: b.expiresAt })) };
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+            a.download = `SKM_SuperAdmin_CRM_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            showToast('💾 បានទាញយកឯកសារ Backup CRM ជោគជ័យ!');
+        }
+
+        function restoreCrmJson(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    const incoming = parsed.crmState || parsed;
+                    if (!incoming || typeof incoming !== 'object') throw new Error('ទម្រង់ JSON មិនត្រឹមត្រូវ');
+                    crmState = Object.assign({}, crmState, incoming);
+                    await saveCrmState();
+                    closeModal('saSettingsModal');
+                    showToast('✅ Restore ទិន្នន័យ CRM ជោគជ័យ!');
+                    await loadAllBranches(false);
+                } catch (err) {
+                    showToast('❌ Restore បរាជ័យ៖ ' + err.message, true);
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        // Boot
+        (async function bootSuperAdmin() {
+            loadLocalCrm();
+            await loadCloudCrm();
+            const savedSess = sessionStorage.getItem(SESSION_AUTH_KEY);
+            const expectedHash = crmState.masterPassHash || DEFAULT_PASS_HASH;
+            if (savedSess && savedSess === expectedHash) {
+                document.getElementById('saLockGate').style.display = 'none';
+                await loadAllBranches(false);
+            } else {
+                setTimeout(() => document.getElementById('saGatePassInput')?.focus(), 100);
+            }
+        })();
+    </script>
+</body>
+</html>
