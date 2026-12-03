@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#059669" id="metaThemeColor">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>SKM Digital App Menu</title>
+    <title>អាហារដ្ឋាន វូកុង · WuKong — App Menu</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -659,12 +659,12 @@
 // Connects directly to existing Supabase tables: branch_store, pos_products,
 // pos_orders, pos_customers — 100% compatible with SKM POS!
 // =========================================================================
-const SUPABASE_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+const SUPABASE_URL = 'https://uynmpjykedjjjyxczsja.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5bm1wanlrZWRqamp5eGN6c2phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MDc1NjIsImV4cCI6MjEwMjE4MzU2Mn0.vw8UpBoEWvbQwl2J5alfTB0nvv7EizB8EpwEsp4ugCg';
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 const URL_PARAMS = new URLSearchParams(window.location.search);
-const BRANCH_ID = (URL_PARAMS.get('branch') || 'DEMO').trim();
+const BRANCH_ID = (URL_PARAMS.get('branch') || 'WuKong').trim();
 const STYLE_OVERRIDE = (URL_PARAMS.get('style') || '').trim().toLowerCase();
 const TABLE_FROM_URL = (URL_PARAMS.get('table') || '').trim();
 
@@ -833,7 +833,7 @@ const APP_PROFILES = {
 let shopInfo = {};
 let sysSettings = {};
 let products = [];
-let activeProfile = APP_PROFILES.pharmacy;
+let activeProfile = APP_PROFILES.spicy_noodle;
 let currentPage = 'home';
 let currentMode = 'delivery';
 let currentCat = 'ALL';
@@ -937,7 +937,7 @@ function detectProfile() {
     if (pf.serialImei === true || p3.serialWarranty === true) return APP_PROFILES.electronics;
     if (p3.memberPassBooking === true || p3.rentalBilling === true) return APP_PROFILES.service;
     if (p2.multiUnitWholesale === true || p3.landedAvgCost === true) return APP_PROFILES.mart;
-    return APP_PROFILES.retail_figure;
+    return APP_PROFILES.spicy_noodle;
 }
 
 function hexToRgba(hex, alpha) {
@@ -1141,7 +1141,7 @@ function renderHeaderAndHome() {
         .slice(0, 10);
     document.getElementById('homeBestStrip').innerHTML = best.length
         ? best.map(p => {
-            const pUsd = p.price > 0 ? p.price : (p.riel / exchangeRate);
+            const pUsd = (p.riel > 0 && (p.price <= 0 || p.price >= 500)) ? (p.riel / exchangeRate) : ((p.price >= 500 && p.riel <= 0) ? (p.price / exchangeRate) : (p.price > 0 ? p.price : (p.riel / exchangeRate)));
             return `<div class="best-card" onclick="openProdSheet('${esc(p.id)}')">
                 <img src="${esc(p.image || IMG_FALLBACK)}" loading="lazy" onerror="this.src=IMG_FALLBACK">
                 <div class="best-info">
@@ -1320,10 +1320,10 @@ function getCartCountByProdId(prodId) {
 }
 
 function buildProductCardHtml(p) {
-    const pUsd = p.price > 0 ? p.price : (p.riel / exchangeRate);
+    const pUsd = (p.riel > 0 && (p.price <= 0 || p.price >= 500)) ? (p.riel / exchangeRate) : ((p.price >= 500 && p.riel <= 0) ? (p.price / exchangeRate) : (p.price > 0 ? p.price : (p.riel / exchangeRate)));
     const inCart = getCartCountByProdId(p.id);
-    const isOos = p.qty <= 0 && !sysSettings.preorder;
-    const isPre = p.qty <= 0 && sysSettings.preorder;
+    const isOos = p.qty <= 0 && sysSettings.preorder === false;
+    const isPre = false;
     const tagHtml = isOos
         ? '<span class="prod-tag-pill danger">អស់ស្តុក</span>'
         : (isPre ? '<span class="prod-tag-pill">កក់មុន</span>' : (p.condition && sysSettings.condition ? `<span class="prod-tag-pill">${esc(p.condition)}</span>` : ''));
@@ -1396,8 +1396,8 @@ function loadMoreMenuProducts() {
 function quickAddProduct(prodId) {
     const p = products.find(x => x.id === prodId);
     if (!p) return;
-    if (p.qty <= 0 && !sysSettings.preorder) return showToast('❌ ទំនិញនេះអស់ពីស្តុកហើយ!', true);
-    const pUsd = p.price > 0 ? p.price : (p.riel / exchangeRate);
+    if (p.qty <= 0 && sysSettings.preorder === false) return showToast('❌ ទំនិញនេះអស់ពីស្តុកហើយ!', true);
+    const pUsd = (p.riel > 0 && (p.price <= 0 || p.price >= 500)) ? (p.riel / exchangeRate) : ((p.price >= 500 && p.riel <= 0) ? (p.price / exchangeRate) : (p.price > 0 ? p.price : (p.riel / exchangeRate)));
     const ex = cart.find(c => c.prodId === p.id && !c.optionsText && !c.note);
     if (ex) ex.qty += 1;
     else cart.push({ uid: 'C_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), prodId: p.id, name: p.name, image: p.image, unit: p.unit, baseUsd: pUsd, extraUsd: 0, unitUsd: pUsd, qty: 1, options: {}, optionsText: '', note: '' });
@@ -1425,9 +1425,9 @@ function openProdSheet(prodId, editCartIndex = -1) {
     const existingCartItem = editCartIndex >= 0 ? cart[editCartIndex] : null;
     const p = products.find(x => x.id === (existingCartItem ? existingCartItem.prodId : prodId));
     if (!p) return;
-    if (p.qty <= 0 && !sysSettings.preorder && editCartIndex < 0) return showToast('❌ ទំនិញនេះអស់ពីស្តុកហើយ!', true);
+    if (p.qty <= 0 && sysSettings.preorder === false && editCartIndex < 0) return showToast('❌ ទំនិញនេះអស់ពីស្តុកហើយ!', true);
 
-    const baseUsd = p.price > 0 ? p.price : (p.riel / exchangeRate);
+    const baseUsd = (p.riel > 0 && (p.price <= 0 || p.price >= 500)) ? (p.riel / exchangeRate) : ((p.price >= 500 && p.riel <= 0) ? (p.price / exchangeRate) : (p.price > 0 ? p.price : (p.riel / exchangeRate)));
     const mode = activeProfile.modifierMode;
 
     const sizes = mode === 'cafe'

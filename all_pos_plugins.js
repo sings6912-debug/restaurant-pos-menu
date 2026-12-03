@@ -4218,8 +4218,8 @@ window.skmRegisterBundledPlugin('pos', "🎂 អតិថិជន VIP & ថ្�
     console.log("🎂 POS VIP Birthday & Special Reminders Plugin Initialized (With Telegram Sync)!");
 
     // 🔑 Supabase Config សម្រាប់ការអាន Telegram Settings បើចាំបាច់
-    const S_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
-    const S_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+    const S_URL = 'https://uynmpjykedjjjyxczsja.supabase.co';
+    const S_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5bm1wanlrZWRqamp5eGN6c2phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MDc1NjIsImV4cCI6MjEwMjE4MzU2Mn0.vw8UpBoEWvbQwl2J5alfTB0nvv7EizB8EpwEsp4ugCg';
     
     let pluginSupabase = window.supabaseClient || null;
     if (!pluginSupabase && window.supabase) {

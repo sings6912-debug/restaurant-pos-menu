@@ -2,8 +2,8 @@
  * config.js - កំណត់អថេរគោល ភ្ជាប់ Database (Supabase) និងទាញទិន្នន័យដំបូងពីម៉ាស៊ីន (LocalStorage)
  */
 
-window.SUPABASE_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
-window.SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+window.SUPABASE_URL = 'https://uynmpjykedjjjyxczsja.supabase.co';
+window.SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5bm1wanlrZWRqamp5eGN6c2phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MDc1NjIsImV4cCI6MjEwMjE4MzU2Mn0.vw8UpBoEWvbQwl2J5alfTB0nvv7EizB8EpwEsp4ugCg';
 
 // ការពារកុំឱ្យគាំងប្រព័ន្ធនៅពេលដាច់អ៊ីនធឺណិត (Offline Safe Initialization)
 window.supabaseClient = null;
@@ -16,7 +16,7 @@ try {
 }
 
 window.urlParams = new URLSearchParams(window.location.search);
-window.SHOP_BRANCH_ID = window.urlParams.get('branch') || 'branch_1';
+window.SHOP_BRANCH_ID = window.urlParams.get('branch') || 'WuKong';
 window.getBranchKey = (key) => `ks2_${window.SHOP_BRANCH_ID}_${key}`;
 
 // ១. ទាញយកទិន្នន័យពី LocalStorage ភ្លាមៗតាំងពីដើមទី (Synchronous Load with Null Cleaner)
@@ -41,7 +41,7 @@ window.invoices = getLocalData('invoices_pro', []);
 window.cart = []; 
 window.customers = getLocalData('customers_pro', []); 
 window.expenses = getLocalData('expenses_pro', []);
-window.shopName = localStorage.getItem(window.getBranchKey('shop_name')) || 'SKM INTEGRATE'; 
+window.shopName = localStorage.getItem(window.getBranchKey('shop_name')) || 'អាហារដ្ឋាន វូកុង · WuKong'; 
 window.shopLogo = localStorage.getItem(window.getBranchKey('shop_logo')) || ''; 
 window.shopQR = localStorage.getItem(window.getBranchKey('shop_qr')) || ''; 
 window.shopPhone = localStorage.getItem(window.getBranchKey('shop_phone')) || ''; 
@@ -62,14 +62,14 @@ const defaultSysSettings = {
     taxRate: 10, 
     condition: false, 
     conditionList: 'MISB, Loose, New, Used', 
-    preorder: false, 
+    preorder: true, 
     deliveryFee: 1.5, 
     expiry: true,
     storePin: '1234',
     enableSound: true,
     receiptFooter: 'សូមអរគុណ! សូមអញ្ជើញមកម្តងទៀត។',
     receiptSize: '80mm',
-    toggleTableFeature: false,
+    toggleTableFeature: true,
     totalTables: 20,
     tablePrefix: 'តុលេខ',
     customTables: 'VIP 1, VIP 2, VIP 3',

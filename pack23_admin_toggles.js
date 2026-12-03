@@ -16,8 +16,8 @@
     if (window.__SKM_ADMIN_PACK23_TOGGLES_READY__) return;
     window.__SKM_ADMIN_PACK23_TOGGLES_READY__ = true;
 
-    const FALLBACK_SB_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
-    const FALLBACK_SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+    const FALLBACK_SB_URL = 'https://uynmpjykedjjjyxczsja.supabase.co';
+    const FALLBACK_SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5bm1wanlrZWRqamp5eGN6c2phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MDc1NjIsImV4cCI6MjEwMjE4MzU2Mn0.vw8UpBoEWvbQwl2J5alfTB0nvv7EizB8EpwEsp4ugCg';
 
     const PACK2_DEFAULTS = {
         attendancePro: true,

@@ -12,7 +12,7 @@
     if (window.__SKM_MENU_PRO_LOADED__) return;
     window.__SKM_MENU_PRO_LOADED__ = true;
 
-    const BRANCH = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+    const BRANCH = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
     const getPF = () => (window.sysSettings && window.sysSettings.proFeatures) ? window.sysSettings.proFeatures : {};
     const TAG_META = {
         best:  { label: '🔥 លក់ដាច់', bg: 'rgba(239,68,68,0.92)', color: '#fff' },

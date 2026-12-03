@@ -967,11 +967,11 @@
 
                         <div id="protectedQuickToolsPanel" style="display: none; margin-top: 15px;">
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-                                <button type="button" class="btn" style="background: #06b6d4; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('admin_settings.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">⚙️ គ្រប់គ្រង Digital Menu</button>
-                                <button type="button" class="btn" style="background: #0284c7; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('menu.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">🍔 បើកមើល Digital Menu</button>
-                                <button type="button" class="btn" style="background: #10b981; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('menu_app.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">📱 បើក App Menu Pro (ជំនាន់ថ្មី)</button>
-                                <button type="button" class="btn" style="background: #ec4899; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('demo_hub.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">🎯 បើក Demo Hub គ្រប់វិស័យ</button>
-                                <button type="button" class="btn" style="background: #8b5cf6; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('skm_ultimate_qr_generator.html?branch=' + (window.SHOP_BRANCH_ID || 'branch_1'), '_blank')">🔳 បង្កើតកាត QR ម៉ឺនុយ & តុ</button>
+                                <button type="button" class="btn" style="background: #06b6d4; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('admin_settings.html?branch=' + (window.SHOP_BRANCH_ID || 'WuKong'), '_blank')">⚙️ គ្រប់គ្រង Digital Menu</button>
+                                <button type="button" class="btn" style="background: #0284c7; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('menu.html?branch=' + (window.SHOP_BRANCH_ID || 'WuKong'), '_blank')">🍔 បើកមើល Digital Menu</button>
+                                <button type="button" class="btn" style="background: #10b981; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('menu_app.html?branch=' + (window.SHOP_BRANCH_ID || 'WuKong'), '_blank')">📱 បើក App Menu Pro (ជំនាន់ថ្មី)</button>
+                                <button type="button" class="btn" style="background: #ec4899; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('demo_hub.html?branch=' + (window.SHOP_BRANCH_ID || 'WuKong'), '_blank')">🎯 បើក Demo Hub គ្រប់វិស័យ</button>
+                                <button type="button" class="btn" style="background: #8b5cf6; color: #fff; padding: 14px; justify-content: center;" onclick="window.open('skm_ultimate_qr_generator.html?branch=' + (window.SHOP_BRANCH_ID || 'WuKong'), '_blank')">🔳 បង្កើតកាត QR ម៉ឺនុយ & តុ</button>
                                 <button type="button" class="btn" style="background: #f59e0b; color: #000; padding: 14px; justify-content: center;" onclick="window.open('skm_pos_52_advanced_themes.html', '_blank')">🎨 រចនា Poster (52 Themes)</button>
                             </div>
                         </div>
@@ -1462,7 +1462,7 @@
             const logoWrapper = document.getElementById('sidebarLogoWrapper');
             if (!logoImg) return;
 
-            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
             let sys = window.sysSettings || {};
             try {
                 const rawSys = localStorage.getItem(`ks2_${branchId}_sys_settings`);
@@ -1526,7 +1526,7 @@
         let currentLoginBgIndex = 0;
 
         function loadSavedLoginBg() {
-            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
             const savedBg = localStorage.getItem(`ks2_${branchId}_login_bg`);
             if (savedBg) {
                 document.getElementById('authScreen').style.backgroundImage = savedBg;
@@ -1571,7 +1571,7 @@
         };
 
         function applyAndSaveLoginBg(bgStyle, index = null) {
-            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
             document.getElementById('authScreen').style.backgroundImage = bgStyle;
             localStorage.setItem(`ks2_${branchId}_login_bg`, bgStyle);
             
@@ -1708,7 +1708,7 @@
                     window.exportData();
                     return;
                 }
-                const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+                const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
                 const backupData = {};
                 
                 for (let i = 0; i < localStorage.length; i++) {
@@ -1779,7 +1779,7 @@
                             localStorage.setItem(key, backupData[key]);
                         });
 
-                        const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+                        const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
                         if (window.supabaseClient && navigator.onLine) {
                             try {
                                 const payload = {};
@@ -1984,7 +1984,7 @@
         }
 
         window.loadTableSettingsForPOS = function() {
-            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
             let sysSettings = window.sysSettings || {};
             try {
                 const raw = localStorage.getItem(`ks2_${branchId}_sys_settings`);
@@ -2050,7 +2050,7 @@
             const newTable = inp.value.trim();
             if (!newTable) return;
 
-            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
             if (!window.sysSettings) window.sysSettings = {};
             let currentCustom = window.sysSettings.customTables !== undefined ? window.sysSettings.customTables : 'VIP 1, VIP 2, VIP 3';
             let list = String(currentCustom).split(',').map(s => s.trim()).filter(Boolean);
@@ -2214,7 +2214,7 @@
                 inputEl = (aboutInp && String(aboutInp.value).trim()) ? aboutInp : (lockInp && String(lockInp.value).trim() ? lockInp : aboutInp);
             }
             const key = inputEl ? String(inputEl.value).trim() : '';
-            const branchId = window.SHOP_BRANCH_ID || new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = window.SHOP_BRANCH_ID || new URLSearchParams(window.location.search).get('branch') || 'WuKong';
 
             if (!key) {
                 if (typeof window.ksMsg === 'function') window.ksMsg("សូមបញ្ចូលលេខកូដ License ជាមុនសិន!", "បរាជ័យ");

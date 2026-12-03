@@ -14,7 +14,7 @@
     if (window.__SKM_MENU_PLUGINS_2_READY__) return;
     window.__SKM_MENU_PLUGINS_2_READY__ = true;
 
-    const BRANCH_ID = (new URLSearchParams(window.location.search).get('branch') || localStorage.getItem('skm_last_branch') || 'branch_1').trim();
+    const BRANCH_ID = (new URLSearchParams(window.location.search).get('branch') || localStorage.getItem('skm_last_branch') || 'WuKong').trim();
     const MENU_TTL_MS = 5 * 60 * 1000; // 5 minutes TTL (saves Supabase Egress)
     const TTL_META_KEY = `ks2_${BRANCH_ID}_menu_ttl_meta`;
 

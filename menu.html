@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Digital Menu - Client Portal</title>
+    <title>អាហារដ្ឋាន វូកុង · WuKong - Digital Menu</title>
     <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Battambang:wght@400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1273,7 +1273,7 @@ window.getBakongQrImageUrl = function(bakongId, merchantName, amount, currency =
         }
 
         try {
-            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
             let localSys = JSON.parse(localStorage.getItem(`ks2_${branchId}_sys_settings`));
             if (localSys && localSys.customMenuScripts) {
                 injectMenuScripts(localSys.customMenuScripts);
@@ -1301,8 +1301,8 @@ window.getBakongQrImageUrl = function(bakongId, merchantName, amount, currency =
             });
         }
 
-const SUPABASE_URL = 'https://qlzyyfqjwudbapgwsugu.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsenl5ZnFqd3VkYmFwZ3dzdWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODk2MzUsImV4cCI6MjEwODY2NTYzNX0.XQxNiUn2ZhivOjbqcWj0T6W1Abtx1H3kWrzIwqJPVtQ';
+const SUPABASE_URL = 'https://uynmpjykedjjjyxczsja.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5bm1wanlrZWRqamp5eGN6c2phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MDc1NjIsImV4cCI6MjEwMjE4MzU2Mn0.vw8UpBoEWvbQwl2J5alfTB0nvv7EizB8EpwEsp4ugCg';
         
         let supabaseClient = null;
         if (window.supabase) {
@@ -1312,7 +1312,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
             } catch(e) {}
         }
         
-        const BRANCH = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+        const BRANCH = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
         let TABLE_NO = new URLSearchParams(window.location.search).get('table') || '';
         let singlePromoTimer = null;
         let currentPromoIdx = 0;
@@ -1499,7 +1499,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
             points = parseInt(localStorage.getItem(`ks2_${BRANCH}_pts`)) || 0;
         } catch(e) { console.warn("Points parse error:", e); }
 
-        let sys = {}, curr = localStorage.getItem('skm_menu_curr') || 'USD', lang = localStorage.getItem('app_lang') || 'km', exRate = 4000, discount = 0, appliedPromo = null, rateStar = 5;
+        let sys = {}, curr = localStorage.getItem('skm_menu_curr') || 'KHR', lang = localStorage.getItem('app_lang') || 'km', exRate = 4000, discount = 0, appliedPromo = null, rateStar = 5;
         let orderBotToken = '', orderChatId = '';
         let serviceBotToken = '', serviceChatId = '';
         let selCat = 'all', selVar = '', curProd = null;
@@ -1901,7 +1901,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
             closeSidebar();
         }
         function fmt(val) { return curr === 'KHR' ? `${Math.round(val * exRate).toLocaleString()} ៛` : `$${val.toFixed(2)}`; }
-        function getPrc(p) { let u = parseFloat(p.price)||0, r = parseFloat(p.riel)||0; return u > 0 ? u : (r / exRate); }
+        function getPrc(p) { let u = parseFloat(p.price)||0, r = parseFloat(p.riel)||0; if (r > 0 && (u <= 0 || u >= 500)) return r / exRate; if (u >= 500 && r <= 0) return u / exRate; return u > 0 ? u : (r / exRate); }
 
         async function init() {
             applyMenuLanguage();
@@ -2031,7 +2031,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
                     if (sys.customMenuScripts) injectMenuScripts(sys.customMenuScripts);
 
                     // --- 🌟 បង្ហាញឈ្មោះហាង និង Logo (ទាញពី shop_info) ---
-                    const nm = shop.shopName || d.shopName || 'Shop Name';
+                    const nm = shop.shopName || d.shopName || 'អាហារដ្ឋាន វូកុង · WuKong';
                     const logoUrl = shop.shopLogo || d.shopLogo || '';
                     document.getElementById('lpName').innerText = nm;
                     document.getElementById('splashName').innerText = nm;
@@ -2238,24 +2238,23 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
             if (pQty <= 3 && pQty > 0) {
                 const mt = trans[lang] || trans.km;
                 urgencyHtml = `<div class="p-urgency">${mt.onlyLeft} ${pQty} ${mt.leftSuffix}</div>`;
-            } else if (pQty <= 0) {
+            } else if (pQty <= 0 && sys && sys.preorder === false) {
                 const mt = trans[lang] || trans.km;
-                let oosTxt = (sys && sys.preorder) ? `${mt.outOfStock} (${mt.preorder})` : mt.outOfStock;
-                urgencyHtml = `<div class="p-urgency" style="background:var(--danger)">${oosTxt}</div>`;
+                urgencyHtml = `<div class="p-urgency" style="background:var(--danger)">${mt.outOfStock}</div>`;
             }
             
             let conditionBadge = p.condition ? `<div style="position:absolute; top:8px; left:8px; background:rgba(255,255,255,0.9); color:#000; font-size:10px; font-weight:bold; padding:2px 6px; border-radius:4px; z-index:10;">${p.condition}</div>` : '';
             let safeId = String(p.id).replace(/'/g, "\\'");
             
             // 🌟 បិទប៊ូតុង Add បើទំនិញអស់ស្តុក ហើយមិនបើក Pre-order
-            let canAdd = pQty > 0 || (sys && sys.preorder);
+            let canAdd = pQty > 0 || !sys || sys.preorder !== false;
             let btnStyle = canAdd ? '' : 'opacity:0.4; cursor:not-allowed;';
             let btnClick = canAdd ? `onclick="quickAdd('${safeId}', event)"` : `onclick="event.stopPropagation(); showToast('⚠️ ទំនិញនេះអស់ពីស្តុកហើយ!', true);"`;
 
             return `
             <div class="p-card" onclick="openDet('${safeId}')">
                 <div class="p-img-box">
-                    <div class="p-badge">${pQty > 0 ? (trans[lang]?.featured || '✦ Featured') : (trans[lang]?.preorder || 'Pre-Order')}</div>
+                    <div class="p-badge">${trans[lang]?.featured || '✦ Featured'}</div>
                     ${urgencyHtml}
                     ${conditionBadge}
                     <button class="p-fav-btn" style="color:${isFav?'var(--danger)':'#ffffff'};" onclick="toggleWl('${safeId}', this, event)"><i class="fa-solid fa-heart"></i></button>
@@ -2414,7 +2413,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
             
             // 🌟 ឆែកស្តុកដើម្បីបិទប៊ូតុង Add to Order
             let pQty = parseFloat(p.qty) || 0;
-            let canAdd = pQty > 0 || (sys && sys.preorder);
+            let canAdd = pQty > 0 || !sys || sys.preorder !== false;
             let btnStyle = canAdd ? '' : 'opacity:0.4; cursor:not-allowed;';
             let btnClick = canAdd ? `onclick="addCartLogic()"` : `onclick="showToast('⚠️ ទំនិញនេះអស់ពីស្តុកហើយ!', true);"`;
             
@@ -2475,7 +2474,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
             const stockLimit = parseFloat(curProd.qty) || 0;
             
             if(ex) { 
-                if(ex.qty < stockLimit || (sys && sys.preorder)) {
+                if(ex.qty < stockLimit || !sys || sys.preorder !== false) {
                     ex.qty++;
                     ex.cartQty = ex.qty;
                 } else {
@@ -2483,7 +2482,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
                 }
             } 
             else { 
-                if(stockLimit <= 0 && !(sys && sys.preorder)) return showToast('⚠️ ទំនិញនេះអស់ពីស្តុកហើយ!', true); 
+                if(stockLimit <= 0 && sys && sys.preorder === false) return showToast('⚠️ ទំនិញនេះអស់ពីស្តុកហើយ!', true); 
                 cart.push({...curProd, price: finalUnitPrice, riel: Math.round(finalUnitPrice * exRate), cartId: cid, cartVar: finalVar, qty: 1, cartQty: 1}); 
             }
             
@@ -2525,7 +2524,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
             const stockLimit = parseFloat(inventory.find(p => String(p.id) === String(item.id))?.qty) || 0;
             const nextQty = item.qty + delta;
             if (nextQty <= 0) return delCart(cid);
-            if (delta > 0 && nextQty > stockLimit && !(sys && sys.preorder)) {
+            if (delta > 0 && nextQty > stockLimit && sys && sys.preorder === false) {
                 return showToast('⚠️ មិនអាចថែមបានទេ! (អស់ស្តុក)', true);
             }
             item.qty = nextQty;
@@ -3049,7 +3048,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
     document.addEventListener('DOMContentLoaded', () => {
         // រង់ចាំបន្តិចដើម្បីឱ្យប្រព័ន្ធទាញរូប Logo មកបង្ហាញសិន
         setTimeout(() => {
-            const branchId = new URLSearchParams(window.location.search).get('branch') || 'branch_1';
+            const branchId = new URLSearchParams(window.location.search).get('branch') || 'WuKong';
             try {
                 const rawSys = localStorage.getItem(`ks2_${branchId}_sys_settings`);
                 if (rawSys) {
