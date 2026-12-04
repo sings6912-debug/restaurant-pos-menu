@@ -3658,8 +3658,7 @@
         hasCounted ? `  • លុយរាប់ជាក់ស្តែង: ${fmtUSD(countedTotalUsd)} (${Math.abs(diffUsd) < 0.01 ? 'គ្រប់ល្មម ✓' : (diffUsd > 0 ? 'លើស +' + fmtUSD(diffUsd) : 'ខ្វះ -' + fmtUSD(Math.abs(diffUsd)))})` : ''
       ].filter(Boolean);
 
-      document.getElementById('shift-report-text').value = lines.join('
-');
+      document.getElementById('shift-report-text').value = lines.join('\n');
     }
 
     function openShiftCloseModal() {
