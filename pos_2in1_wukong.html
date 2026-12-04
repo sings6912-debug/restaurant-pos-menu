@@ -2,9 +2,51 @@
 <html lang="km" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SKM POS 2-in-1 Pro — មីហឹរ + Hot Pot (WuKong)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c1714" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WuKong POS" />
+  <link rel="manifest" href="manifest_2in1.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>SKM POS 2-in-1 App — មីហឹរ + Hot Pot (WuKong)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1714'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle'%3E%F0%9F%8D%9C%3C/text%3E%3C/svg%3E" />
+  <!-- Offline Fallback CSS (ensures layout remains usable even if Tailwind CDN is offline) -->
+  <style id="offline-fallback-css">
+    html, body { margin: 0; padding: 0; background: #120f0d; color: #f5efe6; font-family: 'Kantumruy Pro', Inter, sans-serif; }
+    .hidden { display: none; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .grid { display: grid; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .p-3 { padding: 12px; }
+    .p-4 { padding: 16px; }
+    .p-5 { padding: 20px; }
+    .rounded-xl { border-radius: 12px; }
+    .rounded-2xl { border-radius: 16px; }
+    .bg-bgMain { background-color: #120f0d; }
+    .bg-bgCard { background-color: #1c1714; }
+    .bg-bgPanel { background-color: #27201b; }
+    .bg-goldBright { background-color: #e09f3e; color: #120f0d; }
+    .text-cream { color: #f5efe6; }
+    .text-gold { color: #d4a373; }
+    .text-goldBright { color: #e09f3e; }
+    .text-noodle { color: #f97316; }
+    .text-hotpot { color: #10b981; }
+    button { cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: #27201b; color: #f5efe6; border-radius: 10px; padding: 6px 10px; }
+    input, select, textarea { background: #27201b; color: #f5efe6; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 6px 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+    .fixed { position: fixed; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .w-full { width: 100%; }
+  </style>
   <script>
     (function() {
       const origWarn = console.warn;
@@ -73,27 +115,56 @@
     }
 
     @media print {
-      body * { visibility: hidden !important; }
-      #print-area, #print-area * { visibility: visible !important; }
-      #print-area {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 80mm !important;
+      @page { margin: 0; size: 80mm auto; }
+      html, body {
         background: #ffffff !important;
         color: #000000 !important;
-        padding: 4mm !important;
-        box-shadow: none !important;
-        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body > *:not(#dedicated-print-root) {
+        display: none !important;
+      }
+      #dedicated-print-root {
+        display: block !important;
+        visibility: visible !important;
+        position: static !important;
+        width: 72mm !important;
+        max-width: 72mm !important;
+        margin: 0 auto !important;
+        padding: 2mm 2.5mm !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: 'Kantumruy Pro', monospace, sans-serif !important;
         font-size: 12px !important;
+        line-height: 1.45 !important;
+      }
+      #dedicated-print-root * {
+        visibility: visible !important;
+        color: #000000 !important;
       }
       .ticket-page-break {
         page-break-after: always;
         break-after: page;
-        border-bottom: 2px dashed #000;
+        border-bottom: 1.5px dashed #000;
         padding-bottom: 10px;
         margin-bottom: 12px;
       }
+      .ticket-page-break:last-child {
+        page-break-after: auto;
+        break-after: auto;
+        border-bottom: none;
+        margin-bottom: 0;
+      }
+    }
+    .safe-top {
+      padding-top: max(0.625rem, env(safe-area-inset-top)) !important;
+    }
+    .safe-sidebar-top {
+      padding-top: max(1rem, env(safe-area-inset-top)) !important;
+    }
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom)) !important;
     }
     .pin-mask-input {
       -webkit-text-security: disc;
@@ -103,11 +174,16 @@
 </head>
 <body class="min-h-screen flex flex-col bg-bgMain text-cream selection:bg-gold/30">
 
+  <!-- Offline Network Status Banner -->
+  <div id="offline-banner" class="hidden sticky top-0 z-[110] bg-red-900/95 border-b border-red-400/50 text-red-100 text-xs font-bold px-3 py-1.5 text-center">
+    🔴 ដាច់អ៊ីនធឺណិត (Offline Mode) — កំពុងរក្សាទុកបុងក្នុងម៉ាស៊ីន ហើយនឹង Sync ឡើង Cloud ស្វ័យប្រវត្តិពេលភ្ជាប់ Wi-Fi វិញ
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-[90vw] sm:w-auto pointer-events-none"></div>
 
   <!-- Mobile Header Bar -->
-  <header class="lg:hidden sticky top-0 z-40 bg-bgCard/95 backdrop-blur border-b border-white/10 px-3 py-2.5 flex items-center justify-between gap-2">
+  <header class="safe-top lg:hidden sticky top-0 z-40 bg-bgCard/95 backdrop-blur border-b border-white/10 px-3 pb-2.5 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
       <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-bgPanel text-gold hover:bg-white/10 active:scale-95 transition shrink-0" aria-label="Menu">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -125,6 +201,9 @@
         🔔 <span id="mob-online-badge">0</span>
       </button>
       <span id="mobile-bridge-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400" title="Print Bridge Status"></span>
+      <button id="mob-install-app-btn" onclick="triggerInstallApp()" title="ដំឡើងជា App" class="px-2 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+        📲 App
+      </button>
       <button id="mobile-role-btn" onclick="handleRoleToggle()" class="text-xs px-2.5 py-1.5 rounded-xl bg-bgPanel border border-gold/30 text-gold font-medium">
         បុគ្គលិក
       </button>
@@ -139,7 +218,7 @@
 
     <!-- Collapsible Left Sidebar -->
     <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-bgCard border-r border-white/10 flex flex-col justify-between transition-all duration-200 -translate-x-full lg:translate-x-0 shrink-0">
-      <div class="p-4 flex flex-col gap-4 overflow-y-auto">
+      <div class="safe-sidebar-top p-4 flex flex-col gap-4 overflow-y-auto">
         <!-- Brand -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -217,8 +296,11 @@
         </div>
       </div>
 
-      <!-- Bottom Role Switcher -->
-      <div class="p-3.5 border-t border-white/10">
+      <!-- Bottom App Install & Role Switcher -->
+      <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
+        <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
+          <span>📲</span> <span>ដំឡើងជា App (PC / ទូរស័ព្ទ)</span>
+        </button>
         <button id="sidebar-role-btn" onclick="handleRoleToggle()" class="w-full py-2.5 px-3 rounded-xl bg-bgPanel hover:bg-white/10 border border-gold/30 text-xs sm:text-sm font-medium text-gold flex items-center justify-center gap-2 transition">
           <span>🔓</span> <span>បើកសោម្ចាស់ហាង (PIN)</span>
         </button>
@@ -235,67 +317,68 @@
           <!-- Left: Inline Tables + Menu & Categories (8 cols on xl) -->
           <div class="xl:col-span-8 flex flex-col gap-3">
 
-            <!-- Top Action Toolbar -->
-            <div class="bg-bgCard rounded-2xl p-2.5 sm:p-3 border border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button onclick="toggleDesktopSidebar()" title="លាក់ / បើករបារខាងឆ្វេង"
-                  class="hidden lg:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-bgPanel border border-white/15 text-gold hover:bg-white/10 text-xs font-bold transition">
-                  <span>☰</span>
-                  <span id="pos-sidebar-toggle-lbl">លាក់របារ</span>
-                </button>
-
-                <!-- Active Table + Quick Dropdown -->
-                <div class="flex items-center gap-1">
-                  <button onclick="toggleInlineTableStrip()" title="បង្ហាញ / លាក់ប្លង់តុលើអេក្រង់"
-                    class="px-3 py-2 rounded-xl bg-goldBright text-bgMain font-bold text-xs sm:text-sm hover:opacity-90 active:scale-95 transition flex items-center gap-1.5">
-                    <span>🪑</span>
-                    <span id="pos-active-table-label">តុ T1</span>
-                    <span id="inline-table-caret" class="text-[10px] opacity-80">▲</span>
+            <!-- Top Action Toolbar (Compact on Mobile, Full Inline on Tablet/PC) -->
+            <div class="bg-bgCard rounded-2xl p-2.5 sm:p-3 border border-white/10 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button onclick="toggleDesktopSidebar()" title="លាក់ / បើករបារខាងឆ្វេង"
+                    class="hidden lg:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-bgPanel border border-white/15 text-gold hover:bg-white/10 text-xs font-bold transition">
+                    <span>☰</span>
+                    <span id="pos-sidebar-toggle-lbl">លាក់របារ</span>
                   </button>
-                  <select id="pos-quick-table-select" onchange="selectTable(this.value, true)" aria-label="ប្តូរតុរហ័ស"
-                    class="bg-bgPanel border border-gold/40 text-cream text-xs font-bold rounded-xl px-2 py-2 focus:outline-none focus:border-gold cursor-pointer">
-                  </select>
+
+                  <!-- Active Table + Quick Dropdown -->
+                  <div class="flex items-center gap-1">
+                    <button onclick="toggleInlineTableStrip()" title="បង្ហាញ / លាក់ប្លង់តុលើអេក្រង់"
+                      class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-goldBright text-bgMain font-bold text-xs sm:text-sm hover:opacity-90 active:scale-95 transition flex items-center gap-1">
+                      <span>🪑</span>
+                      <span id="pos-active-table-label">តុ T1</span>
+                      <span id="inline-table-caret" class="text-[10px] opacity-80">▲</span>
+                    </button>
+                    <select id="pos-quick-table-select" onchange="selectTable(this.value, true)" aria-label="ប្តូរតុរហ័ស"
+                      class="bg-bgPanel border border-gold/40 text-cream text-xs font-bold rounded-xl px-2 py-1.5 sm:py-2 focus:outline-none focus:border-gold cursor-pointer max-w-[115px] sm:max-w-none">
+                    </select>
+                  </div>
+
+                  <!-- Mobile Quick Tools Toggle (Clean 360px layout) -->
+                  <button type="button" onclick="toggleMobileQuickTools()" class="sm:hidden px-2.5 py-1.5 rounded-xl bg-bgPanel border border-white/15 text-gold text-xs font-bold">
+                    🛠️ ឧបករណ៍ <span id="mob-tools-caret">▾</span>
+                  </button>
+
+                  <!-- 2-Division Switcher -->
+                  <div class="inline-flex rounded-xl bg-bgPanel p-0.5 border border-white/10 text-[11px] sm:text-xs font-bold">
+                    <button onclick="setUnitFilter('ALL')" data-uf="ALL" class="uf-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition">ទាំងអស់</button>
+                    <button onclick="setUnitFilter('NOODLES')" data-uf="NOODLES" class="uf-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition">🌶️ មីហឹរ</button>
+                    <button onclick="setUnitFilter('HOTPOT')" data-uf="HOTPOT" class="uf-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition">🍲 Hot Pot</button>
+                  </div>
+
+                  <!-- Action Shortcuts (Collapsible drawer on mobile, always inline on sm+) -->
+                  <div id="mobile-quick-tools-row" class="hidden sm:contents w-full flex-wrap items-center gap-1.5 pt-1 sm:pt-0">
+                    <button onclick="openQuickAddonsModal(null)" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition">
+                      + គ្រឿងថែម
+                    </button>
+                    <button onclick="openQuickExpenseModal()" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-red-500/15 border border-red-400/35 text-red-300 text-xs font-bold hover:bg-red-500/25 transition">
+                      📉 ចំណាយ
+                    </button>
+                    <button onclick="openRecentReceiptsModal()" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-gold/15 border border-gold/35 text-gold text-xs font-bold hover:bg-gold/25 transition">
+                      🧾 បុងចាស់ៗ
+                    </button>
+                    <button onclick="openShiftCloseModal()" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-sky-500/25 transition">
+                      ✈️ បិទវេន
+                    </button>
+                    <button id="desk-online-btn" onclick="openOnlineOrdersModal()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-sky-500/25 transition">
+                      <span>🔔 កុម្ម៉ង់ Online</span>
+                      <span id="desk-online-badge" class="px-1.5 py-0.2 rounded-full bg-sky-500 text-bgMain text-[10px] font-extrabold">0</span>
+                    </button>
+                  </div>
                 </div>
 
-                <!-- 2-Division Switcher -->
-                <div class="inline-flex rounded-xl bg-bgPanel p-0.5 border border-white/10 text-xs font-bold">
-                  <button onclick="setUnitFilter('ALL')" data-uf="ALL" class="uf-btn px-2.5 py-1.5 rounded-lg transition">ទាំងអស់</button>
-                  <button onclick="setUnitFilter('NOODLES')" data-uf="NOODLES" class="uf-btn px-2.5 py-1.5 rounded-lg transition">🌶️ មីហឹរ</button>
-                  <button onclick="setUnitFilter('HOTPOT')" data-uf="HOTPOT" class="uf-btn px-2.5 py-1.5 rounded-lg transition">🍲 Hot Pot</button>
+                <!-- Search -->
+                <div class="relative flex-1 min-w-[140px] sm:max-w-xs">
+                  <input id="pos-search" type="text" oninput="renderPosMenu()" placeholder="ស្វែងរកមុខម្ហូប... (Search)"
+                    class="w-full bg-bgPanel border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs sm:text-sm text-cream placeholder:text-cream/40 focus:outline-none focus:border-gold" />
+                  <span class="absolute left-2.5 top-2 text-cream/40 text-xs">🔍</span>
                 </div>
-
-                <!-- Quick Add-ons Drawer Button -->
-                <button onclick="openQuickAddonsModal(null)" class="px-2.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition">
-                  + គ្រឿងថែម
-                </button>
-
-                <!-- Quick Expense Entry -->
-                <button onclick="openQuickExpenseModal()" class="px-2.5 py-2 rounded-xl bg-red-500/15 border border-red-400/35 text-red-300 text-xs font-bold hover:bg-red-500/25 transition">
-                  📉 ចំណាយ
-                </button>
-
-                <!-- Reprint Recent Receipts (No PIN needed for customer copy) -->
-                <button onclick="openRecentReceiptsModal()" class="px-2.5 py-2 rounded-xl bg-gold/15 border border-gold/35 text-gold text-xs font-bold hover:bg-gold/25 transition">
-                  🧾 បុងចាស់ៗ
-                </button>
-
-                <!-- Staff Shift Close Button (No PIN needed) -->
-                <button onclick="openShiftCloseModal()" class="px-2.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-sky-500/25 transition">
-                  ✈️ បិទវេន
-                </button>
-
-                <!-- Incoming Online QR Orders -->
-                <button id="desk-online-btn" onclick="openOnlineOrdersModal()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-sky-500/25 transition">
-                  <span>🔔 កុម្ម៉ង់ Online</span>
-                  <span id="desk-online-badge" class="px-1.5 py-0.2 rounded-full bg-sky-500 text-bgMain text-[10px] font-extrabold">0</span>
-                </button>
-              </div>
-
-              <!-- Search -->
-              <div class="relative flex-1 min-w-[150px] max-w-xs">
-                <input id="pos-search" type="text" oninput="renderPosMenu()" placeholder="ស្វែងរកមុខម្ហូប... (Search)"
-                  class="w-full bg-bgPanel border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs sm:text-sm text-cream placeholder:text-cream/40 focus:outline-none focus:border-gold" />
-                <span class="absolute left-2.5 top-2 text-cream/40 text-xs">🔍</span>
               </div>
             </div>
 
@@ -371,9 +454,9 @@
               <div class="flex items-center justify-between gap-2 text-xs bg-bgCard/70 px-2.5 py-1.5 rounded-xl border border-white/5">
                 <span class="text-cream/65">បញ្ចុះតម្លៃ (Discount):</span>
                 <div class="flex items-center gap-1">
-                  <input id="cart-discount-val" type="number" step="0.01" min="0" value="0" oninput="renderCart()"
+                  <input id="cart-discount-val" type="number" step="0.01" min="0" value="0" oninput="onCartDiscountChange()"
                     class="w-16 bg-bgPanel border border-white/15 rounded-lg px-2 py-1 text-right text-xs font-bold text-goldBright focus:outline-none" />
-                  <select id="cart-discount-type" onchange="renderCart()" class="bg-bgPanel border border-white/15 rounded-lg px-1.5 py-1 text-xs text-cream">
+                  <select id="cart-discount-type" onchange="onCartDiscountChange()" class="bg-bgPanel border border-white/15 rounded-lg px-1.5 py-1 text-xs text-cream">
                     <option value="USD">$</option>
                     <option value="PCT">%</option>
                   </select>
@@ -388,13 +471,18 @@
                 <div id="cart-grand-usd" class="text-2xl font-extrabold text-goldBright">$0.00</div>
               </div>
 
-              <div class="grid grid-cols-2 gap-2">
-                <button onclick="sendToKitchen()" class="py-2.5 px-2.5 rounded-xl bg-bgCard hover:bg-white/10 border border-gold/40 text-gold font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
-                  <span>👨‍🍳</span> <span>បញ្ជូនផ្ទះបាយ</span>
+              <div class="flex flex-col gap-2">
+                <button onclick="openCheckBillPreview()" class="w-full py-2 px-3 rounded-xl bg-bgCard hover:bg-white/10 border border-sky-400/35 text-sky-300 font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
+                  <span>🧾</span> <span>ព្រីនបុងពិនិត្យតម្លៃ (Check Bill + QR)</span>
                 </button>
-                <button onclick="openCheckoutModal('ALL')" class="py-2.5 px-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
-                  <span>💳</span> <span>គិតលុយ & ព្រីន</span>
-                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="sendToKitchen()" class="py-2.5 px-2.5 rounded-xl bg-bgCard hover:bg-white/10 border border-gold/40 text-gold font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+                    <span>👨‍🍳</span> <span>បញ្ជូនផ្ទះបាយ</span>
+                  </button>
+                  <button onclick="openCheckoutModal('ALL')" class="py-2.5 px-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
+                    <span>💳</span> <span>គិតលុយ & ព្រីន</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -536,9 +624,20 @@
           </div>
         </div>
 
+        <!-- Top 5 Best Selling Items -->
+        <div class="bg-bgCard rounded-2xl p-4 border border-white/10 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold text-sm text-goldBright">🏆 មុខម្ហូបលក់ដាច់បំផុត (Top 5 Best Sellers)</h3>
+            <button onclick="exportSalesReportCSV()" class="px-3 py-1.5 rounded-xl bg-bgPanel border border-emerald-400/35 text-emerald-300 text-xs font-bold hover:bg-white/10 transition">
+              📥 Export របាយការណ៍លក់ (.csv)
+            </button>
+          </div>
+          <div id="dash-top-items" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs"></div>
+        </div>
+
         <!-- Recent Invoices Table -->
         <div class="bg-bgCard rounded-2xl border border-white/10 overflow-hidden">
-          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+          <div class="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-sm text-goldBright">🧾 ប្រវត្តិវិក្កយបត្រថ្មីៗ (Recent Invoices)</h3>
             <span class="text-xs text-cream/50">ចុច «មើល/ព្រីន» ដើម្បីព្រីនឡើងវិញ</span>
           </div>
@@ -647,6 +746,18 @@
           </div>
         </div>
 
+        <!-- Quick Search & Category Filter for Menu Admin -->
+        <div class="bg-bgCard rounded-2xl p-3 border border-white/10 mb-3 flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 min-w-[180px]">
+            <input id="menu-admin-search" type="text" oninput="renderMenuAdmin()" placeholder="🔍 ស្វែងរកមុខម្ហូប..."
+              class="w-full bg-bgPanel border border-white/10 rounded-xl pl-3 pr-3 py-2 text-xs sm:text-sm text-cream focus:outline-none focus:border-gold" />
+          </div>
+          <select id="menu-admin-cat-filter" onchange="renderMenuAdmin()" class="bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-cream focus:outline-none focus:border-gold">
+            <option value="ALL">ប្រភេទទាំងអស់</option>
+          </select>
+          <span id="menu-admin-count" class="text-xs text-cream/60 px-2">0 មុខ</span>
+        </div>
+
         <div class="bg-bgCard rounded-2xl border border-white/10 overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs sm:text-sm">
@@ -744,6 +855,30 @@
               </div>
               <input id="tog-item-split" type="checkbox" onchange="toggleFeatureSwitch('enableItemSplitBill', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
             </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-emerald-400/25 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-emerald-300">🖥️ ម៉ាស៊ីនមេទទួលព្រីន (PC Print Host Mode)</div>
+                <div class="text-[11px] text-cream/55">បើកលើកុំព្យូទ័រ Cashier ដើម្បីទទួលបុងផ្ទះបាយពីទូរស័ព្ទបុគ្គលិក ហើយព្រីនចេញម៉ាស៊ីនព្រីនអូតូ</div>
+              </div>
+              <input id="tog-print-host" type="checkbox" onchange="toggleLocalDevicePref('isPrintHost', this.checked)" class="w-5 h-5 accent-emerald-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-cream">🔌 ភ្ជាប់ Local Print Bridge អូតូពេលបើក App</div>
+                <div class="text-[11px] text-cream/55">បើកលើកុំព្យូទ័រដែលបានដំឡើង Print Bridge (localhost:9100)</div>
+              </div>
+              <input id="tog-auto-bridge" type="checkbox" onchange="toggleLocalDevicePref('autoConnectBridge', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-cream">🖨️ ព្រីនបុងផ្ទះបាយតាម Browser ពេលអត់ Print Bridge</div>
+                <div class="text-[11px] text-cream/55">លោតផ្ទាំងព្រីនភ្លាមពេលចុច «បញ្ជូនផ្ទះបាយ» ទោះមិនទាន់បើក Print Bridge</div>
+              </div>
+              <input id="tog-browser-kot" type="checkbox" onchange="toggleFeatureSwitch('browserPrintKotFallback', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
+            </label>
           </div>
 
           <!-- Customizable Add / Remove Quick Chips (ថែមអី / ថយអី) -->
@@ -788,12 +923,19 @@
 
           <!-- 5-Printer Station Mapping -->
           <div class="bg-bgCard rounded-2xl p-5 border border-white/10 flex flex-col gap-3">
-            <div class="flex items-center justify-between border-b border-white/10 pb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
               <h3 class="font-bold text-sm text-gold">🖨️ កំណត់ម៉ាស៊ីនព្រីនទាំង ៥ (Windows Printers)</h3>
-              <button onclick="testAll5Printers()" class="text-xs px-2.5 py-1 rounded-lg bg-hotpot/20 text-hotpot border border-hotpot/30 hover:bg-hotpot/30">
-                តេស្តព្រីនទាំង ៥
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="loadInstalledPrinters(true)" class="text-xs px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 hover:bg-sky-500/30">
+                  🔍 រកម៉ាស៊ីនព្រីន
+                </button>
+                <button onclick="testAll5Printers()" class="text-xs px-2.5 py-1 rounded-lg bg-hotpot/20 text-hotpot border border-hotpot/30 hover:bg-hotpot/30">
+                  តេស្តព្រីនទាំង ៥
+                </button>
+              </div>
             </div>
+            <div id="detected-printers-bar" class="hidden text-[11px] bg-bgPanel/80 border border-sky-400/25 rounded-xl p-2 text-sky-200"></div>
+            <datalist id="detected-printers-list"></datalist>
             <div>
               <label class="block text-xs text-cream/70 mb-1">Local Silent Print Bridge URL</label>
               <div class="flex gap-2">
@@ -804,23 +946,23 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div>
                 <label class="block text-cream/60 mb-1">1. Cashier (80mm បុងភ្ញៀវ)</label>
-                <input id="set-pr-CASHIER" type="text" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
+                <input id="set-pr-CASHIER" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
               <div>
                 <label class="block text-cream/60 mb-1">2. Drinks (ម៉ាស៊ីនទឹក)</label>
-                <input id="set-pr-DRINKS" type="text" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
+                <input id="set-pr-DRINKS" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
               <div>
                 <label class="block text-cream/60 mb-1">3. Noodles (ម៉ាស៊ីនមីហឹរ)</label>
-                <input id="set-pr-NOODLES" type="text" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
+                <input id="set-pr-NOODLES" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
               <div>
                 <label class="block text-cream/60 mb-1">4. Snacks (ម៉ាស៊ីននំ/គ្រឿងថែម)</label>
-                <input id="set-pr-SNACKS" type="text" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
+                <input id="set-pr-SNACKS" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
               <div class="sm:col-span-2">
                 <label class="block text-cream/60 mb-1">5. Hot Pot (ម៉ាស៊ីន Hot Pot)</label>
-                <input id="set-pr-HOTPOT" type="text" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
+                <input id="set-pr-HOTPOT" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
             </div>
           </div>
@@ -855,7 +997,7 @@
   </div>
 
   <!-- Mobile Floating Cart Bar -->
-  <div id="mobile-cart-bar" class="xl:hidden fixed bottom-0 left-0 right-0 z-30 bg-bgCard/95 backdrop-blur border-t border-gold/30 p-3 flex items-center justify-between gap-3">
+  <div id="mobile-cart-bar" class="safe-bottom xl:hidden fixed bottom-0 left-0 right-0 z-30 bg-bgCard/95 backdrop-blur border-t border-gold/30 px-3 pt-3 flex items-center justify-between gap-3">
     <div onclick="scrollToCart()" class="cursor-pointer">
       <div class="text-xs text-cream/60">កន្ត្រក <span id="mob-cart-count" class="text-gold font-bold">0</span> មុខ</div>
       <div id="mob-cart-total" class="text-base font-bold text-goldBright">$0.00</div>
@@ -1066,7 +1208,7 @@
         <div id="co-khqr-caption" class="text-[11px] text-cream/70"></div>
       </div>
 
-      <button onclick="confirmCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-hotpot to-emerald-500 text-bgMain font-bold text-sm hover:opacity-95 active:scale-95 transition shadow-lg">
+      <button id="btn-confirm-checkout" onclick="confirmCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-hotpot to-emerald-500 text-bgMain font-bold text-sm hover:opacity-95 active:scale-95 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
         ✅ បញ្ជាក់ការទូទាត់ & ព្រីនបុង
       </button>
     </div>
@@ -1081,7 +1223,7 @@
       </div>
       <div id="receipt-printer-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3 text-xs"></div>
       <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl">
-        <div id="print-area" class="w-[300px] mx-auto h-fit bg-white text-black p-4 rounded-lg shadow font-mono text-xs leading-relaxed"></div>
+        <div id="print-area" class="w-[295px] mx-auto h-fit bg-white text-black p-3.5 rounded-lg shadow font-sans text-xs leading-relaxed"></div>
       </div>
       <div class="flex flex-col gap-2 mt-3.5">
         <button onclick="printCustomerCopyTicket()" class="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs sm:text-sm hover:bg-emerald-500/30 transition flex items-center justify-center gap-1.5">
@@ -1194,14 +1336,9 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-cream/70 mb-1">ប្រភេទ (Category)</label>
-            <select id="mi-category" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream">
-              <option value="មីហឹរ">មីហឹរ</option>
-              <option value="Hotpot">Hotpot</option>
-              <option value="ហតផត">ហតផត</option>
-              <option value="គ្រឿងថែម">គ្រឿងថែម</option>
-              <option value="ភេសជ្ជៈ">ភេសជ្ជៈ</option>
-              <option value="នំ">នំ</option>
-            </select>
+            <input id="mi-category" list="mi-category-list" required type="text" placeholder="រើស ឬវាយប្រភេទថ្មី..."
+              class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream focus:outline-none focus:border-gold" />
+            <datalist id="mi-category-list"></datalist>
           </div>
           <div>
             <label class="block text-xs text-cream/70 mb-1">ផ្នែកហាង (Business)</label>
@@ -1237,27 +1374,39 @@
         <button onclick="closeModal('modal-shift')" class="text-cream/60 hover:text-white text-lg">✕</button>
       </div>
 
-      <!-- Cashier Name & Actual Cash Count -->
+      <!-- Cashier Name, Opening Cash Float & Actual Cash Count -->
       <div class="bg-bgPanel rounded-xl p-3 border border-white/10 mb-3 flex flex-col gap-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
           <div>
-            <label class="block text-cream/65 mb-1">ឈ្មោះបុគ្គលិកបិទវេន</label>
-            <input id="shift-staff-name" type="text" oninput="rebuildShiftReportText()" placeholder="ឧ. សុខា / Cashier 1"
+            <label class="block text-cream/65 mb-1">👤 ឈ្មោះបុគ្គលិកបិទវេន</label>
+            <input id="shift-staff-name" type="text" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ឧ. សុខា / Cashier 1"
               class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-cream focus:outline-none focus:border-gold" />
           </div>
           <div>
-            <label class="block text-cream/65 mb-1">លុយរាប់ជាក់ស្តែង ($)</label>
-            <input id="shift-counted-usd" type="number" step="0.01" min="0" oninput="rebuildShiftReportText()" placeholder="0.00"
-              class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 font-bold text-goldBright focus:outline-none focus:border-gold" />
+            <label class="block text-amber-300/90 mb-1">💼 លុយអាប់ដើមថត ($)</label>
+            <input id="shift-float-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0.00"
+              class="w-full bg-bgCard border border-amber-400/30 rounded-lg px-2.5 py-1.5 font-bold text-amber-300 focus:outline-none focus:border-gold" />
           </div>
           <div>
-            <label class="block text-cream/65 mb-1">លុយរាប់ជាក់ស្តែង (៛)</label>
-            <input id="shift-counted-khr" type="number" step="100" min="0" oninput="rebuildShiftReportText()" placeholder="0"
-              class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 font-bold text-cream focus:outline-none focus:border-gold" />
+            <label class="block text-amber-300/90 mb-1">💼 លុយអាប់ដើមថត (៛)</label>
+            <input id="shift-float-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0"
+              class="w-full bg-bgCard border border-amber-400/30 rounded-lg px-2.5 py-1.5 font-bold text-amber-200 focus:outline-none focus:border-gold" />
           </div>
         </div>
-        <div id="shift-drawer-diff-bar" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-bgCard/80 border border-white/5 flex items-center justify-between">
-          <span class="text-cream/60">សាច់ប្រាក់ត្រូវសល់ក្នុងថត៖ <b id="shift-sys-cash-lbl" class="text-cream">$0.00</b></span>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-emerald-300/90 mb-1">💵 លុយរាប់ជាក់ស្តែងក្នុងថត ($)</label>
+            <input id="shift-counted-usd" type="number" step="0.01" min="0" oninput="rebuildShiftReportText()" placeholder="0.00"
+              class="w-full bg-bgCard border border-emerald-400/30 rounded-lg px-2.5 py-1.5 font-bold text-goldBright focus:outline-none focus:border-gold" />
+          </div>
+          <div>
+            <label class="block text-emerald-300/90 mb-1">💵 លុយរាប់ជាក់ស្តែងក្នុងថត (៛)</label>
+            <input id="shift-counted-khr" type="number" step="100" min="0" oninput="rebuildShiftReportText()" placeholder="0"
+              class="w-full bg-bgCard border border-emerald-400/30 rounded-lg px-2.5 py-1.5 font-bold text-cream focus:outline-none focus:border-gold" />
+          </div>
+        </div>
+        <div id="shift-drawer-diff-bar" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-bgCard/80 border border-white/5 flex flex-wrap items-center justify-between gap-1">
+          <span class="text-cream/65">សាច់ប្រាក់ត្រូវសល់ក្នុងថត (ដើមថត + លក់ - ចំណាយ)៖ <b id="shift-sys-cash-lbl" class="text-cream">$0.00</b></span>
           <span id="shift-diff-lbl" class="font-bold text-cream/70">មិនទាន់បញ្ចូលលុយរាប់</span>
         </div>
       </div>
@@ -1267,6 +1416,55 @@
         <button onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-bgPanel border border-gold/30 text-gold font-semibold text-xs">📋 ចម្លងសារ</button>
         <button onclick="printShiftCloseReceipt()" class="py-2.5 rounded-xl bg-bgPanel border border-emerald-400/40 text-emerald-300 font-bold text-xs">🖨️ ព្រីន 80mm</button>
         <button onclick="sendShiftTelegram()" class="py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs hover:bg-sky-400">✈️ ផ្ញើ Telegram</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INSTALL AS APP GUIDE ==================== -->
+  <div id="modal-install-app" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-emerald-400/35 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-emerald-300 text-base">📲 ដំឡើង SKM POS 2-in-1 ជា App</h3>
+        <button onclick="closeModal('modal-install-app')" class="text-cream/60 hover:text-white">✕</button>
+      </div>
+      <div class="text-xs text-cream/80 space-y-3 mb-4 leading-relaxed">
+        <div class="p-3 rounded-xl bg-bgPanel border border-white/10">
+          <div class="font-bold text-goldBright mb-1">💻 លើកុំព្យូទ័រ (Windows / Mac — Chrome ឬ Edge):</div>
+          <div>ចុចរូបសញ្ញា <b>Install (🖥️↓)</b> នៅជ្រុងខាងស្តាំនៃរបារ Address Bar ខាងលើ ➔ ចុច <b>Install</b> នោះវានឹងចេញ Icon លើ Desktop ដូចកម្មវិធីពិតៗ។</div>
+        </div>
+        <div class="p-3 rounded-xl bg-bgPanel border border-white/10">
+          <div class="font-bold text-emerald-300 mb-1">🤖 លើទូរស័ព្ទ Android (Chrome):</div>
+          <div>ចុចចុច ៣ <b>(⋮)</b> ខាងលើស្តាំ ➔ ចុច <b>Add to Home screen / Install app</b>។</div>
+        </div>
+        <div class="p-3 rounded-xl bg-bgPanel border border-white/10">
+          <div class="font-bold text-sky-300 mb-1">🍎 លើ iPhone / iPad (Safari):</div>
+          <div>ចុចប៊ូតុង <b>Share (⬆️)</b> ខាងក្រោម ➔ អូសរក <b>Add to Home Screen</b> ➔ ចុច <b>Add</b>។</div>
+        </div>
+      </div>
+      <button onclick="closeModal('modal-install-app')" class="w-full py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm">យល់ព្រម</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CHECK BILL PREVIEW (+ QR) ==================== -->
+  <div id="modal-checkbill" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-sky-400/35 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="font-bold text-sky-300 text-base">🧾 បុងពិនិត្យតម្លៃ (Check Bill)</h3>
+          <p class="text-[11px] text-cream/60">ព្រីនជូនភ្ញៀវពិនិត្យមើល និងស្កេន QR មុនបិទតុ</p>
+        </div>
+        <button onclick="closeModal('modal-checkbill')" class="text-cream/60 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl">
+        <div id="checkbill-preview-area" class="w-[295px] mx-auto h-fit bg-white text-black p-3.5 rounded-lg shadow font-sans text-xs leading-relaxed"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-3.5">
+        <button onclick="printCheckBillNow()" class="py-2.5 rounded-xl bg-sky-500 text-bgMain font-extrabold text-xs sm:text-sm hover:bg-sky-400">
+          🖨️ ព្រីនបុងពិនិត្យតម្លៃ
+        </button>
+        <button onclick="closeModal('modal-checkbill'); openCheckoutModal('ALL');" class="py-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm">
+          💳 បន្តទៅគិតលុយ
+        </button>
       </div>
     </div>
   </div>
@@ -1351,7 +1549,13 @@
         HOTPOT: 'XP-80C-HOTPOT'
       },
       telegramToken: '',
-      telegramChatId: ''
+      telegramChatId: '',
+      shiftFloatUsd: 0,
+      shiftFloatKhr: 0,
+      shiftStaffName: '',
+      browserPrintKotFallback: false,
+      dailySeqDate: '',
+      dailySeqCounter: 0
     };
 
     const STATION_META = {
@@ -1369,7 +1573,13 @@
       invoices: [],
       expenses: [],
       kitchenQueue: [],
-      settings: {}
+      settings: {},
+      pendingSync: {
+        orders: [],
+        expenses: [],
+        deletedOrderIds: [],
+        deletedExpenseIds: []
+      }
     };
 
     let ui = {
@@ -1387,6 +1597,8 @@
       pendingAdminTab: null,
       editingNoteIdx: null,
       addonTargetBowlIdx: null,
+      addonTargetBowlRef: null,
+      acceptingOnlineIds: new Set(),
       checkoutScope: 'ALL',
       selectedSplitIndices: [],
       paymentMethod: 'CASH',
@@ -1395,10 +1607,90 @@
       onlineOrders: [],
       lastOnlineIds: new Set(),
       activeReceiptInvoice: null,
-      activeReceiptStation: 'ALL'
+      activeReceiptStation: 'ALL',
+      isCheckingOut: false
     };
 
     let tableCloudSyncTimer = null;
+    const dirtyTableIds = new Set();
+    let tableLayoutDirty = false;
+    let localEditLockUntil = 0;
+    const deletedOrderIds = new Set();
+    const deletedExpenseIds = new Set();
+    let realtimeChannel = null;
+    let deferredInstallPrompt = null;
+    const processedCloudPrintIds = new Set();
+    const DEVICE_PREF_KEY = `SKM_POS_2IN1_DEVPREF_${BRANCH_ID}`;
+
+    function getLocalDevicePrefs() {
+      try {
+        const raw = localStorage.getItem(DEVICE_PREF_KEY);
+        return raw ? JSON.parse(raw) : { isPrintHost: false, autoConnectBridge: false };
+      } catch (_) {
+        return { isPrintHost: false, autoConnectBridge: false };
+      }
+    }
+
+    function toggleLocalDevicePref(key, val) {
+      const prefs = getLocalDevicePrefs();
+      prefs[key] = Boolean(val);
+      try { localStorage.setItem(DEVICE_PREF_KEY, JSON.stringify(prefs)); } catch (_) {}
+      if (key === 'autoConnectBridge' && val) checkPrintBridge(true);
+      if (key === 'isPrintHost' && val) {
+        checkPrintBridge(false);
+        showToast('🖥️ បានបើកម៉ាស៊ីននេះជា «ម៉ាស៊ីនមេទទួលព្រីន» ពីទូរស័ព្ទបុគ្គលិក!', 'success');
+      } else {
+        showToast(`✅ បាន${val ? 'បើក' : 'បិទ'}ការកំណត់ឧបករណ៍នេះរួចរាល់`, 'success');
+      }
+    }
+
+    function getNextDailyOrderNo() {
+      const today = getLocalIsoDate();
+      if (state.settings.dailySeqDate !== today) {
+        state.settings.dailySeqDate = today;
+        state.settings.dailySeqCounter = 0;
+      }
+      // Also check max daily sequence from synced cloud invoices today so multiple devices don't duplicate #001
+      let maxSyncedToday = 0;
+      state.invoices.forEach(inv => {
+        if (getLocalIsoDate(inv.date) === today && inv.dailyNo) {
+          const m = String(inv.dailyNo).match(/#(\d+)/);
+          if (m) maxSyncedToday = Math.max(maxSyncedToday, parseInt(m[1], 10) || 0);
+        }
+      });
+      const baseCounter = Math.max(parseInt(state.settings.dailySeqCounter, 10) || 0, maxSyncedToday);
+      state.settings.dailySeqCounter = baseCounter + 1;
+      saveState(false);
+      return '#' + String(state.settings.dailySeqCounter).padStart(3, '0');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function triggerInstallApp() {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+        showToast('✅ កម្មវិធីកំពុងដំណើរការជា App រួចហើយ!', 'success');
+        return;
+      }
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('📲 កំពុងដំឡើង WuKong POS ជា App!', 'success');
+        }
+        deferredInstallPrompt = null;
+      } else {
+        openModal('modal-install-app');
+      }
+    }
+
+    function registerPosServiceWorker() {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw_2in1.js').catch(() => {});
+      }
+    }
 
     // ==================== STORAGE & INIT ====================
     function loadState() {
@@ -1413,6 +1705,15 @@
           state.kitchenQueue = Array.isArray(parsed.kitchenQueue) ? parsed.kitchenQueue : [];
           state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
           state.settings.printers = Object.assign({}, DEFAULT_SETTINGS.printers, (parsed.settings && parsed.settings.printers) || {});
+          const ps = parsed.pendingSync || {};
+          state.pendingSync = {
+            orders: Array.isArray(ps.orders) ? ps.orders : [],
+            expenses: Array.isArray(ps.expenses) ? ps.expenses : [],
+            deletedOrderIds: Array.isArray(ps.deletedOrderIds) ? ps.deletedOrderIds : [],
+            deletedExpenseIds: Array.isArray(ps.deletedExpenseIds) ? ps.deletedExpenseIds : []
+          };
+          state.pendingSync.deletedOrderIds.forEach(id => deletedOrderIds.add(String(id)));
+          state.pendingSync.deletedExpenseIds.forEach(id => deletedExpenseIds.add(String(id)));
         } else {
           state = {
             menu: JSON.parse(JSON.stringify(DEFAULT_MENU)),
@@ -1420,7 +1721,8 @@
             invoices: [],
             expenses: [],
             kitchenQueue: [],
-            settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+            settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+            pendingSync: { orders: [], expenses: [], deletedOrderIds: [], deletedExpenseIds: [] }
           };
           saveState(false);
         }
@@ -1429,55 +1731,134 @@
       }
     }
 
-    function saveState(syncTablesCloud = true) {
+    function getLocalIsoDate(dateInput = new Date()) {
+      if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
+        return dateInput.trim();
+      }
+      const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+      if (isNaN(d.getTime())) return '';
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function notifyOwnerTelegramSilent(message) {
+      const token = state.settings.telegramToken;
+      const chatId = state.settings.telegramChatId;
+      if (!token || !chatId || !navigator.onLine) return;
+      fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: message })
+      }).catch(() => {});
+    }
+
+    function markTableDirty(tableId, layoutChanged = false) {
+      if (tableId) {
+        dirtyTableIds.add(String(tableId));
+        const t = state.tables.find(x => String(x.id) === String(tableId));
+        if (t) t.updatedAt = Date.now();
+      }
+      if (layoutChanged) tableLayoutDirty = true;
+      localEditLockUntil = Date.now() + 2800;
+    }
+
+    function saveState(syncTablesCloud = true, changedTableId = null, layoutChanged = false) {
+      if (Array.isArray(state.kitchenQueue) && state.kitchenQueue.length > 60) {
+        state.kitchenQueue = state.kitchenQueue.slice(0, 60);
+      }
+      if (Array.isArray(state.invoices) && state.invoices.length > 300) {
+        state.invoices = state.invoices.slice(0, 300);
+      }
+      if (syncTablesCloud) {
+        markTableDirty(changedTableId || ui.activeTableId, layoutChanged);
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        showToast('មិនអាចរក្សាទុកទិន្នន័យបានទេ (Storage Full)', 'error');
+        // Fallback: strip any oversized base64 images from local copy if quota is exceeded
+        try {
+          const leanState = {
+            ...state,
+            menu: state.menu.map(m => (String(m.image || '').startsWith('data:image/') ? { ...m, image: '' } : m)),
+            invoices: state.invoices.slice(0, 120)
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(leanState));
+        } catch (_) {
+          showToast('⚠️ ទំហំផ្ទុកក្នុង Browser ជិតពេញ — សូម Backup JSON ហើយសម្អាត Cache', 'error');
+        }
       }
       if (syncTablesCloud) schedulePushOpenTables();
     }
 
-    // ==================== MULTI-DEVICE TABLE SYNC (SUPABASE) ====================
+    // ==================== CONFLICT-FREE MULTI-DEVICE TABLE SYNC + REALTIME ====================
     function schedulePushOpenTables() {
       if (!sb || !navigator.onLine) return;
       clearTimeout(tableCloudSyncTimer);
       tableCloudSyncTimer = setTimeout(async () => {
+        const toPushIds = new Set(dirtyTableIds);
+        const pushLayout = tableLayoutDirty;
+        if (!toPushIds.size && !pushLayout) return;
         try {
-          const openMap = {};
-          const layoutList = state.tables.map(t => ({
-            id: String(t.id),
-            name: String(t.name),
-            zone: String(t.zone || 'FLOOR1')
-          }));
-          state.tables.forEach(t => {
-            if (Array.isArray(t.items) && t.items.length > 0) {
-              openMap[t.id] = { items: t.items, updatedAt: Date.now() };
+          const { data } = await sbSafe(sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle());
+          const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
+          const mergedOpenMap = (curSys.openTables2in1 && typeof curSys.openTables2in1 === 'object')
+            ? { ...curSys.openTables2in1 }
+            : {};
+
+          // Merge ONLY the tables edited locally so other staff devices are never overwritten!
+          toPushIds.forEach(tid => {
+            const localTbl = state.tables.find(x => String(x.id) === String(tid));
+            if (localTbl && Array.isArray(localTbl.items) && localTbl.items.length > 0) {
+              mergedOpenMap[tid] = {
+                items: localTbl.items,
+                discountVal: parseFloat(localTbl.discountVal) || 0,
+                discountType: localTbl.discountType || 'USD',
+                updatedAt: localTbl.updatedAt || Date.now()
+              };
+            } else {
+              delete mergedOpenMap[tid];
             }
           });
-          const { data } = await sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle();
-          const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
-          curSys.tableLayout2in1 = layoutList;
-          curSys.openTables2in1 = openMap;
+
+          if (pushLayout) {
+            curSys.tableLayout2in1 = state.tables.map(t => ({
+              id: String(t.id),
+              name: String(t.name),
+              zone: String(t.zone || 'FLOOR1')
+            }));
+          }
+          curSys.openTables2in1 = mergedOpenMap;
           curSys.openTables2in1Ts = Date.now();
-          await sb.from('branch_store').upsert({
+
+          const { error } = await sbSafe(sb.from('branch_store').upsert({
             branch_id: BRANCH_ID,
             sys_settings: curSys,
             updated_at: new Date().toISOString()
-          }, { onConflict: 'branch_id' });
+          }, { onConflict: 'branch_id' }));
+
+          if (!error) {
+            toPushIds.forEach(id => dirtyTableIds.delete(id));
+            if (pushLayout) tableLayoutDirty = false;
+          }
         } catch (_) {}
-      }, 650);
+      }, 550);
     }
 
     function applyRemoteTableLayout(remoteLayout) {
       if (!Array.isArray(remoteLayout) || !remoteLayout.length) return false;
-      const itemsById = new Map(state.tables.map(t => [String(t.id), Array.isArray(t.items) ? t.items : []]));
-      const nextTables = remoteLayout.map(rt => ({
-        id: String(rt.id),
-        name: String(rt.name || rt.id),
-        zone: String(rt.zone || 'FLOOR1'),
-        items: itemsById.get(String(rt.id)) || []
-      }));
+      const itemsById = new Map(state.tables.map(t => [String(t.id), { items: Array.isArray(t.items) ? t.items : [], updatedAt: t.updatedAt || 0 }]));
+      const nextTables = remoteLayout.map(rt => {
+        const prev = itemsById.get(String(rt.id));
+        return {
+          id: String(rt.id),
+          name: String(rt.name || rt.id),
+          zone: String(rt.zone || 'FLOOR1'),
+          items: prev ? prev.items : [],
+          updatedAt: prev ? prev.updatedAt : 0
+        };
+      });
       const prevSig = JSON.stringify(state.tables.map(t => ({ id: t.id, name: t.name, zone: t.zone || 'FLOOR1' })));
       const nextSig = JSON.stringify(nextTables.map(t => ({ id: t.id, name: t.name, zone: t.zone })));
       if (prevSig !== nextSig) {
@@ -1490,31 +1871,81 @@
       return false;
     }
 
+    function applyRemoteTablesSnapshot(sysObj) {
+      if (!sysObj || typeof sysObj !== 'object') return false;
+      if (Date.now() < localEditLockUntil || dirtyTableIds.size > 0 || tableLayoutDirty) return false;
+      let changed = false;
+      if (Array.isArray(sysObj.tableLayout2in1)) {
+        if (applyRemoteTableLayout(sysObj.tableLayout2in1)) changed = true;
+      }
+      const remoteMap = sysObj.openTables2in1;
+      if (remoteMap && typeof remoteMap === 'object') {
+        state.tables.forEach(t => {
+          if (dirtyTableIds.has(String(t.id))) return;
+          const remoteEntry = remoteMap[t.id];
+          const remoteItems = remoteEntry && Array.isArray(remoteEntry.items) ? remoteEntry.items : [];
+          const remoteDiscVal = remoteEntry ? (parseFloat(remoteEntry.discountVal) || 0) : 0;
+          const remoteDiscType = (remoteEntry && remoteEntry.discountType) || 'USD';
+          if (
+            JSON.stringify(t.items) !== JSON.stringify(remoteItems) ||
+            (parseFloat(t.discountVal) || 0) !== remoteDiscVal ||
+            (t.discountType || 'USD') !== remoteDiscType
+          ) {
+            t.items = remoteItems;
+            t.discountVal = remoteDiscVal;
+            t.discountType = remoteDiscType;
+            t.updatedAt = (remoteEntry && remoteEntry.updatedAt) || Date.now();
+            changed = true;
+          }
+        });
+      }
+      if (changed) {
+        saveState(false);
+        renderAll();
+      }
+      return changed;
+    }
+
     async function pullOpenTablesFromCloud() {
       if (!sb || !navigator.onLine) return;
+      if (Date.now() < localEditLockUntil || dirtyTableIds.size > 0 || tableLayoutDirty) return;
       try {
-        const { data } = await sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle();
-        const sysObj = data && data.sys_settings;
-        let changed = false;
-        if (sysObj && Array.isArray(sysObj.tableLayout2in1)) {
-          if (applyRemoteTableLayout(sysObj.tableLayout2in1)) changed = true;
-        }
-        const remoteMap = sysObj && sysObj.openTables2in1;
-        if (remoteMap && typeof remoteMap === 'object') {
-          state.tables.forEach(t => {
-            const remoteEntry = remoteMap[t.id];
-            const remoteItems = remoteEntry && Array.isArray(remoteEntry.items) ? remoteEntry.items : [];
-            if (JSON.stringify(t.items) !== JSON.stringify(remoteItems)) {
-              t.items = remoteItems;
-              changed = true;
-            }
-          });
-        }
-        if (changed) {
-          saveState(false);
-          renderAll();
+        const { data } = await sbSafe(sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle());
+        if (data && data.sys_settings) {
+          applyRemoteTablesSnapshot(data.sys_settings);
+          handleIncomingCloudPrintJobs(data.sys_settings);
         }
       } catch (_) {}
+    }
+
+    function initSupabaseRealtime() {
+      if (!sb || typeof sb.channel !== 'function' || realtimeChannel) return;
+      try {
+        realtimeChannel = sb
+          .channel(`wukong-2in1-rt-${BRANCH_ID}`)
+          .on('postgres_changes', {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'branch_store',
+            filter: `branch_id=eq.${BRANCH_ID}`
+          }, (payload) => {
+            if (payload && payload.new && payload.new.sys_settings) {
+              applyRemoteTablesSnapshot(payload.new.sys_settings);
+              handleIncomingCloudPrintJobs(payload.new.sys_settings);
+            }
+          })
+          .on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'pos_orders',
+            filter: `branch_id=eq.${BRANCH_ID}`
+          }, () => {
+            fetchOnlineOrders(false);
+          })
+          .subscribe();
+      } catch (e) {
+        console.warn('Realtime fallback to 15s polling:', e);
+      }
     }
 
     // ==================== HELPERS & LINE TOTALS (WITH NESTED ADDONS) ====================
@@ -1560,8 +1991,13 @@
       const rawTotal = noodles + hotpot;
       let discUsd = 0;
       if (applyCartDiscount) {
-        const dVal = parseFloat(document.getElementById('cart-discount-val')?.value) || 0;
-        const dType = document.getElementById('cart-discount-type')?.value || 'USD';
+        const activeTbl = getActiveTable();
+        const dVal = (activeTbl && activeTbl.discountVal !== undefined)
+          ? (parseFloat(activeTbl.discountVal) || 0)
+          : (parseFloat(document.getElementById('cart-discount-val')?.value) || 0);
+        const dType = (activeTbl && activeTbl.discountType)
+          ? activeTbl.discountType
+          : (document.getElementById('cart-discount-type')?.value || 'USD');
         if (dVal > 0 && rawTotal > 0) {
           discUsd = dType === 'PCT' ? (rawTotal * Math.min(100, dVal) / 100) : Math.min(rawTotal, dVal);
         }
@@ -1695,7 +2131,73 @@
       return '🍜';
     }
 
+    function ensurePendingSyncShape() {
+      if (!state.pendingSync || typeof state.pendingSync !== 'object') {
+        state.pendingSync = { orders: [], expenses: [], deletedOrderIds: [], deletedExpenseIds: [] };
+      }
+      if (!Array.isArray(state.pendingSync.orders)) state.pendingSync.orders = [];
+      if (!Array.isArray(state.pendingSync.expenses)) state.pendingSync.expenses = [];
+      if (!Array.isArray(state.pendingSync.deletedOrderIds)) state.pendingSync.deletedOrderIds = [];
+      if (!Array.isArray(state.pendingSync.deletedExpenseIds)) state.pendingSync.deletedExpenseIds = [];
+    }
+
+    function updateNetworkStatusBanner() {
+      const banner = document.getElementById('offline-banner');
+      if (banner) banner.classList.toggle('hidden', navigator.onLine);
+    }
+
+    async function flushOfflineSyncQueue(notify = false) {
+      ensurePendingSyncShape();
+      if (!sb || !navigator.onLine) return 0;
+      let syncedCount = 0;
+
+      // 1. Flush queued offline orders
+      const remainOrders = [];
+      for (const ordPayload of state.pendingSync.orders) {
+        const { error } = await sbSafe(sb.from('pos_orders').upsert(ordPayload, { onConflict: 'id' }));
+        if (error) remainOrders.push(ordPayload);
+        else syncedCount++;
+      }
+      state.pendingSync.orders = remainOrders;
+
+      // 2. Flush queued offline expenses
+      const remainExps = [];
+      for (const expPayload of state.pendingSync.expenses) {
+        const { error } = await sbSafe(sb.from('pos_expenses').upsert(expPayload, { onConflict: 'id' }));
+        if (error) remainExps.push(expPayload);
+        else syncedCount++;
+      }
+      state.pendingSync.expenses = remainExps;
+
+      // 3. Flush queued offline deletions
+      const remainDelOrd = [];
+      for (const oid of state.pendingSync.deletedOrderIds) {
+        const { error } = await sbSafe(sb.from('pos_orders').delete().eq('id', String(oid)).eq('branch_id', BRANCH_ID));
+        if (error) remainDelOrd.push(oid);
+        else syncedCount++;
+      }
+      state.pendingSync.deletedOrderIds = remainDelOrd;
+
+      const remainDelExp = [];
+      for (const eid of state.pendingSync.deletedExpenseIds) {
+        const { error } = await sbSafe(sb.from('pos_expenses').delete().eq('id', String(eid)).eq('branch_id', BRANCH_ID));
+        if (error) remainDelExp.push(eid);
+        else syncedCount++;
+      }
+      state.pendingSync.deletedExpenseIds = remainDelExp;
+
+      if (syncedCount > 0) {
+        saveState(false);
+        if (notify) showToast(`☁️ បានបញ្ជូនទិន្នន័យ Offline (${syncedCount}) ឡើង Cloud ជោគជ័យ!`, 'success');
+      }
+      return syncedCount;
+    }
+
     async function syncWuKongCloudData(notify = false) {
+      updateNetworkStatusBanner();
+      if (sb && navigator.onLine) {
+        await flushOfflineSyncQueue(notify);
+      }
       const dot = document.getElementById('cloud-status-dot');
       const txt = document.getElementById('cloud-status-text');
       if (!sb || !navigator.onLine) {
@@ -1727,18 +2229,17 @@
           if (sSet.quickNotePresets && typeof sSet.quickNotePresets === 'object') {
             state.settings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, sSet.quickNotePresets);
           }
+          if (typeof sSet.enableKhrQuickNotes === 'boolean') state.settings.enableKhrQuickNotes = sSet.enableKhrQuickNotes;
+          if (typeof sSet.enableKitchenTimer === 'boolean') state.settings.enableKitchenTimer = sSet.enableKitchenTimer;
+          if (typeof sSet.enableItemSplitBill === 'boolean') state.settings.enableItemSplitBill = sSet.enableItemSplitBill;
+          if (typeof sSet.browserPrintKotFallback === 'boolean') state.settings.browserPrintKotFallback = sSet.browserPrintKotFallback;
+          if (sSet.bridgeUrl2in1) state.settings.bridgeUrl = String(sSet.bridgeUrl2in1);
+          if (sSet.printers2in1 && typeof sSet.printers2in1 === 'object') {
+            state.settings.printers = Object.assign({}, state.settings.printers, sSet.printers2in1);
+          }
 
-          // Pull table layout & open tables across devices
-          if (Array.isArray(sSet.tableLayout2in1)) {
-            applyRemoteTableLayout(sSet.tableLayout2in1);
-          }
-          const remoteMap = sSet.openTables2in1;
-          if (remoteMap && typeof remoteMap === 'object') {
-            state.tables.forEach(t => {
-              const rEntry = remoteMap[t.id];
-              if (rEntry && Array.isArray(rEntry.items)) t.items = rEntry.items;
-            });
-          }
+          // Pull table layout & open tables across devices (respecting active local edits)
+          applyRemoteTablesSnapshot(sSet);
         }
 
         if (prodRes && Array.isArray(prodRes.data) && prodRes.data.length > 0) {
@@ -1769,31 +2270,52 @@
           });
         }
 
-        // Merge historical paid invoices from Cloud into Dashboard
+        // Merge historical paid invoices from Cloud into Dashboard (accurate nested add-on & exact split)
         if (ordRes && Array.isArray(ordRes.data)) {
-          const byId = new Map(state.invoices.map(i => [String(i.id), i]));
+          const cloudIds = new Set(ordRes.data.map(r => String(r.id)));
+          const byId = new Map(state.invoices.filter(i => !deletedOrderIds.has(String(i.id))).map(i => [String(i.id), i]));
           ordRes.data.forEach(row => {
             const oid = String(row.id);
+            if (deletedOrderIds.has(oid)) return;
             if (!byId.has(oid)) {
-              const items = Array.isArray(row.order_data) ? row.order_data : [];
+              const items = (Array.isArray(row.order_data) ? row.order_data : []).map(it => ({
+                ...it,
+                qty: Number(it.qty || it.cartQty) || 1,
+                price: Number(it.price) || 0,
+                addons: Array.isArray(it.addons) ? it.addons : []
+              }));
+              const noteStr = String(row.note || '');
+              const splitMatch = noteStr.match(/Noodles:([\d.]+)\s*\|\s*HotPot:([\d.]+)/i);
               let nSub = 0, hSub = 0;
-              items.forEach(it => {
-                const sub = (Number(it.price) || 0) * (Number(it.qty || it.cartQty) || 1);
-                const isHp = it.businessUnit === 'HOTPOT' || /hotpot|ហតផត/i.test(String(it.category || it.name || ''));
-                if (isHp) hSub += sub; else nSub += sub;
-              });
+              if (splitMatch) {
+                nSub = parseFloat(splitMatch[1]) || 0;
+                hSub = parseFloat(splitMatch[2]) || 0;
+              } else {
+                items.forEach(it => {
+                  const qty = Number(it.qty || it.cartQty) || 1;
+                  const base = Number(it.price) || 0;
+                  const addonSum = Array.isArray(it.addons)
+                    ? it.addons.reduce((s, a) => s + ((Number(a.price) || 0) * (Number(a.qty) || 1)), 0)
+                    : 0;
+                  const sub = (base + addonSum) * qty;
+                  const isHp = it.businessUnit === 'HOTPOT' || /hotpot|ហតផត/i.test(String(it.category || it.name || ''));
+                  if (isHp) hSub += sub; else nSub += sub;
+                });
+              }
               const tot = Number(row.total_amount) || (nSub + hSub);
               if (nSub + hSub === 0 && tot > 0) nSub = tot;
+              const seqMatch = noteStr.match(/Seq:(#\d+)/i);
               byId.set(oid, {
                 id: oid,
+                dailyNo: seqMatch ? seqMatch[1] : '',
                 date: row.timestamp ? new Date(Number(row.timestamp)).toISOString() : new Date().toISOString(),
                 tableName: row.customer_name || 'តុអាហារ',
                 items,
                 noodlesTotal: Number(nSub.toFixed(2)),
                 hotpotTotal: Number(hSub.toFixed(2)),
-                discount: 0,
+                discount: Math.max(0, Number(((nSub + hSub) - tot).toFixed(2))),
                 total: tot,
-                paymentMethod: /aba|khqr/i.test(String(row.note || '')) ? 'ABA' : 'CASH',
+                paymentMethod: /aba|khqr/i.test(noteStr) ? 'ABA' : 'CASH',
                 receivedUsd: tot,
                 changeUsd: 0
               });
@@ -1802,11 +2324,12 @@
           state.invoices = Array.from(byId.values()).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 300);
         }
 
-        // Merge historical expenses from Cloud
+        // Merge historical expenses from Cloud (using local timezone dates & respecting deletions)
         if (expRes && Array.isArray(expRes.data)) {
-          const expById = new Map(state.expenses.map(e => [String(e.id), e]));
+          const expById = new Map(state.expenses.filter(e => !deletedExpenseIds.has(String(e.id))).map(e => [String(e.id), e]));
           expRes.data.forEach(row => {
             const eid = String(row.id);
+            if (deletedExpenseIds.has(eid)) return;
             if (!expById.has(eid)) {
               const noteStr = String(row.note || '');
               let unit = String(row.category || 'SHARED').toUpperCase();
@@ -1815,7 +2338,7 @@
               else if (unit !== 'NOODLES' && unit !== 'HOTPOT') unit = 'SHARED';
               expById.set(eid, {
                 id: eid,
-                date: row.date || (row.timestamp ? new Date(Number(row.timestamp)).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10)),
+                date: row.date || (row.timestamp ? getLocalIsoDate(new Date(Number(row.timestamp))) : getLocalIsoDate()),
                 desc: noteStr.replace(/\s*\[(NOODLES|HOTPOT|SHARED)\]\s*$/i, '').trim() || row.category || 'ចំណាយ',
                 amount: Number(row.amount) || 0,
                 unit
@@ -1921,6 +2444,10 @@
     async function acceptOnlineOrder(idx) {
       const ord = ui.onlineOrders[idx];
       if (!ord) return;
+      const oid = String(ord.id);
+      if (ui.acceptingOnlineIds.has(oid)) return;
+      ui.acceptingOnlineIds.add(oid);
+
       const targetTblId = document.getElementById(`onl-tbl-${idx}`)?.value || ui.activeTableId;
       const tbl = state.tables.find(t => t.id === targetTblId) || getActiveTable();
       const items = Array.isArray(ord.order_data) ? ord.order_data : [];
@@ -1942,15 +2469,23 @@
         });
       });
 
+      mergeDuplicateCartRows(tbl);
       if (sb && navigator.onLine) {
-        sbSafe(sb.from('pos_orders').update({ status: 'accepted' }).eq('id', String(ord.id)).eq('branch_id', BRANCH_ID));
+        await sbSafe(sb.from('pos_orders').update({ status: 'accepted' }).eq('id', oid).eq('branch_id', BRANCH_ID));
       }
-      ui.onlineOrders.splice(idx, 1);
+      ui.onlineOrders = ui.onlineOrders.filter(o => String(o.id) !== oid);
+      const cnt = ui.onlineOrders.length;
+      const b1 = document.getElementById('mob-online-badge');
+      const b2 = document.getElementById('desk-online-badge');
+      if (b1) b1.textContent = cnt;
+      if (b2) b2.textContent = cnt;
+
       ui.activeTableId = tbl.id;
-      saveState(true);
+      saveState(true, tbl.id, false);
       closeModal('modal-online-orders');
       renderAll();
       showToast(`✅ បានទទួលបុង Online ចូល ${tbl.name} រួចរាល់!`, 'success');
+      setTimeout(() => ui.acceptingOnlineIds.delete(oid), 2000);
     }
 
     // ==================== NAVIGATION & SIDEBAR ====================
@@ -1972,12 +2507,22 @@
       if (lbl) lbl.textContent = ui.desktopSidebarHidden ? 'បើករបារ' : 'លាក់របារ';
     }
 
-    function toggleInlineTableStrip() {
-      ui.inlineTablesCollapsed = !ui.inlineTablesCollapsed;
+    function toggleInlineTableStrip(forceCollapsed = null) {
+      ui.inlineTablesCollapsed = (forceCollapsed !== null) ? Boolean(forceCollapsed) : !ui.inlineTablesCollapsed;
       const strip = document.getElementById('inline-table-strip');
       const caret = document.getElementById('inline-table-caret');
       if (strip) strip.classList.toggle('strip-collapsed', ui.inlineTablesCollapsed);
       if (caret) caret.textContent = ui.inlineTablesCollapsed ? '▼' : '▲';
+    }
+
+    function toggleMobileQuickTools() {
+      const row = document.getElementById('mobile-quick-tools-row');
+      const caret = document.getElementById('mob-tools-caret');
+      if (!row) return;
+      const isHidden = row.classList.contains('hidden');
+      row.classList.toggle('hidden', !isHidden);
+      row.classList.toggle('flex', isHidden);
+      if (caret) caret.textContent = isHidden ? '▴' : '▾';
     }
 
     function toggleCartCompact() {
@@ -1989,7 +2534,7 @@
     }
 
     function switchTab(tab) {
-      const adminTabs = ['dashboard', 'expenses', 'menu', 'settings'];
+      const adminTabs = ['dashboard', 'menu', 'settings'];
       if (adminTabs.includes(tab) && !ui.isAdmin) {
         ui.pendingAdminTab = tab;
         document.getElementById('pin-input').value = '';
@@ -2023,7 +2568,7 @@
         ui.isAdmin = false;
         showToast('បានចាក់សោត្រឡប់ទៅផ្ទាំងបុគ្គលិកវិញ', 'info');
         updateRoleUI();
-        if (['dashboard', 'expenses', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
+        if (['dashboard', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
       } else {
         ui.pendingAdminTab = 'dashboard';
         document.getElementById('pin-input').value = '';
@@ -2115,9 +2660,18 @@
       const toTbl = state.tables.find(t => t.id === targetId);
       if (!toTbl || !fromTbl.items.length) return;
       toTbl.items.push(...fromTbl.items);
+      mergeDuplicateCartRows(toTbl);
+      if ((parseFloat(fromTbl.discountVal) || 0) > 0 && !(parseFloat(toTbl.discountVal) || 0)) {
+        toTbl.discountVal = fromTbl.discountVal;
+        toTbl.discountType = fromTbl.discountType || 'USD';
+      }
       fromTbl.items = [];
+      fromTbl.discountVal = 0;
+      fromTbl.discountType = 'USD';
+      markTableDirty(fromTbl.id, false);
+      markTableDirty(toTbl.id, false);
       ui.activeTableId = toTbl.id;
-      saveState(true);
+      saveState(true, toTbl.id, false);
       closeModal('modal-transfer');
       renderAll();
       showToast(`🔄 បានផ្ទេរទៅ ${toTbl.name} ជោគជ័យ!`, 'success');
@@ -2199,6 +2753,7 @@
       ui.addonTargetBowlIdx = targetBowlIdx;
       const tbl = getActiveTable();
       const targetBowl = (targetBowlIdx !== null && tbl.items[targetBowlIdx]) ? tbl.items[targetBowlIdx] : null;
+      ui.addonTargetBowlRef = targetBowl;
       document.getElementById('addons-modal-title').textContent = targetBowl
         ? `🥢 បន្ថែមគ្រឿងថែមចូលក្នុង៖ ${targetBowl.name}`
         : `🥢 ជ្រើសរើសគ្រឿងថែមរហ័ស (${tbl.name})`;
@@ -2234,15 +2789,47 @@
 
     function attachAddonToBowl(bowlIdx, addonMenuId) {
       const tbl = getActiveTable();
-      const bowl = tbl.items[bowlIdx];
+      let bowl = (ui.addonTargetBowlRef && tbl.items.includes(ui.addonTargetBowlRef))
+        ? ui.addonTargetBowlRef
+        : tbl.items[bowlIdx];
       const addonProd = state.menu.find(m => m.id === addonMenuId);
       if (!bowl || !addonProd) return;
+
+      // If this bowl was ALREADY fully sent to kitchen, add topping as a new unsent row pointing to this bowl so kitchen prints it!
+      if ((Number(bowl.sentQty) || 0) >= (Number(bowl.qty) || 1)) {
+        tbl.items.push({
+          id: addonProd.id,
+          name: addonProd.name,
+          price: addonProd.price,
+          category: addonProd.category,
+          businessUnit: bowl.businessUnit || addonProd.businessUnit,
+          printerStation: addonProd.printerStation || bowl.printerStation || 'SNACKS',
+          qty: 1,
+          sentQty: 0,
+          note: `ថែមចូល៖ ${bowl.name}`,
+          addons: []
+        });
+        mergeDuplicateCartRows(tbl);
+        saveState(true, tbl.id, false);
+        renderCart();
+        renderInlineTableStrip();
+        renderBadges();
+        showToast(`🥢 បានថែម "${addonProd.name}" ជាជួរថ្មី (សម្រាប់ ${bowl.name}) ដើម្បីបាញ់ទៅផ្ទះបាយ!`, 'success');
+        return;
+      }
+
       if (!Array.isArray(bowl.addons)) bowl.addons = [];
       const ex = bowl.addons.find(a => a.id === addonProd.id);
       if (ex) ex.qty += 1;
       else bowl.addons.push({ id: addonProd.id, name: addonProd.name, price: addonProd.price, qty: 1 });
+      const targetSig = getItemSignature(bowl);
       mergeDuplicateCartRows(tbl);
-      saveState(true);
+      const refreshedIdx = tbl.items.findIndex(x => getItemSignature(x) === targetSig);
+      if (refreshedIdx !== -1) {
+        ui.addonTargetBowlIdx = refreshedIdx;
+        ui.addonTargetBowlRef = tbl.items[refreshedIdx];
+      }
+      saveState(true, tbl.id, false);
       renderCart();
       renderInlineTableStrip();
       showToast(`🥢 បានថែម "${addonProd.name}" ចូល "${bowl.name}"!`, 'success');
@@ -2256,7 +2843,8 @@
       if (bowl.addons[addonIdx].qty <= 0) {
         bowl.addons.splice(addonIdx, 1);
       }
-      saveState(true);
+      mergeDuplicateCartRows(tbl);
+      saveState(true, tbl.id, false);
       renderCart();
       renderInlineTableStrip();
     }
@@ -2266,7 +2854,8 @@
       const bowl = tbl.items[bowlIdx];
       if (!bowl || !Array.isArray(bowl.addons)) return;
       bowl.addons.splice(addonIdx, 1);
-      saveState(true);
+      mergeDuplicateCartRows(tbl);
+      saveState(true, tbl.id, false);
       renderCart();
       renderInlineTableStrip();
     }
@@ -2341,30 +2930,52 @@
       const table = getActiveTable();
       const it = table.items[idx];
       if (!it) return;
-      it.qty += delta;
-      if (it.qty <= 0) table.items.splice(idx, 1);
-      else if (it.sentQty > it.qty) it.sentQty = it.qty;
-      saveState(true);
-      renderCart();
-      renderInlineTableStrip();
-      renderBadges();
+      const nextQty = it.qty + delta;
+      const applyChange = () => {
+        const wasSent = (it.sentQty || 0) > 0 && nextQty < (it.sentQty || 0);
+        const removedName = it.name;
+        it.qty = nextQty;
+        if (it.qty <= 0) table.items.splice(idx, 1);
+        else if (it.sentQty > it.qty) it.sentQty = it.qty;
+        saveState(true, table.id, false);
+        renderCart();
+        renderInlineTableStrip();
+        renderBadges();
+        if (wasSent) {
+          notifyOwnerTelegramSilent(`⚠️ ដកមុខម្ហូបដែលផ្ញើផ្ទះបាយរួច!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${removedName} (ដក ${Math.abs(delta)})`);
+        }
+      };
+      if (delta < 0 && (it.sentQty || 0) > 0 && nextQty < it.sentQty) {
+        showConfirm('⚠️ មុខម្ហូបផ្ញើផ្ទះបាយរួចហើយ!', `"${it.name}" បានបញ្ជូនទៅផ្ទះបាយរួចហើយ។ តើអ្នកពិតជាចង់ដកចេញមែនទេ?`, applyChange);
+      } else {
+        applyChange();
+      }
     }
 
     function splitCartBowl(idx) {
       const table = getActiveTable();
       const it = table.items[idx];
       if (!it || it.qty <= 1) return;
+      const prevSent = Number(it.sentQty) || 0;
+      const hadUnsent = it.qty > prevSent;
       it.qty -= 1;
-      if (it.sentQty > it.qty) it.sentQty = it.qty;
+      let splitSent = 0;
+      if (!hadUnsent && prevSent > 0) {
+        // Preserve already-sent count so splitting doesn't print a duplicate kitchen ticket
+        it.sentQty = Math.max(0, prevSent - 1);
+        splitSent = 1;
+      } else if (it.sentQty > it.qty) {
+        it.sentQty = it.qty;
+      }
       table.items.splice(idx + 1, 0, {
         ...it,
         qty: 1,
-        sentQty: 0,
+        sentQty: splitSent,
         isSplitBowl: true,
         note: '',
         addons: []
       });
-      saveState(true);
+      saveState(true, table.id, false);
       renderCart();
       showToast('✂️ បានបំបែកចេញ ១ ចាន/ឆ្នាំង ដើម្បីរើសកម្រិតហឹរ និងគ្រឿងថែមផ្សេងគ្នា!', 'info');
     }
@@ -2495,18 +3106,43 @@
     function clearCurrentCartPrompt() {
       const table = getActiveTable();
       if (!table.items.length) return;
-      showConfirm('លុបបញ្ជីកុម្ម៉ង់?', `តើអ្នកចង់លុបមុខម្ហូបទាំងអស់ក្នុង ${table.name} មែនទេ?`, () => {
+      const hadSent = table.items.some(i => (i.sentQty || 0) > 0);
+      const sentSummary = table.items.filter(i => (i.sentQty || 0) > 0).map(i => `${i.name} x${i.sentQty}`).join(', ');
+      showConfirm(hadSent ? '⚠️ លុបបញ្ជីដែលផ្ញើផ្ទះបាយរួច?' : 'លុបបញ្ជីកុម្ម៉ង់?', `តើអ្នកចង់លុបមុខម្ហូបទាំងអស់ក្នុង ${table.name} មែនទេ?`, () => {
         table.items = [];
-        saveState(true);
+        table.discountVal = 0;
+        table.discountType = 'USD';
+        saveState(true, table.id, false);
         renderCart();
         renderInlineTableStrip();
         renderBadges();
         showToast('បានសម្អាតកន្ត្រករួចរាល់', 'info');
+        if (hadSent) {
+          notifyOwnerTelegramSilent(`⚠️ សម្អាតកន្ត្រកតុដែលផ្ញើផ្ទះបាយរួច!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n📋 មុខម្ហូប: ${sentSummary}`);
+        }
       });
+    }
+
+    function onCartDiscountChange() {
+      const table = getActiveTable();
+      if (table) {
+        table.discountVal = Math.max(0, parseFloat(document.getElementById('cart-discount-val')?.value) || 0);
+        table.discountType = document.getElementById('cart-discount-type')?.value || 'USD';
+        saveState(true, table.id, false);
+      }
+      renderCart();
     }
 
     function renderCart() {
       const table = getActiveTable();
+      const discValEl = document.getElementById('cart-discount-val');
+      const discTypeEl = document.getElementById('cart-discount-type');
+      if (discValEl && document.activeElement !== discValEl) {
+        discValEl.value = table.discountVal > 0 ? table.discountVal : '0';
+      }
+      if (discTypeEl) {
+        discTypeEl.value = table.discountType || 'USD';
+      }
       document.getElementById('pos-active-table-label').textContent = table.name;
       document.getElementById('cart-table-badge').textContent = table.id;
       document.getElementById('pos-rate-display').textContent = `${(state.settings.exchangeRate || 4000).toLocaleString()}៛/$1`;
@@ -2682,7 +3318,7 @@
         state.tables.push({ id: newId, name, zone, items: [] });
         showToast(`✅ បានបន្ថែម "${name}" ជោគជ័យ!`, 'success');
       }
-      saveState(true);
+      saveState(true, id || null, true);
       closeModal('modal-table-edit');
       renderAll();
     }
@@ -2703,7 +3339,8 @@
         if (ui.activeTableId === tableId && state.tables[0]) {
           ui.activeTableId = state.tables[0].id;
         }
-        saveState(true);
+        markTableDirty(tableId, true);
+        saveState(true, tableId, true);
         renderAll();
         showToast(`🗑️ បានលុប "${tbl.name}" រួចរាល់`, 'info');
       });
@@ -2750,18 +3387,160 @@
     }
 
     function selectTable(id, stayOnPos = false) {
+      if (ui.activeTableId !== id) {
+        ui.selectedSplitIndices = [];
+        ui.addonTargetBowlIdx = null;
+        ui.addonTargetBowlRef = null;
+      }
       ui.activeTableId = id;
       if (stayOnPos) renderAll();
       else switchTab('pos');
     }
 
     // ==================== SEND TO KITCHEN (WITH NESTED ADDONS & PREP TIMER) ====================
-    function sendToKitchen() {
+    function isMobileOrApkDevice() {
+      const env = isRunningInNativeApp();
+      if (env.isElectron) return false;
+      return env.isCapacitor || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    }
+
+    function relayHtmlToCashierHost({ type, station = 'CASHIER', tableName = '', html: ticketHtml = '', silentToast = false }) {
+      if (!ticketHtml || !sb || !navigator.onLine) return false;
+      const nowTs = Date.now();
+      const jobId = 'JOB-' + nowTs + '-' + Math.random().toString(36).slice(2, 6);
+      processedCloudPrintIds.add(jobId);
+      dispatchCloudPrintJob({
+        jobId,
+        createdAt: nowTs,
+        type: type || 'CASHIER_RECEIPT',
+        station,
+        tableName,
+        html: ticketHtml
+      });
+      if (!silentToast) {
+        showToast(`☁️ បានបញ្ជូនបុងទៅម៉ាស៊ីន Cashier (${tableName || station}) ដើម្បីព្រីន!`, 'success');
+      }
+      return true;
+    }
+
+    function dispatchCloudPrintJob(job) {
+      if (!sb || !navigator.onLine) return;
+      sbSafe(
+        sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle().then(({ data }) => {
+          const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
+          const now = Date.now();
+          const prevQueue = Array.isArray(curSys.cloudPrintQueue2in1) ? curSys.cloudPrintQueue2in1 : [];
+          // Keep jobs from last 3 minutes (max 20) so simultaneous waiter phones never overwrite each other
+          const freshQueue = prevQueue.filter(j => j && j.jobId && (!j.createdAt || (now - Number(j.createdAt)) < 180000)).slice(-19);
+          freshQueue.push(job);
+          curSys.cloudPrintQueue2in1 = freshQueue;
+          curSys.cloudPrintJob2in1 = job;
+          return sbSafe(sb.from('branch_store').upsert({
+            branch_id: BRANCH_ID,
+            sys_settings: curSys,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'branch_id' }));
+        })
+      );
+    }
+
+    async function handleIncomingCloudPrintJobs(sysObj) {
+      if (!sysObj || typeof sysObj !== 'object') return;
+      const prefs = getLocalDevicePrefs();
+      if (!prefs.isPrintHost) return;
+      const jobs = Array.isArray(sysObj.cloudPrintQueue2in1)
+        ? sysObj.cloudPrintQueue2in1
+        : (sysObj.cloudPrintJob2in1 ? [sysObj.cloudPrintJob2in1] : []);
+      const now = Date.now();
+      const pendingJobs = jobs.filter(job =>
+        job && job.jobId && !processedCloudPrintIds.has(job.jobId) &&
+        (!job.createdAt || (now - Number(job.createdAt)) <= 150000)
+      );
+      if (!pendingJobs.length) return;
+
+      if (!ui.bridgeConnected) {
+        await checkPrintBridge(false);
+      }
+      if (!ui.bridgeConnected) return; // Keep unprocessed so next poll prints once bridge is ready
+
+      let queueUpdated = false;
+      for (const job of pendingJobs) {
+        processedCloudPrintIds.add(job.jobId);
+        const hasHtml = Boolean(job.html);
+        const hasTickets = Array.isArray(job.tickets) && job.tickets.length > 0;
+        if (hasHtml) {
+          await sendToLocalPrintBridge({
+            type: job.type || 'CASHIER_RECEIPT',
+            printer: state.settings.printers[job.station || 'CASHIER'] || state.settings.printers.CASHIER,
+            html: job.html
+          });
+        }
+        if (hasTickets) {
+          for (const tk of job.tickets) {
+            if (!state.kitchenQueue.some(existing => existing.id === tk.id)) {
+              state.kitchenQueue.unshift({ ...tk, done: false });
+              queueUpdated = true;
+            }
+            await sendToLocalPrintBridge({
+              type: 'KITCHEN_TICKET',
+              printer: state.settings.printers[tk.station] || tk.printerName || tk.station,
+              station: tk.station,
+              ticket: tk,
+              html: buildSingleKitchenTicketHtml(tk)
+            });
+          }
+        }
+        if (hasHtml || hasTickets) {
+          const label = hasHtml && hasTickets ? 'បុងភ្ញៀវ + ផ្ទះបាយ' : (hasTickets ? 'បុងផ្ទះបាយ' : 'បុងភ្ញៀវ');
+          showToast(`🖨️ ទទួល${label}ពីទូរស័ព្ទ (${job.tableName || 'Cashier'}) — កំពុងបាញ់ព្រីន!`, 'info');
+        }
+      }
+      if (queueUpdated) {
+        saveState(false);
+        renderBadges();
+        if (ui.activeTab === 'kitchen') renderKitchen();
+      }
+    }
+
+    function buildSingleKitchenTicketHtml(tk) {
+      const isTakeaway = tk.isTakeaway || /takeaway|ខ្ចប់/i.test(String(tk.tableName || ''));
+      const isAddonRound = Boolean(tk.isAddonRound);
+      return `
+        <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
+          <div style="text-align:center; border:2px solid #000; padding:4px 6px; margin-bottom:6px;">
+            <div style="font-size:15px; font-weight:800;">បញ្ជាផ្ទះបាយ — ${escHtml(tk.station)}</div>
+            <div style="font-size:11px;">Printer: ${escHtml(tk.printerName || tk.station)}</div>
+          </div>
+          ${isTakeaway ? '<div style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
+          ${isAddonRound ? '<div style="text-align:center; border:2px dashed #000; font-size:14px; font-weight:800; padding:3px; margin-bottom:5px;">⚠️ ហៅថែម (ADD-ON ROUND)</div>' : ''}
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1.5px solid #000; padding-bottom:4px;">
+            <span style="font-size:18px; font-weight:800;">${escHtml(tk.tableName)}</span>
+            <span style="font-size:12px; font-weight:700;">${escHtml(tk.time)}</span>
+          </div>
+          <div style="padding-bottom:6px; border-bottom:1.5px dashed #000;">
+            ${(tk.items || []).map((it, idx) => `
+              <div style="padding:5px 0; border-bottom:1px dotted #888;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; font-size:15px; font-weight:800;">
+                  <span>${idx + 1}. ${escHtml(it.name)}</span>
+                  <span style="font-size:17px; white-space:nowrap;">× ${it.qty}</span>
+                </div>
+                ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `<div style="font-size:13.5px; font-weight:800; padding-left:10px; margin-top:2px;">↳ + ${escHtml(a.name)} ×${(Number(a.qty) || 1) * (Number(it.qty) || 1)} ${it.qty > 1 ? `(${a.qty}/ចាន)` : ''}</div>`).join('') : ''}
+                ${it.note ? `<div style="font-size:14.5px; font-weight:800; padding-left:10px; margin-top:2px;">★ ${escHtml(it.note)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    function sendToKitchen(silentIfNone = false, targetItems = null) {
       const table = getActiveTable();
+      const itemsToProcess = Array.isArray(targetItems) ? targetItems : table.items;
+      const hadPriorSent = table.items.some(it => (it.sentQty || 0) > 0);
+      const isTakeaway = table.id === 'TAKEAWAY' || table.zone === 'TAKEAWAY';
       const unsentByStation = {};
       let totalUnsent = 0;
 
-      table.items.forEach(it => {
+      itemsToProcess.forEach(it => {
         const diff = it.qty - (it.sentQty || 0);
         if (diff > 0) {
           totalUnsent += diff;
@@ -2780,31 +3559,60 @@
       });
 
       if (totalUnsent === 0) {
-        showToast('មុខម្ហូបទាំងអស់ត្រូវបានបញ្ជូនទៅផ្ទះបាយរួចហើយ!', 'info');
-        return;
+        if (!silentIfNone) showToast('មុខម្ហូបទាំងអស់ត្រូវបានបញ្ជូនទៅផ្ទះបាយរួចហើយ!', 'info');
+        return [];
       }
 
       const nowTs = Date.now();
       const stationsSent = Object.keys(unsentByStation);
+      const createdTickets = [];
       stationsSent.forEach(st => {
         const ticket = {
           id: 'KT-' + nowTs.toString().slice(-5) + '-' + st.slice(0, 2),
           createdAt: nowTs,
           time: new Date(nowTs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
           tableName: table.name,
+          isTakeaway,
+          isAddonRound: hadPriorSent,
           station: st,
           printerName: state.settings.printers[st] || st,
           items: unsentByStation[st],
           done: false
         };
         state.kitchenQueue.unshift(ticket);
-        sendToLocalPrintBridge({ type: 'KITCHEN_TICKET', printer: ticket.printerName, station: st, ticket });
+        createdTickets.push(ticket);
+        if (ui.bridgeConnected) {
+          sendToLocalPrintBridge({
+            type: 'KITCHEN_TICKET',
+            printer: ticket.printerName,
+            station: st,
+            ticket,
+            html: buildSingleKitchenTicketHtml(ticket)
+          });
+        }
       });
 
-      saveState(true);
+      // If this device is NOT connected to a local bridge, relay via Cloud Print Queue so PC Print Host prints automatically!
+      if (!ui.bridgeConnected && createdTickets.length) {
+        const jobId = 'JOB-' + nowTs + '-' + Math.random().toString(36).slice(2, 6);
+        processedCloudPrintIds.add(jobId);
+        dispatchCloudPrintJob({ jobId, createdAt: nowTs, tableName: table.name, tickets: createdTickets });
+      }
+
+      saveState(true, table.id, false);
       renderCart();
       renderBadges();
-      showToast(`✅ បានបញ្ជូនទៅម៉ាស៊ីនផ្ទះបាយ (${stationsSent.join(', ')}) រួចរាល់!`, 'success');
+      if (stationsSent.length > 0) {
+        showToast(`✅ បានបញ្ជូនទៅផ្ទះបាយ (${stationsSent.join(', ')}) ${hadPriorSent ? '• ⚠️ ហៅថែម' : ''}`, 'success');
+      } else if (!silentIfNone) {
+        showToast('✅ បានកត់ត្រាស្ថានភាពបញ្ជូនរួចរាល់ (មុខម្ហូបនៅ Cashier)', 'info');
+      }
+
+      if (!ui.bridgeConnected && state.settings.browserPrintKotFallback && createdTickets.length && !silentIfNone) {
+        const combinedHtml = createdTickets.map(tk => `<div class="ticket-page-break">${buildSingleKitchenTicketHtml(tk)}</div>`).join('');
+        printHtmlViaRoot(combinedHtml);
+      }
+      return createdTickets;
     }
 
     function renderKitchen() {
@@ -2858,14 +3666,42 @@
                   </li>`).join('')}
               </ul>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
-              <span class="text-cream/40">Printer: ${escHtml(k.printerName)}</span>
-              <button onclick="toggleKitchenDone('${k.id}')" class="px-3 py-1.5 rounded-lg font-semibold ${k.done ? 'bg-bgPanel text-cream/60' : 'bg-hotpot text-bgMain'}">
-                ${k.done ? 'រួចរាល់ ✓' : 'ចុចបញ្ចប់'}
-              </button>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs">
+              <span class="text-cream/40 truncate">Printer: ${escHtml(k.printerName)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="reprintKitchenTicket('${k.id}')" title="ព្រីនបុងផ្ទះបាយនេះម្តងទៀត" class="px-2.5 py-1.5 rounded-lg bg-bgPanel border border-gold/30 text-gold font-semibold hover:bg-white/10">
+                  🖨️ ព្រីនឡើងវិញ
+                </button>
+                <button onclick="toggleKitchenDone('${k.id}')" class="px-3 py-1.5 rounded-lg font-semibold ${k.done ? 'bg-bgPanel text-cream/60' : 'bg-hotpot text-bgMain'}">
+                  ${k.done ? 'រួចរាល់ ✓' : 'ចុចបញ្ចប់'}
+                </button>
+              </div>
             </div>
           </div>`;
       }).join('');
+    }
+
+    async function reprintKitchenTicket(id) {
+      const tk = state.kitchenQueue.find(x => x.id === id);
+      if (!tk) return;
+      const ticketHtml = buildSingleKitchenTicketHtml(tk);
+      if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+        await checkPrintBridge(false);
+      }
+      if (ui.bridgeConnected) {
+        const r = await sendToLocalPrintBridge({
+          type: 'KITCHEN_TICKET',
+          station: tk.station,
+          printer: state.settings.printers[tk.station] || tk.printerName || tk.station,
+          ticket: tk,
+          html: ticketHtml
+        });
+        if (r && r.ok) showToast(`🖨️ បានព្រីនបុងផ្ទះបាយ ${tk.tableName} (${tk.station}) ម្តងទៀតរួចរាល់!`, 'success');
+      } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+        relayHtmlToCashierHost({ type: 'KITCHEN_TICKET', station: tk.station, tableName: tk.tableName, html: ticketHtml });
+      } else {
+        printHtmlViaRoot(ticketHtml);
+      }
     }
 
     function toggleKitchenDone(id) {
@@ -2893,7 +3729,10 @@
         itemSplitBtn.classList.toggle('hidden', !itemSplitEnabled);
       }
 
-      if (scope === 'ITEMS') {
+      ui.selectedSplitIndices = ui.selectedSplitIndices.filter(idx => idx >= 0 && idx < table.items.length);
+      if (scope === 'ALL') {
+        ui.selectedSplitIndices = [];
+      } else if (scope === 'ITEMS') {
         if (!ui.selectedSplitIndices.length) {
           ui.selectedSplitIndices = table.items.map((_, idx) => idx);
         }
@@ -2978,8 +3817,16 @@
       const wrapEl = document.getElementById('co-khqr-img-wrap');
       const bId = String(state.settings.bakongId || '').trim();
       const bName = String(state.settings.bakongName || state.settings.shopName || 'WuKong').trim();
-      if (bId && totals.total > 0) {
+      if (bId && totals.total > 0 && navigator.onLine) {
         const payload = generateDynamicKHQR(bId, bName, totals.total);
+        imgEl.onerror = () => {
+          if (state.settings.shopQR) {
+            imgEl.onerror = null;
+            imgEl.src = state.settings.shopQR;
+          } else {
+            wrapEl.classList.add('hidden');
+          }
+        };
         imgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(payload)}`;
         wrapEl.classList.remove('hidden');
         capEl.textContent = `Dynamic KHQR (${bName}) — លោតទឹកប្រាក់ ${fmtUSD(totals.total)} អូតូ`;
@@ -3069,6 +3916,7 @@
     }
 
     function confirmCheckout() {
+      if (ui.isCheckingOut) return;
       const table = getActiveTable();
       const scopedItems = getScopedCartItems(table.items, ui.checkoutScope);
       if (!scopedItems.length) {
@@ -3090,6 +3938,11 @@
         }
         changeUsd = Math.max(0, receivedUsd - totals.total);
       }
+
+      // Immediate double-tap lock right after validation
+      ui.isCheckingOut = true;
+      const coBtn = document.getElementById('btn-confirm-checkout');
+      if (coBtn) coBtn.disabled = true;
 
       // Deduct stock locally & on Supabase (including nested add-ons)
       const deductProductStock = (prodId, usedQty) => {
@@ -3113,10 +3966,18 @@
         : (ui.checkoutScope === 'HOTPOT' ? ' (Hot Pot)'
         : (ui.checkoutScope === 'ITEMS' ? ' (បំបែកបុង)' : ''));
 
+      // Auto-send ONLY unsent kitchen items so kitchen never receives duplicate tickets
+      const unsentNow = scopedItems.filter(it => (it.qty - (it.sentQty || 0)) > 0);
+      if (unsentNow.length > 0) {
+        sendToKitchen(true, scopedItems);
+      }
+      const dailyNo = getNextDailyOrderNo();
       const invoice = {
         id: 'INV-' + Date.now().toString().slice(-6),
+        dailyNo,
         date: new Date().toISOString(),
         tableName: table.name + scopeTag,
+        isTakeaway: table.id === 'TAKEAWAY' || table.zone === 'TAKEAWAY',
         items: JSON.parse(JSON.stringify(scopedItems)),
         noodlesTotal: totals.noodles,
         hotpotTotal: totals.hotpot,
@@ -3130,6 +3991,8 @@
 
       if (ui.checkoutScope === 'ALL') {
         table.items = [];
+        table.discountVal = 0;
+        table.discountType = 'USD';
         const dInp = document.getElementById('cart-discount-val');
         if (dInp) dInp.value = '0';
       } else if (ui.checkoutScope === 'NOODLES') {
@@ -3142,27 +4005,48 @@
       }
       saveState(true);
 
+      const cloudOrderPayload = {
+        id: String(invoice.id),
+        branch_id: BRANCH_ID,
+        customer_name: invoice.tableName,
+        total_amount: invoice.total,
+        paid_amount: invoice.total,
+        status: 'paid',
+        seller: 'SKM POS 2-in-1',
+        order_data: invoice.items,
+        note: `[2-in-1 ${invoice.paymentMethod} Seq:${invoice.dailyNo || ''} Noodles:${invoice.noodlesTotal.toFixed(2)} | HotPot:${invoice.hotpotTotal.toFixed(2)}]`,
+        timestamp: Date.now()
+      };
+
       if (sb && navigator.onLine) {
-        sbSafe(sb.from('pos_orders').upsert({
-          id: String(invoice.id),
-          branch_id: BRANCH_ID,
-          customer_name: invoice.tableName,
-          total_amount: invoice.total,
-          paid_amount: invoice.total,
-          status: 'paid',
-          seller: 'SKM POS 2-in-1',
-          order_data: invoice.items,
-          note: `[2-in-1 ${invoice.paymentMethod} Noodles:${invoice.noodlesTotal.toFixed(2)} | HotPot:${invoice.hotpotTotal.toFixed(2)}]`,
-          timestamp: Date.now()
-        }, { onConflict: 'id' }));
+        sbSafe(sb.from('pos_orders').upsert(cloudOrderPayload, { onConflict: 'id' })).then(({ error }) => {
+          if (error) {
+            ensurePendingSyncShape();
+            state.pendingSync.orders.push(cloudOrderPayload);
+            saveState(false);
+          }
+        });
         sbSafe(sb.from('branch_store').update({ updated_at: new Date().toISOString() }).eq('branch_id', BRANCH_ID));
+      } else {
+        ensurePendingSyncShape();
+        state.pendingSync.orders.push(cloudOrderPayload);
+        saveState(false);
       }
 
       closeModal('modal-checkout');
       renderAll();
-      showToast(`✅ គិតលុយជោគជ័យ (${invoice.id})!`, 'success');
-      sendToLocalPrintBridge({ type: 'CASHIER_RECEIPT', printer: state.settings.printers.CASHIER, invoice });
+      showToast(`✅ គិតលុយជោគជ័យ (${invoice.dailyNo || invoice.id})!`, 'success');
+      const cashierHtml = buildCashierTicketHtml(invoice, false);
+      if (ui.bridgeConnected) {
+        sendToLocalPrintBridge({ type: 'CASHIER_RECEIPT', printer: state.settings.printers.CASHIER, invoice, html: cashierHtml });
+      } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+        relayHtmlToCashierHost({ type: 'CASHIER_RECEIPT', station: 'CASHIER', tableName: invoice.tableName, html: cashierHtml, silentToast: true });
+      }
       openReceiptModal(invoice);
+      setTimeout(() => {
+        ui.isCheckingOut = false;
+        if (coBtn) coBtn.disabled = false;
+      }, 700);
     }
 
     // ==================== QUICK EXPENSE MODAL ====================
@@ -3196,15 +4080,26 @@
         showToast('⚠️ សូមបញ្ចូលឈ្មោះចំណាយ និងទឹកប្រាក់!', 'error');
         return;
       }
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalIsoDate();
       const exp = { id: 'EXP-' + Date.now(), date: today, desc, amount, unit: ui.qExpUnit };
       state.expenses.unshift(exp);
       saveState(false);
+      const cloudExpPayload = {
+        id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
+        note: `${exp.desc} [${exp.unit}]`, timestamp: Date.now(), date: exp.date
+      };
       if (sb && navigator.onLine) {
-        sbSafe(sb.from('pos_expenses').upsert({
-          id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
-          note: `${exp.desc} [${exp.unit}]`, timestamp: Date.now(), date: exp.date
-        }, { onConflict: 'id' }));
+        sbSafe(sb.from('pos_expenses').upsert(cloudExpPayload, { onConflict: 'id' })).then(({ error }) => {
+          if (error) {
+            ensurePendingSyncShape();
+            state.pendingSync.expenses.push(cloudExpPayload);
+            saveState(false);
+          }
+        });
+      } else {
+        ensurePendingSyncShape();
+        state.pendingSync.expenses.push(cloudExpPayload);
+        saveState(false);
       }
       closeModal('modal-quick-expense');
       if (ui.activeTab === 'dashboard') renderDashboard();
@@ -3220,78 +4115,149 @@
       openModal('modal-receipt');
     }
 
-    function buildCashierTicketHtml(inv, isDuplicateCopy = false) {
-      const dt = new Date(inv.date).toLocaleString('en-GB');
+    function buildReceiptKhqrBlock(amountUsd) {
+      const bId = String(state.settings.bakongId || '').trim();
+      const bName = String(state.settings.bakongName || state.settings.shopName || 'WuKong').trim();
+      const staticQr = String(state.settings.shopQR || '').trim();
+      let qrSrc = '';
+      if (bId && amountUsd > 0 && navigator.onLine) {
+        const payload = generateDynamicKHQR(bId, bName, amountUsd);
+        qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(payload)}`;
+      } else if (staticQr) {
+        qrSrc = staticQr;
+      }
+      if (!qrSrc) return '';
+      const fallbackAttr = staticQr && qrSrc !== staticQr
+        ? `onerror="this.onerror=null;this.src='${escHtml(staticQr)}'"`
+        : `onerror="this.style.display='none'"`;
       return `
-        <div class="text-center border-b border-dashed border-black pb-2 mb-2">
-          <div class="font-bold text-sm">${escHtml(state.settings.shopName)}</div>
-          <div>${escHtml(state.settings.address)} • Tel: ${escHtml(state.settings.phone)}</div>
-          <div class="font-bold mt-1">${isDuplicateCopy ? 'វិក្កយបត្រ (ច្បាប់ចម្លង / COPY)' : 'វិក្កយបត្រ / RECEIPT (80mm)'}</div>
-        </div>
-        <div class="flex justify-between text-[11px] mb-2">
-          <span>#${inv.id} (${escHtml(inv.tableName)})</span>
-          <span>${dt}</span>
-        </div>
-        <div class="border-t border-b border-dashed border-black py-1.5 mb-2">
-          ${inv.items.map(it => {
-            const baseSub = (Number(it.price) || 0) * (Number(it.qty) || 1);
-            return `
-              <div class="flex justify-between">
-                <span>${escHtml(it.name)} x${it.qty}</span>
-                <span>${fmtUSD(baseSub)}</span>
+        <div style="text-align:center; margin-top:8px; padding-top:6px; border-top:1px dashed #000;">
+          <div style="font-size:11px; font-weight:700; margin-bottom:4px;">ស្កេន ABA / Bakong KHQR ដើម្បីទូទាត់</div>
+          <img src="${qrSrc}" alt="KHQR" ${fallbackAttr} style="width:135px; height:135px; margin:0 auto; display:block;" />
+          <div style="font-size:10px; margin-top:2px;">${escHtml(bName)} • ${fmtUSD(amountUsd)}</div>
+        </div>`;
+    }
+
+    function buildCashierTicketHtml(inv, isDuplicateCopy = false, isCheckBill = false) {
+      const dt = new Date(inv.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const titleText = isCheckBill
+        ? 'បុងពិនិត្យតម្លៃ / CHECK BILL'
+        : (isDuplicateCopy ? 'វិក្កយបត្រ (ច្បាប់ចម្លង / COPY)' : 'វិក្កយបត្រ / RECEIPT');
+      const seqBadge = inv.dailyNo ? `<span style="font-size:14px; font-weight:800;">${escHtml(inv.dailyNo)}</span> ` : '';
+      return `
+        <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
+          <div style="text-align:center; border-bottom:1.5px dashed #000; padding-bottom:6px; margin-bottom:6px;">
+            <div style="font-weight:800; font-size:15px;">${escHtml(state.settings.shopName)}</div>
+            <div style="font-size:11px;">${escHtml(state.settings.address)} • Tel: ${escHtml(state.settings.phone)}</div>
+            <div style="font-weight:800; font-size:12.5px; margin-top:3px;">${titleText}</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:6px;">
+            <span>${seqBadge}<b>${escHtml(inv.tableName)}</b></span>
+            <span>${dt}</span>
+          </div>
+          <div style="font-size:10.5px; margin-bottom:4px; color:#333;">លេខបុង: #${escHtml(inv.id)}</div>
+          <div style="border-top:1.5px dashed #000; border-bottom:1.5px dashed #000; padding:5px 0; margin-bottom:6px;">
+            ${inv.items.map(it => {
+              const baseSub = (Number(it.price) || 0) * (Number(it.qty) || 1);
+              return `
+                <div style="display:flex; justify-content:space-between; gap:4px; font-size:12px; font-weight:700; padding:2px 0;">
+                  <span>${escHtml(it.name)} ×${it.qty}</span>
+                  <span style="white-space:nowrap;">${fmtUSD(baseSub)}</span>
+                </div>
+                ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `
+                  <div style="display:flex; justify-content:space-between; gap:4px; font-size:11px; padding-left:10px;">
+                    <span>+ ${escHtml(a.name)} ×${(Number(a.qty) || 1) * (Number(it.qty) || 1)}</span>
+                    <span style="white-space:nowrap;">${fmtUSD((Number(a.price) || 0) * (Number(a.qty) || 1) * (Number(it.qty) || 1))}</span>
+                  </div>`).join('') : ''}
+                ${it.note ? `<div style="font-size:10.5px; padding-left:10px;">- ${escHtml(it.note)}</div>` : ''}
+              `;
+            }).join('')}
+          </div>
+          ${inv.discount > 0 ? `<div style="display:flex; justify-content:space-between; font-size:11.5px;"><span>បញ្ចុះតម្លៃ (Discount):</span><span>-${fmtUSD(inv.discount)}</span></div>` : ''}
+          <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin-top:2px;">
+            <span>សរុប (TOTAL):</span>
+            <span>${fmtUSD(inv.total)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-weight:700; font-size:12px; margin-bottom:4px;">
+            <span>សរុបជារៀល (KHR):</span>
+            <span>${fmtKHR(inv.total)}</span>
+          </div>
+          ${isCheckBill
+            ? buildReceiptKhqrBlock(inv.total)
+            : `
+              <div style="display:flex; justify-content:space-between; font-size:11.5px;">
+                <span>ទូទាត់ (${escHtml(inv.paymentMethod)}):</span>
+                <span>${fmtUSD(inv.receivedUsd)}</span>
               </div>
-              ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `
-                <div class="flex justify-between text-[10px] pl-2">
-                  <span>+ ${escHtml(a.name)} x${(Number(a.qty) || 1) * (Number(it.qty) || 1)}</span>
-                  <span>${fmtUSD((Number(a.price) || 0) * (Number(a.qty) || 1) * (Number(it.qty) || 1))}</span>
-                </div>`).join('') : ''}
-              ${it.note ? `<div class="text-[10px] pl-2">- ${escHtml(it.note)}</div>` : ''}
-            `;
-          }).join('')}
-        </div>
-        ${inv.discount > 0 ? `<div class="flex justify-between text-[11px]"><span>បញ្ចុះតម្លៃ (Discount):</span><span>-${fmtUSD(inv.discount)}</span></div>` : ''}
-        <div class="flex justify-between font-bold text-sm">
-          <span>សរុប (TOTAL):</span>
-          <span>${fmtUSD(inv.total)}</span>
-        </div>
-        <div class="flex justify-between text-[11px] mb-1">
-          <span>សរុបជារៀល (KHR):</span>
-          <span>${fmtKHR(inv.total)}</span>
-        </div>
-        <div class="flex justify-between text-[11px]">
-          <span>ទូទាត់ (${inv.paymentMethod}):</span>
-          <span>${fmtUSD(inv.receivedUsd)}</span>
-        </div>
-        <div class="flex justify-between text-[11px] border-b border-dashed border-black pb-2 mb-2">
-          <span>ប្រាក់អាប់ (Change):</span>
-          <span>${fmtUSD(inv.changeUsd)}</span>
-        </div>
-        <div class="text-center text-[10px]">សូមអរគុណ! សូមអញ្ជើញមកម្តងទៀត 🙏</div>`;
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; border-bottom:1.5px dashed #000; padding-bottom:6px; margin-bottom:6px;">
+                <span>ប្រាក់អាប់ (Change):</span>
+                <span>${fmtUSD(inv.changeUsd)} (${fmtKHR(inv.changeUsd)})</span>
+              </div>
+              <div style="text-align:center; font-size:11px; font-weight:600;">សូមអរគុណ! សូមអញ្ជើញមកម្តងទៀត 🙏</div>
+            `
+          }
+        </div>`;
+    }
+
+    function openCheckBillPreview() {
+      const table = getActiveTable();
+      if (!table.items.length) {
+        showToast('តុនេះមិនទាន់មានមុខម្ហូបសម្រាប់ពិនិត្យតម្លៃទេ!', 'info');
+        return;
+      }
+      const totals = calcCartTotals(table.items, true);
+      const previewInv = {
+        id: 'PRE-' + Date.now().toString().slice(-4),
+        dailyNo: '',
+        date: new Date().toISOString(),
+        tableName: table.name,
+        items: table.items,
+        discount: totals.discount,
+        total: totals.total,
+        paymentMethod: 'UNPAID',
+        receivedUsd: 0,
+        changeUsd: 0
+      };
+      const htmlStr = buildCashierTicketHtml(previewInv, false, true);
+      const box = document.getElementById('checkbill-preview-area');
+      if (box) box.innerHTML = htmlStr;
+      openModal('modal-checkbill');
+    }
+
+    async function printCheckBillNow() {
+      const box = document.getElementById('checkbill-preview-area');
+      const htmlStr = box ? box.innerHTML : '';
+      if (!htmlStr) return;
+      const tbl = getActiveTable();
+      if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+        await checkPrintBridge(false);
+      }
+      if (ui.bridgeConnected) {
+        const r = await sendToLocalPrintBridge({
+          type: 'CHECK_BILL',
+          printer: state.settings.printers.CASHIER,
+          html: htmlStr
+        });
+        if (r && r.ok) showToast('🧾 បានបាញ់ព្រីនបុងពិនិត្យតម្លៃទៅម៉ាស៊ីន Cashier រួចរាល់!', 'success');
+      } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+        relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tbl ? tbl.name : '', html: htmlStr });
+      } else {
+        printHtmlViaRoot(htmlStr);
+      }
     }
 
     function buildKitchenStationTicketHtml(inv, st) {
-      const dt = new Date(inv.date).toLocaleString('en-GB');
       const stItems = inv.items.filter(i => i.printerStation === st);
       if (!stItems.length) return '';
-      return `
-        <div class="text-center border-b border-dashed border-black pb-2 mb-2">
-          <div class="font-bold text-sm">KITCHEN TICKET — ${st}</div>
-          <div class="text-[11px]">Printer: ${escHtml(state.settings.printers[st] || st)}</div>
-        </div>
-        <div class="flex justify-between font-bold mb-2">
-          <span>${escHtml(inv.tableName)}</span>
-          <span>${dt}</span>
-        </div>
-        <div class="border-t border-b border-dashed border-black py-2">
-          ${stItems.map(it => `
-            <div class="flex justify-between text-sm font-bold">
-              <span>${escHtml(it.name)}</span>
-              <span>x${it.qty}</span>
-            </div>
-            ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `<div class="text-xs pl-2 font-bold">↳ + ${escHtml(a.name)} x${a.qty}</div>`).join('') : ''}
-            ${it.note ? `<div class="text-xs pl-2">* ${escHtml(it.note)}</div>` : ''}
-          `).join('')}
-        </div>`;
+      return buildSingleKitchenTicketHtml({
+        station: st,
+        printerName: state.settings.printers[st] || st,
+        tableName: inv.tableName,
+        isTakeaway: inv.isTakeaway || /takeaway|ខ្ចប់/i.test(String(inv.tableName || '')),
+        isAddonRound: false,
+        time: new Date(inv.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+        items: stItems
+      });
     }
 
     function renderReceiptModal() {
@@ -3325,39 +4291,104 @@
       }
     }
 
-    function printAllStationsOneClick() {
+    function printHtmlViaRoot(innerHtml) {
+      const root = document.getElementById('dedicated-print-root');
+      if (root) {
+        root.innerHTML = innerHtml || '';
+      }
+      window.print();
+    }
+
+    async function printAllStationsOneClick() {
       ui.activeReceiptStation = 'ALL';
       renderReceiptModal();
       const inv = ui.activeReceiptInvoice;
+      if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+        await checkPrintBridge(false);
+      }
       if (ui.bridgeConnected && inv) {
-        sendToLocalPrintBridge({ type: 'CASHIER_RECEIPT', printer: state.settings.printers.CASHIER, invoice: inv });
-        ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
-          const has = inv.items.some(i => i.printerStation === st);
-          if (has) sendToLocalPrintBridge({ type: 'KITCHEN_TICKET', station: st, printer: state.settings.printers[st], invoice: inv });
+        let okCount = 0;
+        const r1 = await sendToLocalPrintBridge({
+          type: 'CASHIER_RECEIPT',
+          printer: state.settings.printers.CASHIER,
+          invoice: inv,
+          html: buildCashierTicketHtml(inv, false)
         });
-        showToast('🖨️ បានបាញ់ព្រីនបុងទាំងអស់ក្នុង ១ ចុចរួចរាល់!', 'success');
+        if (r1 && r1.ok) okCount++;
+        for (const st of ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']) {
+          const kHtml = buildKitchenStationTicketHtml(inv, st);
+          if (kHtml) {
+            const rk = await sendToLocalPrintBridge({
+              type: 'KITCHEN_TICKET',
+              station: st,
+              printer: state.settings.printers[st],
+              invoice: inv,
+              html: kHtml
+            });
+            if (rk && rk.ok) okCount++;
+          }
+        }
+        if (okCount > 0) showToast(`🖨️ បានបាញ់ព្រីនបុងជោគជ័យ (${okCount} ម៉ាស៊ីន)!`, 'success');
+      } else if (inv && isMobileOrApkDevice() && sb && navigator.onLine) {
+        const relayTickets = [];
+        for (const st of ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']) {
+          const stItems = inv.items.filter(i => i.printerStation === st);
+          if (stItems.length) {
+            relayTickets.push({
+              id: 'KT-R-' + Date.now().toString().slice(-4) + '-' + st.slice(0, 2),
+              time: new Date(inv.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+              tableName: inv.tableName,
+              isTakeaway: Boolean(inv.isTakeaway),
+              isAddonRound: false,
+              station: st,
+              printerName: state.settings.printers[st] || st,
+              items: stItems
+            });
+          }
+        }
+        const nowTs = Date.now();
+        const jobId = 'JOB-ALL-' + nowTs + '-' + Math.random().toString(36).slice(2, 5);
+        processedCloudPrintIds.add(jobId);
+        dispatchCloudPrintJob({
+          jobId,
+          createdAt: nowTs,
+          type: 'CASHIER_RECEIPT',
+          station: 'CASHIER',
+          tableName: inv.tableName,
+          html: buildCashierTicketHtml(inv, false),
+          tickets: relayTickets
+        });
+        showToast('☁️ បានបញ្ជូនបុងទាំងអស់ទៅម៉ាស៊ីន Cashier ដើម្បីព្រីន!', 'success');
       } else {
-        window.print();
+        const area = document.getElementById('print-area');
+        printHtmlViaRoot(area ? area.innerHTML : '');
       }
     }
 
-    function printCustomerCopyTicket() {
+    async function printCustomerCopyTicket() {
       const inv = ui.activeReceiptInvoice;
       if (!inv) return;
       ui.activeReceiptStation = 'CASHIER';
       renderReceiptModal();
+      const copyHtml = buildCashierTicketHtml(inv, true);
       const area = document.getElementById('print-area');
-      if (area) area.innerHTML = buildCashierTicketHtml(inv, true);
+      if (area) area.innerHTML = copyHtml;
+      if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+        await checkPrintBridge(false);
+      }
       if (ui.bridgeConnected) {
-        sendToLocalPrintBridge({
+        const r = await sendToLocalPrintBridge({
           type: 'CASHIER_RECEIPT',
           copy: true,
           printer: state.settings.printers.CASHIER,
-          invoice: inv
+          invoice: inv,
+          html: copyHtml
         });
-        showToast('📄 បានព្រីនបុងភ្ញៀវ ១ សន្លឹកទៀត (Copy) រួចរាល់!', 'success');
+        if (r && r.ok) showToast('📄 បានព្រីនបុងភ្ញៀវ ១ សន្លឹកទៀត (Copy) រួចរាល់!', 'success');
+      } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+        relayHtmlToCashierHost({ type: 'CASHIER_RECEIPT', station: 'CASHIER', tableName: inv.tableName, html: copyHtml });
       } else {
-        window.print();
+        printHtmlViaRoot(copyHtml);
       }
     }
 
@@ -3372,7 +4403,7 @@
       const q = (document.getElementById('recent-rec-search')?.value || '').toLowerCase().trim();
       const list = state.invoices.filter(inv => {
         if (!q) return true;
-        return String(inv.id || '').toLowerCase().includes(q) || String(inv.tableName || '').toLowerCase().includes(q);
+        return String(inv.id || '').toLowerCase().includes(q) || String(inv.dailyNo || '').toLowerCase().includes(q) || String(inv.tableName || '').toLowerCase().includes(q);
       }).slice(0, 40);
 
       const box = document.getElementById('recent-receipts-list');
@@ -3388,7 +4419,7 @@
           <div class="bg-bgPanel rounded-xl p-3 border border-white/10 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="font-mono font-bold text-xs text-gold">${escHtml(inv.id)}</span>
+                ${inv.dailyNo ? `<span class="px-1.5 py-0.5 rounded bg-goldBright/20 text-goldBright font-extrabold text-[11px]">${escHtml(inv.dailyNo)}</span>` : ''}<span class="font-mono font-bold text-xs text-gold">${escHtml(inv.id)}</span>
                 <span class="text-xs font-bold text-cream">${escHtml(inv.tableName)}</span>
                 <span class="text-[11px] text-cream/50">${dt}</span>
               </div>
@@ -3417,27 +4448,99 @@
       setTimeout(() => printCustomerCopyTicket(), 120);
     }
 
-    function printActiveTicket() {
+    async function printActiveTicket() {
       const inv = ui.activeReceiptInvoice;
       if (ui.activeReceiptStation === 'ALL') {
         printAllStationsOneClick();
         return;
       }
+      const st = ui.activeReceiptStation;
+      const ticketHtml = inv
+        ? (st === 'CASHIER' ? buildCashierTicketHtml(inv, false) : buildKitchenStationTicketHtml(inv, st))
+        : '';
+      if (!ticketHtml) {
+        showToast('គ្មានមុខម្ហូបសម្រាប់ម៉ាស៊ីននេះទេ!', 'info');
+        return;
+      }
+      if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+        await checkPrintBridge(false);
+      }
       if (ui.bridgeConnected && inv) {
-        sendToLocalPrintBridge({
-          type: ui.activeReceiptStation === 'CASHIER' ? 'CASHIER_RECEIPT' : 'KITCHEN_TICKET',
-          printer: state.settings.printers[ui.activeReceiptStation],
-          invoice: inv
+        const r = await sendToLocalPrintBridge({
+          type: st === 'CASHIER' ? 'CASHIER_RECEIPT' : 'KITCHEN_TICKET',
+          station: st,
+          printer: state.settings.printers[st],
+          invoice: inv,
+          html: ticketHtml
         });
-        showToast(`🖨️ បានផ្ញើទៅម៉ាស៊ីន ${state.settings.printers[ui.activeReceiptStation]}`, 'success');
+        if (r && r.ok) showToast(`🖨️ បានព្រីនទៅម៉ាស៊ីន ${state.settings.printers[st]} រួចរាល់!`, 'success');
+      } else if (inv && isMobileOrApkDevice() && sb && navigator.onLine) {
+        relayHtmlToCashierHost({
+          type: st === 'CASHIER' ? 'CASHIER_RECEIPT' : 'KITCHEN_TICKET',
+          station: st,
+          tableName: inv.tableName,
+          html: ticketHtml
+        });
       } else {
-        window.print();
+        const area = document.getElementById('print-area');
+        printHtmlViaRoot(area ? area.innerHTML : '');
       }
     }
 
     // ==================== LOCAL SILENT PRINT BRIDGE ====================
+    function isRunningInNativeApp() {
+      const ua = navigator.userAgent || '';
+      const isLocalLoopback = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && Boolean(location.port);
+      const isElectron = ua.includes('Electron') || isLocalLoopback;
+      const isCapacitor = Boolean(window.Capacitor);
+      const isStandalone = Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      return { isElectron, isCapacitor, isStandalone, any: isElectron || isCapacitor || isStandalone };
+    }
+
+    function getBridgeBaseUrl() {
+      if ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port) {
+        return location.origin;
+      }
+      const raw = String(state.settings.bridgeUrl || 'http://localhost:9100/print').trim();
+      return raw.replace(/\/print\/?$/i, '');
+    }
+
+    async function loadInstalledPrinters(notify = false) {
+      const base = getBridgeBaseUrl();
+      try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 1800);
+        const res = await fetch(`${base}/printers`, { signal: ctrl.signal });
+        if (!res.ok) throw new Error('Unavailable');
+        const data = await res.json();
+        const printers = Array.isArray(data.printers) ? data.printers : [];
+        const dl = document.getElementById('detected-printers-list');
+        if (dl) {
+          dl.innerHTML = printers.map(p => `<option value="${escHtml(p.name || p)}"></option>`).join('');
+        }
+        const bar = document.getElementById('detected-printers-bar');
+        if (bar) {
+          if (printers.length) {
+            bar.classList.remove('hidden');
+            bar.innerHTML = `<div class="font-bold text-sky-300 mb-1">✅ រកឃើញម៉ាស៊ីនព្រីនក្នុង Windows (${printers.length}):</div>
+              <div class="flex flex-wrap gap-1">${printers.map(p => {
+                const nm = p.name || p;
+                return `<span class="px-2 py-0.5 rounded bg-bgCard border border-white/10 text-cream">${escHtml(nm)}</span>`;
+              }).join('')}</div>`;
+          } else {
+            bar.classList.add('hidden');
+          }
+        }
+        if (notify) showToast(`🖨️ រកឃើញម៉ាស៊ីនព្រីន ${printers.length} គ្រឿង — អាចចុចរើសក្នុងប្រអប់ខាងក្រោមបាន!`, 'success');
+      } catch (_) {
+        if (notify) showToast('ℹ️ មុខងារស្កេនម៉ាស៊ីនព្រីនអូតូ ដំណើរការក្នុង Desktop App (.exe) ឬពេលបើក Print Bridge', 'info');
+      }
+    }
+
     async function checkPrintBridge(notify = false) {
-      const url = state.settings.bridgeUrl || 'http://localhost:9100/print';
+      const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
+        ? `${location.origin}/print`
+        : (state.settings.bridgeUrl || 'http://localhost:9100/print');
       try {
         const ctrl = new AbortController();
         setTimeout(() => ctrl.abort(), 1200);
@@ -3462,29 +4565,73 @@
     }
 
     async function sendToLocalPrintBridge(payload) {
-      if (!ui.bridgeConnected) return;
+      if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+        await checkPrintBridge(false);
+      }
+      if (!ui.bridgeConnected) return { ok: false, error: 'Print Bridge មិនទាន់ភ្ជាប់' };
       try {
-        await fetch(state.settings.bridgeUrl || 'http://localhost:9100/print', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
+          ? `${location.origin}/print`
+          : (state.settings.bridgeUrl || 'http://localhost:9100/print');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         });
-      } catch (e) { ui.bridgeConnected = false; }
+        let data = { ok: res.ok };
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok || data.ok === false) {
+          const errMsg = data.error || `បរាជ័យព្រីនទៅ ${payload.printer || 'Printer'}`;
+          showToast(`⚠️ ${errMsg}`, 'error');
+          return { ok: false, error: errMsg };
+        }
+        return { ok: true, data };
+      } catch (e) {
+        ui.bridgeConnected = false;
+        showToast('⚠️ ដាច់ការភ្ជាប់ Print Bridge — សូមពិនិត្យម៉ាស៊ីន Cashier!', 'error');
+        return { ok: false, error: e.message || 'Network error' };
+      }
     }
 
-    function testAll5Printers() {
-      Object.entries(state.settings.printers).forEach(([st, name]) => {
-        sendToLocalPrintBridge({ type: 'TEST_PRINT', station: st, printer: name, text: `TEST ${st} - ${name}` });
-      });
-      showToast('🖨️ បានផ្ញើបញ្ជាតេស្តទៅម៉ាស៊ីនព្រីនទាំង ៥ ស្ថានីយ៍រួចរាល់!', 'success');
+    async function testAll5Printers() {
+      if (!ui.bridgeConnected) {
+        await checkPrintBridge(false);
+      }
+      if (!ui.bridgeConnected) {
+        showToast('⚠️ មិនទាន់ភ្ជាប់ Print Bridge ទេ (សូមបើក WuKong Desktop App .exe)', 'error');
+        return;
+      }
+      const entries = Object.entries(state.settings.printers);
+      let okCount = 0;
+      const failed = [];
+      for (const [st, name] of entries) {
+        const testHtml = `
+          <div style="font-family:'Kantumruy Pro',sans-serif; text-align:center; padding:6px 0;">
+            <div style="font-size:15px; font-weight:800;">${escHtml(state.settings.shopName)}</div>
+            <div style="font-size:13px; font-weight:700; border:1.5px solid #000; padding:4px; margin:6px 0;">TEST PRINT — ${escHtml(st)}</div>
+            <div style="font-size:12px;">ម៉ាស៊ីនព្រីន៖ <b>${escHtml(name || 'Default')}</b></div>
+            <div style="font-size:11px; margin-top:4px;">អក្សរខ្មែរ Unicode 80mm ✓ • ${new Date().toLocaleTimeString('en-GB')}</div>
+          </div>`;
+        const r = await sendToLocalPrintBridge({ type: 'TEST_PRINT', station: st, printer: name, html: testHtml });
+        if (r && r.ok) okCount++;
+        else failed.push(`${st} (${name || 'Default'})`);
+      }
+      if (!failed.length) {
+        showToast(`✅ តេស្តព្រីនជោគជ័យទាំង ${okCount} ស្ថានីយ៍!`, 'success');
+      } else {
+        showToast(`⚠️ ព្រីនបាន ${okCount}/${entries.length} • មិនឃើញ៖ ${failed.join(', ')}`, 'error');
+      }
     }
 
     // ==================== OWNER DASHBOARD & SHIFT CLOSE ====================
     function setDashFilter(f) { ui.dashFilter = f; renderDashboard(); }
     function filterByDate(isoDate) {
       if (ui.dashFilter === 'all') return true;
-      const d = new Date(isoDate);
-      const now = new Date();
-      if (ui.dashFilter === 'today') return d.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
-      if (ui.dashFilter === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      const targetStr = getLocalIsoDate(isoDate);
+      const todayStr = getLocalIsoDate();
+      if (!targetStr) return false;
+      if (ui.dashFilter === 'today') return targetStr === todayStr;
+      if (ui.dashFilter === 'month') return targetStr.slice(0, 7) === todayStr.slice(0, 7);
       return true;
     }
 
@@ -3543,6 +4690,36 @@
       document.getElementById('dash-bar-noodle').style.width = nPct + '%';
       document.getElementById('dash-bar-hotpot').style.width = hPct + '%';
 
+      // Render Top 5 Best Sellers
+      const topBox = document.getElementById('dash-top-items');
+      if (topBox) {
+        const itemMap = new Map();
+        s.invs.forEach(inv => {
+          (inv.items || []).forEach(it => {
+            const key = String(it.name || '').trim();
+            if (!key) return;
+            const prev = itemMap.get(key) || { name: key, qty: 0, rev: 0, unit: it.businessUnit || 'NOODLES' };
+            prev.qty += Number(it.qty) || 1;
+            prev.rev += getItemLineTotal(it);
+            itemMap.set(key, prev);
+          });
+        });
+        const top5 = Array.from(itemMap.values()).sort((a, b) => b.qty - a.qty || b.rev - a.rev).slice(0, 5);
+        if (!top5.length) {
+          topBox.innerHTML = `<div class="col-span-full text-center text-cream/40 py-2">មិនទាន់មានទិន្នន័យលក់ក្នុងកំឡុងពេលនេះទេ</div>`;
+        } else {
+          topBox.innerHTML = top5.map((it, idx) => `
+            <div class="bg-bgPanel rounded-xl p-2.5 border border-white/10 flex flex-col justify-between gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${idx === 0 ? 'bg-goldBright text-bgMain' : 'bg-bgCard text-gold'}">#${idx + 1}</span>
+                <span class="text-[11px] font-bold ${it.unit === 'HOTPOT' ? 'text-hotpot' : 'text-noodle'}">×${it.qty}</span>
+              </div>
+              <div class="font-bold text-cream truncate" title="${escHtml(it.name)}">${escHtml(it.name)}</div>
+              <div class="text-[11px] text-goldBright font-bold">${fmtUSD(it.rev)}</div>
+            </div>`).join('');
+        }
+      }
+
       const tbody = document.getElementById('dash-invoices-tbody');
       if (!s.invs.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-cream/40">មិនមានវិក្កយបត្រក្នុងកំឡុងពេលនេះទេ</td></tr>`;
@@ -3550,7 +4727,7 @@
       }
       tbody.innerHTML = s.invs.map(inv => `
         <tr class="hover:bg-white/5">
-          <td class="p-3 font-mono font-semibold text-gold">${inv.id}</td>
+          <td class="p-3 font-mono font-semibold text-gold">${inv.dailyNo ? `<span class="text-goldBright font-extrabold mr-1">${escHtml(inv.dailyNo)}</span>` : ''}${escHtml(inv.id)}</td>
           <td class="p-3 text-cream/80">${new Date(inv.date).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' })} • ${escHtml(inv.tableName)}</td>
           <td class="p-3 text-noodle font-medium">${fmtUSD(inv.noodlesTotal)}</td>
           <td class="p-3 text-hotpot font-medium">${fmtUSD(inv.hotpotTotal)}</td>
@@ -3567,18 +4744,95 @@
       const inv = state.invoices.find(x => x.id === id);
       if (inv) openReceiptModal(inv);
     }
+
+    function exportSalesReportCSV() {
+      const s = computeDashboardStats();
+      if (!s.invs.length) {
+        showToast('មិនមានទិន្នន័យវិក្កយបត្រសម្រាប់ Export ទេ!', 'info');
+        return;
+      }
+      const header = ['លេខរៀង', 'លេខបុង', 'ថ្ងៃខែម៉ោង', 'តុ', 'ចំណែកមីហឹរ($)', 'ចំណែកHotPot($)', 'បញ្ចុះតម្លៃ($)', 'សរុប($)', 'សរុប(៛)', 'វិធីទូទាត់', 'មុខម្ហូប'];
+      const rate = state.settings.exchangeRate || 4000;
+      const rows = s.invs.map(inv => {
+        const itemsStr = (inv.items || []).map(i => `${i.name} x${i.qty}`).join('; ');
+        return [
+          inv.dailyNo || '',
+          inv.id,
+          new Date(inv.date).toLocaleString('en-GB'),
+          inv.tableName,
+          (Number(inv.noodlesTotal) || 0).toFixed(2),
+          (Number(inv.hotpotTotal) || 0).toFixed(2),
+          (Number(inv.discount) || 0).toFixed(2),
+          (Number(inv.total) || 0).toFixed(2),
+          Math.round((Number(inv.total) || 0) * rate),
+          inv.paymentMethod || 'CASH',
+          itemsStr
+        ];
+      });
+      const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `WuKong_Sales_${ui.dashFilter}_${getLocalIsoDate()}.csv`;
+      a.click();
+      showToast(`📥 បាន Export របាយការណ៍លក់ (${s.invs.length} បុង) ជោគជ័យ!`, 'success');
+    }
     function voidInvoice(id) {
       if (!ui.isAdmin) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបវិក្កយបត្រ!', 'error');
-      showConfirm('លុបវិក្កយបត្រ?', `តើអ្នកពិតជាចង់លុបវិក្កយបត្រ ${id} មែនទេ?`, () => {
-        state.invoices = state.invoices.filter(x => x.id !== id);
-        saveState(false); renderDashboard(); showToast('បានលុបវិក្កយបត្ររួចរាល់', 'info');
+      const targetInv = state.invoices.find(x => String(x.id) === String(id));
+      showConfirm('លុបវិក្កយបត្រ?', `តើអ្នកពិតជាចង់លុបវិក្កយបត្រ ${id} ទាំងក្នុងម៉ាស៊ីន និងលើ Cloud មែនទេ?`, async () => {
+        deletedOrderIds.add(String(id));
+        if (targetInv && Array.isArray(targetInv.items)) {
+          const restoreStock = (prodId, qtyToAdd) => {
+            const m = state.menu.find(x => String(x.id) === String(prodId));
+            if (m && qtyToAdd > 0) {
+              m.stock = (parseInt(m.stock, 10) || 0) + qtyToAdd;
+              if (sb && navigator.onLine) {
+                sbSafe(sb.from('pos_products').update({ qty: m.stock, updated_at: new Date().toISOString() })
+                  .eq('id', String(m.id)).eq('branch_id', BRANCH_ID));
+              }
+            }
+          };
+          targetInv.items.forEach(it => {
+            const q = Number(it.qty) || 1;
+            restoreStock(it.id, q);
+            if (Array.isArray(it.addons)) {
+              it.addons.forEach(ad => restoreStock(ad.id, (Number(ad.qty) || 1) * q));
+            }
+          });
+        }
+        state.invoices = state.invoices.filter(x => String(x.id) !== String(id));
+        saveState(false);
+        renderDashboard();
+        if (sb && navigator.onLine) {
+          const { error } = await sbSafe(sb.from('pos_orders').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID));
+          if (error) {
+            ensurePendingSyncShape();
+            if (!state.pendingSync.deletedOrderIds.includes(String(id))) state.pendingSync.deletedOrderIds.push(String(id));
+            saveState(false);
+          }
+        } else {
+          ensurePendingSyncShape();
+          if (!state.pendingSync.deletedOrderIds.includes(String(id))) state.pendingSync.deletedOrderIds.push(String(id));
+          saveState(false);
+        }
+        if (targetInv) {
+          notifyOwnerTelegramSilent(`🗑️ លុបវិក្កយបត្រ #${targetInv.id} (${targetInv.tableName}) — ទឹកប្រាក់ ${fmtUSD(targetInv.total)}`);
+        }
+        showToast('🗑️ បានលុបវិក្កយបត្រទាំងក្នុងម៉ាស៊ីន និង Cloud រួចរាល់', 'info');
       });
     }
 
+    function saveShiftDraftFields() {
+      state.settings.shiftStaffName = (document.getElementById('shift-staff-name')?.value || '').trim();
+      state.settings.shiftFloatUsd = parseFloat(document.getElementById('shift-float-usd')?.value) || 0;
+      state.settings.shiftFloatKhr = parseFloat(document.getElementById('shift-float-khr')?.value) || 0;
+      saveState(false);
+    }
+
     function computeTodayShiftStats() {
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const invs = state.invoices.filter(i => String(i.date || '').slice(0, 10) === todayIso);
-      const exps = state.expenses.filter(e => String(e.date || '').slice(0, 10) === todayIso);
+      const todayIso = getLocalIsoDate();
+      const invs = state.invoices.filter(i => getLocalIsoDate(i.date) === todayIso);
+      const exps = state.expenses.filter(e => getLocalIsoDate(e.date) === todayIso);
       let nRev = 0, hRev = 0, cashRev = 0, abaRev = 0, nOrders = 0, hOrders = 0;
       invs.forEach(i => {
         nRev += Number(i.noodlesTotal) || 0;
@@ -3596,11 +4850,15 @@
         else { nExp += amt / 2; hExp += amt / 2; }
       });
       const totalExp = nExp + hExp;
-      const expectedDrawerCash = Math.max(0, cashRev - totalExp);
+      const rate = state.settings.exchangeRate || 4000;
+      const floatUsd = parseFloat(document.getElementById('shift-float-usd')?.value) || 0;
+      const floatKhr = parseFloat(document.getElementById('shift-float-khr')?.value) || 0;
+      const openingFloatUsd = Number((floatUsd + floatKhr / rate).toFixed(2));
+      const expectedDrawerCash = Math.max(0, Number((openingFloatUsd + cashRev - totalExp).toFixed(2)));
       return {
         nRev, hRev, totalRev: nRev + hRev, cashRev, abaRev, nOrders, hOrders, totalOrders: invs.length,
         nExp, hExp, totalExp, nProfit: nRev - nExp, hProfit: hRev - hExp,
-        totalProfit: (nRev + hRev) - totalExp, expectedDrawerCash
+        totalProfit: (nRev + hRev) - totalExp, openingFloatUsd, expectedDrawerCash
       };
     }
 
@@ -3654,6 +4912,7 @@
         `  • ចំណូលសរុប: ${fmtUSD(s.totalRev)} (${fmtKHR(s.totalRev)})`,
         `  • សាច់ប្រាក់: ${fmtUSD(s.cashRev)} | ABA: ${fmtUSD(s.abaRev)}`,
         `  • ចំណាយសរុប: ${fmtUSD(s.totalExp)}`,
+        s.openingFloatUsd > 0 ? `  • លុយអាប់ដើមថត: ${fmtUSD(s.openingFloatUsd)}` : '',
         `  • សាច់ប្រាក់ត្រូវសល់ក្នុងថត: ${fmtUSD(s.expectedDrawerCash)}`,
         hasCounted ? `  • លុយរាប់ជាក់ស្តែង: ${fmtUSD(countedTotalUsd)} (${Math.abs(diffUsd) < 0.01 ? 'គ្រប់ល្មម ✓' : (diffUsd > 0 ? 'លើស +' + fmtUSD(diffUsd) : 'ខ្វះ -' + fmtUSD(Math.abs(diffUsd)))})` : ''
       ].filter(Boolean);
@@ -3663,6 +4922,13 @@
 
     function openShiftCloseModal() {
       toggleSidebar(false);
+      const sn = document.getElementById('shift-staff-name');
+      const fu = document.getElementById('shift-float-usd');
+      const fk = document.getElementById('shift-float-khr');
+      if (sn && !sn.value && state.settings.shiftStaffName) sn.value = state.settings.shiftStaffName;
+      if (fu && fu.value === '' && state.settings.shiftFloatUsd) fu.value = state.settings.shiftFloatUsd;
+      if (fk && fk.value === '' && state.settings.shiftFloatKhr) fk.value = state.settings.shiftFloatKhr;
+
       if (sb && navigator.onLine) {
         syncWuKongCloudData(false).then(() => {
           rebuildShiftReportText();
@@ -3672,19 +4938,41 @@
       openModal('modal-shift');
     }
 
-    function printShiftCloseReceipt() {
+    async function printShiftCloseReceipt() {
       const text = document.getElementById('shift-report-text')?.value || '';
-      const area = document.getElementById('print-area');
-      if (area) {
-        area.innerHTML = `<pre style="white-space:pre-wrap; font-family:monospace; font-size:11px; line-height:1.45;">${escHtml(text)}</pre>`;
-        window.print();
+      const shiftHtml = `<pre style="white-space:pre-wrap; word-break:break-word; font-family:'Kantumruy Pro', 'Khmer OS Siemreap', sans-serif; font-size:11.5px; line-height:1.5; margin:0; color:#000;">${escHtml(text)}</pre>`;
+      if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+        await checkPrintBridge(false);
+      }
+      if (ui.bridgeConnected) {
+        const r = await sendToLocalPrintBridge({
+          type: 'SHIFT_REPORT',
+          printer: state.settings.printers.CASHIER,
+          text,
+          html: shiftHtml
+        });
+        if (r && r.ok) showToast('🖨️ បានបាញ់ព្រីនបុងបិទវេនទៅម៉ាស៊ីន Cashier រួចរាល់!', 'success');
+      } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+        relayHtmlToCashierHost({ type: 'SHIFT_REPORT', station: 'CASHIER', tableName: 'បិទវេនប្រចាំថ្ងៃ', html: shiftHtml });
+      } else {
+        printHtmlViaRoot(shiftHtml);
       }
     }
 
     function copyShiftReport() {
       const ta = document.getElementById('shift-report-text');
-      ta.select(); document.execCommand('copy');
-      showToast('📋 បានចម្លងរបាយការណ៍រួចរាល់!', 'success');
+      const txt = ta ? ta.value : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          showToast('📋 បានចម្លងរបាយការណ៍រួចរាល់!', 'success');
+        }).catch(() => {
+          ta.select(); document.execCommand('copy');
+          showToast('📋 បានចម្លងរបាយការណ៍រួចរាល់!', 'success');
+        });
+      } else if (ta) {
+        ta.select(); document.execCommand('copy');
+        showToast('📋 បានចម្លងរបាយការណ៍រួចរាល់!', 'success');
+      }
     }
 
     async function sendShiftTelegram() {
@@ -3713,14 +5001,25 @@
       const exp = { id: 'EXP-' + Date.now(), date, desc, amount, unit };
       state.expenses.unshift(exp);
       saveState(false);
+      const cloudExpPayload = {
+        id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
+        note: `${exp.desc} [${exp.unit}]`, timestamp: Date.now(), date: exp.date
+      };
       if (sb && navigator.onLine) {
-        sbSafe(sb.from('pos_expenses').upsert({
-          id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
-          note: `${exp.desc} [${exp.unit}]`, timestamp: Date.now(), date: exp.date
-        }, { onConflict: 'id' }));
+        sbSafe(sb.from('pos_expenses').upsert(cloudExpPayload, { onConflict: 'id' })).then(({ error }) => {
+          if (error) {
+            ensurePendingSyncShape();
+            state.pendingSync.expenses.push(cloudExpPayload);
+            saveState(false);
+          }
+        });
+      } else {
+        ensurePendingSyncShape();
+        state.pendingSync.expenses.push(cloudExpPayload);
+        saveState(false);
       }
       document.getElementById('expense-form').reset();
-      document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('exp-date').value = getLocalIsoDate();
       renderExpenses();
       showToast('✅ បានកត់ត្រាចំណាយជោគជ័យ!', 'success');
     }
@@ -3751,35 +5050,82 @@
     }
 
     function deleteExpense(id) {
-      if (!ui.isAdmin) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
-      state.expenses = state.expenses.filter(e => e.id !== id);
-      saveState(false); renderExpenses(); showToast('បានលុបចំណាយរួចរាល់', 'info');
+      const exp = state.expenses.find(e => String(e.id) === String(id));
+      if (!exp) return;
+      const isPastDay = getLocalIsoDate(exp.date) < getLocalIsoDate();
+      if (isPastDay && !ui.isAdmin) {
+        showToast('🔒 ចំណាយថ្ងៃចាស់ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុប!', 'error');
+        return;
+      }
+      showConfirm('លុបចំណាយ?', `តើអ្នកចង់លុប "${exp.desc}" (${fmtUSD(exp.amount)}) ចេញទាំងក្នុងម៉ាស៊ីន និង Cloud មែនទេ?`, async () => {
+        deletedExpenseIds.add(String(id));
+        state.expenses = state.expenses.filter(e => String(e.id) !== String(id));
+        saveState(false);
+        renderExpenses();
+        if (ui.activeTab === 'dashboard') renderDashboard();
+        if (sb && navigator.onLine) {
+          const { error } = await sbSafe(sb.from('pos_expenses').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID));
+          if (error) {
+            ensurePendingSyncShape();
+            if (!state.pendingSync.deletedExpenseIds.includes(String(id))) state.pendingSync.deletedExpenseIds.push(String(id));
+            saveState(false);
+          }
+        } else {
+          ensurePendingSyncShape();
+          if (!state.pendingSync.deletedExpenseIds.includes(String(id))) state.pendingSync.deletedExpenseIds.push(String(id));
+          saveState(false);
+        }
+        showToast('🗑️ បានលុបចំណាយទាំងក្នុងម៉ាស៊ីន និង Cloud រួចរាល់', 'info');
+      });
     }
 
     // ==================== MENU ADMIN & CSV IMPORT/EXPORT ====================
     function renderMenuAdmin() {
+      const catSel = document.getElementById('menu-admin-cat-filter');
+      const curCat = catSel ? catSel.value : 'ALL';
+      if (catSel) {
+        const cats = [...new Set(state.menu.map(m => String(m.category || '').trim()).filter(Boolean))];
+        catSel.innerHTML = `<option value="ALL">ប្រភេទទាំងអស់ (${state.menu.length})</option>` +
+          cats.map(c => `<option value="${escHtml(c)}" ${c === curCat ? 'selected' : ''}>${escHtml(c)}</option>`).join('');
+      }
+      const q = (document.getElementById('menu-admin-search')?.value || '').toLowerCase().trim();
+      const filtered = state.menu.filter(m => {
+        const matchCat = curCat === 'ALL' || String(m.category || '').trim() === curCat;
+        const matchQ = !q || String(m.name || '').toLowerCase().includes(q) || String(m.category || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      const cntEl = document.getElementById('menu-admin-count');
+      if (cntEl) cntEl.textContent = `${filtered.length} មុខ`;
+
       const tbody = document.getElementById('menu-admin-tbody');
-      tbody.innerHTML = state.menu.map(m => `
-        <tr class="hover:bg-white/5">
-          <td class="p-3 font-medium text-cream flex items-center gap-2">
-            ${m.image ? `<img src="${escHtml(m.image)}" class="w-8 h-8 rounded-lg object-cover shrink-0">` : `<span>${m.emoji || '🍽️'}</span>`}
-            <span>${escHtml(m.name)}</span>
-          </td>
-          <td class="p-3 text-cream/70">${escHtml(m.category)}</td>
-          <td class="p-3 text-xs font-semibold ${m.businessUnit === 'HOTPOT' ? 'text-hotpot' : 'text-noodle'}">
-            ${m.businessUnit === 'HOTPOT' ? '🍲 Hot Pot' : '🌶️ មីហឹរ'}
-          </td>
-          <td class="p-3 text-xs text-cream/70">${m.printerStation}</td>
-          <td class="p-3 font-bold text-goldBright">${fmtUSD(m.price)}</td>
-          <td class="p-3">
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-bgPanel text-cream">${m.stock}</span>
-          </td>
-          <td class="p-3 text-right space-x-1">
-            <button onclick="restockItem('${m.id}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs">+10</button>
-            <button onclick="openMenuModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-xs">កែ</button>
-            <button onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>
-          </td>
-        </tr>`).join('');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-cream/40">មិនមានមុខម្ហូបដែលស្វែងរកទេ</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(m => {
+        const lowStock = (parseInt(m.stock, 10) || 0) <= 5;
+        return `
+          <tr class="hover:bg-white/5">
+            <td class="p-3 font-medium text-cream flex items-center gap-2">
+              ${m.image ? `<img src="${escHtml(m.image)}" class="w-8 h-8 rounded-lg object-cover shrink-0">` : `<span>${m.emoji || '🍽️'}</span>`}
+              <span>${escHtml(m.name)}</span>
+            </td>
+            <td class="p-3 text-cream/70">${escHtml(m.category)}</td>
+            <td class="p-3 text-xs font-semibold ${m.businessUnit === 'HOTPOT' ? 'text-hotpot' : 'text-noodle'}">
+              ${m.businessUnit === 'HOTPOT' ? '🍲 Hot Pot' : '🌶️ មីហឹរ'}
+            </td>
+            <td class="p-3 text-xs text-cream/70">${m.printerStation}</td>
+            <td class="p-3 font-bold text-goldBright">${fmtUSD(m.price)}</td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${lowStock ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-bgPanel text-cream'}">${m.stock}${lowStock ? ' ⚠️' : ''}</span>
+            </td>
+            <td class="p-3 text-right space-x-1 whitespace-nowrap">
+              <button onclick="restockItem('${m.id}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs font-bold">+10</button>
+              <button onclick="openMenuModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-xs">កែ</button>
+              <button onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>
+            </td>
+          </tr>`;
+      }).join('');
     }
 
     function restockItem(id, add) {
@@ -3876,7 +5222,13 @@
       document.getElementById('mi-name').value = m ? m.name : '';
       document.getElementById('mi-price').value = m ? m.price : '';
       document.getElementById('mi-stock').value = m ? m.stock : 30;
-      document.getElementById('mi-category').value = m ? m.category : 'មីហឹរ';
+      const catDl = document.getElementById('mi-category-list');
+      if (catDl) {
+        const baseCats = ['មីហឹរ', 'Hotpot', 'ហតផត', 'គ្រឿងថែម', 'ភេសជ្ជៈ', 'នំ'];
+        const allCats = [...new Set([...baseCats, ...state.menu.map(x => String(x.category || '').trim()).filter(Boolean)])];
+        catDl.innerHTML = allCats.map(c => `<option value="${escHtml(c)}"></option>`).join('');
+      }
+      document.getElementById('mi-category').value = m ? (m.category || 'មីហឹរ') : 'មីហឹរ';
       document.getElementById('mi-unit').value = m ? m.businessUnit : 'NOODLES';
       document.getElementById('mi-printer').value = m ? m.printerStation : 'NOODLES';
       document.getElementById('mi-image').value = m ? (m.image || '') : '';
@@ -4039,14 +5391,52 @@
       const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `WuKong_2in1_Menu_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `WuKong_2in1_Menu_${getLocalIsoDate()}.csv`;
       a.click();
     }
 
     // ==================== SETTINGS & FEATURE TOGGLES ====================
+    function pushAllSettingsToCloud() {
+      if (!sb || !navigator.onLine) return;
+      sbSafe(
+        sb.from('branch_store').select('shop_info, sys_settings').eq('branch_id', BRANCH_ID).maybeSingle().then(({ data }) => {
+          const curInfo = (data && data.shop_info && typeof data.shop_info === 'object') ? { ...data.shop_info } : {};
+          const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
+
+          curInfo.shopName = state.settings.shopName;
+          curInfo.shopAddress = state.settings.address;
+          curInfo.shopPhone = state.settings.phone;
+          curInfo.bakongId = state.settings.bakongId;
+          curInfo.bakongName = state.settings.bakongName;
+
+          curSys.quickNotePresets = state.settings.quickNotePresets;
+          curSys.exchangeRate = state.settings.exchangeRate;
+          curSys.storePin = state.settings.adminPin;
+          curSys.bakongId = state.settings.bakongId;
+          curSys.bakongName = state.settings.bakongName;
+          curSys.telegramBotToken = state.settings.telegramToken;
+          curSys.telegramChatId = state.settings.telegramChatId;
+          curSys.enableKhrQuickNotes = state.settings.enableKhrQuickNotes !== false;
+          curSys.enableKitchenTimer = state.settings.enableKitchenTimer !== false;
+          curSys.enableItemSplitBill = state.settings.enableItemSplitBill !== false;
+          curSys.browserPrintKotFallback = Boolean(state.settings.browserPrintKotFallback);
+          curSys.bridgeUrl2in1 = state.settings.bridgeUrl;
+          curSys.printers2in1 = state.settings.printers;
+
+          return sbSafe(sb.from('branch_store').upsert({
+            branch_id: BRANCH_ID,
+            shop_info: curInfo,
+            sys_settings: curSys,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'branch_id' }));
+        })
+      );
+    }
+
     function toggleFeatureSwitch(key, val) {
       state.settings[key] = Boolean(val);
       saveState(false);
+      pushAllSettingsToCloud();
       showToast(`✅ បាន${val ? 'បើក' : 'បិទ'}មុខងារនេះរួចរាល់!`, 'success');
     }
 
@@ -4069,6 +5459,10 @@
       document.getElementById('tog-khr-notes').checked = s.enableKhrQuickNotes !== false;
       document.getElementById('tog-kitchen-timer').checked = s.enableKitchenTimer !== false;
       document.getElementById('tog-item-split').checked = s.enableItemSplitBill !== false;
+      document.getElementById('tog-browser-kot').checked = Boolean(s.browserPrintKotFallback);
+      const devPrefs = getLocalDevicePrefs();
+      document.getElementById('tog-print-host').checked = Boolean(devPrefs.isPrintHost);
+      document.getElementById('tog-auto-bridge').checked = Boolean(devPrefs.autoConnectBridge);
       const np = getQuickNotePresets();
       document.getElementById('set-np-noodle').value = np.noodle.join(', ');
       document.getElementById('set-np-hotpot').value = np.hotpot.join(', ');
@@ -4114,23 +5508,7 @@
       };
       saveState(false);
       updateShopBranding();
-      if (sb && navigator.onLine) {
-        sbSafe(
-          sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle().then(({ data }) => {
-            const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
-            curSys.quickNotePresets = state.settings.quickNotePresets;
-            curSys.exchangeRate = state.settings.exchangeRate;
-            curSys.storePin = state.settings.adminPin;
-            curSys.bakongId = state.settings.bakongId;
-            curSys.bakongName = state.settings.bakongName;
-            return sbSafe(sb.from('branch_store').upsert({
-              branch_id: BRANCH_ID,
-              sys_settings: curSys,
-              updated_at: new Date().toISOString()
-            }, { onConflict: 'branch_id' }));
-          })
-        );
-      }
+      pushAllSettingsToCloud();
       showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជី «ថែមអី / ថយអី» ជោគជ័យ!', 'success');
     }
 
@@ -4153,7 +5531,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `SKM_POS_2in1_${BRANCH_ID}_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `SKM_POS_2in1_${BRANCH_ID}_${getLocalIsoDate()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('⬇️ បានទាញយកឯកសារ Backup (.json) រួចរាល់!', 'success');
@@ -4166,14 +5544,44 @@
       reader.onload = ev => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (!parsed.menu || !parsed.tables) throw new Error('Invalid');
-          state = parsed;
-          saveState(true);
+          if (!Array.isArray(parsed.menu) || !Array.isArray(parsed.tables)) throw new Error('Invalid');
+          const mergedSettings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
+          mergedSettings.printers = Object.assign({}, DEFAULT_SETTINGS.printers, (parsed.settings && parsed.settings.printers) || {});
+          mergedSettings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, (parsed.settings && parsed.settings.quickNotePresets) || {});
+          const ps = parsed.pendingSync || {};
+          state = {
+            menu: parsed.menu,
+            tables: parsed.tables.map(t => ({
+              id: String(t.id),
+              name: String(t.name || t.id),
+              zone: String(t.zone || 'FLOOR1'),
+              items: Array.isArray(t.items) ? t.items : [],
+              discountVal: parseFloat(t.discountVal) || 0,
+              discountType: t.discountType || 'USD'
+            })),
+            invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
+            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+            kitchenQueue: Array.isArray(parsed.kitchenQueue) ? parsed.kitchenQueue : [],
+            settings: mergedSettings,
+            pendingSync: {
+              orders: Array.isArray(ps.orders) ? ps.orders : [],
+              expenses: Array.isArray(ps.expenses) ? ps.expenses : [],
+              deletedOrderIds: Array.isArray(ps.deletedOrderIds) ? ps.deletedOrderIds : [],
+              deletedExpenseIds: Array.isArray(ps.deletedExpenseIds) ? ps.deletedExpenseIds : []
+            }
+          };
+          if (state.tables.length && !state.tables.some(t => t.id === ui.activeTableId)) {
+            ui.activeTableId = state.tables[0].id;
+          }
+          saveState(true, ui.activeTableId, true);
+          pushAllSettingsToCloud();
+          updateShopBranding();
           renderAll();
           showToast('✅ បានស្ដារទិន្នន័យពី Backup ជោគជ័យ!', 'success');
         } catch (err) { showToast('❌ ឯកសារ JSON មិនត្រឹមត្រូវទេ!', 'error'); }
       };
       reader.readAsText(file);
+      e.target.value = '';
     }
 
     // ==================== BADGES & MASTER RENDER ====================
@@ -4210,17 +5618,69 @@
     window.onload = function () {
       loadState();
       updateShopBranding();
-      document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('exp-date').value = getLocalIsoDate();
+      if (window.innerWidth < 768) {
+        toggleInlineTableStrip(true);
+      }
       switchTab('pos');
-      if (location.protocol !== 'https:' || !String(state.settings.bridgeUrl || '').includes('localhost')) checkPrintBridge(false);
+      const appEnv = isRunningInNativeApp();
+      if (appEnv.any) {
+        const b1 = document.getElementById('mob-install-app-btn');
+        const b2 = document.getElementById('sidebar-install-app-btn');
+        if (b1) b1.classList.add('hidden');
+        if (b2) b2.classList.add('hidden');
+      }
+      if (!appEnv.isElectron && !appEnv.isCapacitor) {
+        registerPosServiceWorker();
+      }
+      const devPrefs = getLocalDevicePrefs();
+      if (appEnv.isElectron && !localStorage.getItem(DEVICE_PREF_KEY)) {
+        devPrefs.isPrintHost = true;
+        devPrefs.autoConnectBridge = true;
+        try { localStorage.setItem(DEVICE_PREF_KEY, JSON.stringify(devPrefs)); } catch (_) {}
+      }
+      if (appEnv.isElectron || devPrefs.autoConnectBridge || devPrefs.isPrintHost || location.protocol !== 'https:') {
+        checkPrintBridge(false).then(() => {
+          if (ui.bridgeConnected) loadInstalledPrinters(false);
+        });
+      }
       syncWuKongCloudData(false);
       fetchOnlineOrders(false);
+      updateNetworkStatusBanner();
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const openModals = Array.from(document.querySelectorAll('[id^="modal-"]')).filter(el => !el.classList.contains('hidden'));
+          if (openModals.length) {
+            closeModal(openModals[openModals.length - 1].id);
+          }
+        }
+      });
+      window.addEventListener('online', () => {
+        updateNetworkStatusBanner();
+        showToast('🟢 ភ្ជាប់អ៊ីនធឺណិតវិញហើយ — កំពុង Sync ទិន្នន័យ...', 'info');
+        syncWuKongCloudData(true);
+      });
+      window.addEventListener('offline', () => {
+        updateNetworkStatusBanner();
+        showToast('🔴 ដាច់អ៊ីនធឺណិត — កំពុងប្រើ Offline Mode (រក្សាទុកក្នុងម៉ាស៊ីន)', 'error');
+      });
+      window.addEventListener('beforeunload', (e) => {
+        ensurePendingSyncShape();
+        const unsynced = state.pendingSync.orders.length + state.pendingSync.expenses.length;
+        if (unsynced > 0) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+      initSupabaseRealtime();
       setInterval(() => {
         fetchOnlineOrders(false);
         pullOpenTablesFromCloud();
+        if (navigator.onLine) flushOfflineSyncQueue(false);
         if (ui.activeTab === 'kitchen') renderKitchen();
       }, 15000);
     };
   </script>
+  <div id="dedicated-print-root" class="hidden"></div>
 </body>
 </html>

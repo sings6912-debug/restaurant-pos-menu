@@ -1,0 +1,73 @@
+const CACHE_NAME = 'wukong-pos-2in1-v23';
+const CORE_ASSETS = [
+  './pos_2in1_wukong.html',
+  './manifest_2in1.json',
+  './icon-192.png',
+  './icon-512.png'
+];
+
+const OPTIONAL_CDN_ASSETS = [
+  'https://cdn.tailwindcss.com',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(CORE_ASSETS);
+      await Promise.all(OPTIONAL_CDN_ASSETS.map((u) => cache.add(new Request(u, { mode: 'no-cors' })).catch(() => {})));
+    }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(
+      keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+    )).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Never cache live Supabase API calls, Telegram API, or Local Print Bridge
+  if (
+    url.hostname.includes('supabase.co') ||
+    url.hostname.includes('telegram.org') ||
+    url.hostname === 'localhost' ||
+    url.hostname === '127.0.0.1'
+  ) {
+    return;
+  }
+
+  // Network-first for HTML (always gets latest update when online, falls back to cache offline)
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put('./pos_2in1_wukong.html', copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match('./pos_2in1_wukong.html'))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for CDN scripts, fonts, icons
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      const net = fetch(req).then((res) => {
+        if (res && (res.status === 200 || res.type === 'opaque')) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => cached);
+      return cached || net;
+    })
+  );
+});

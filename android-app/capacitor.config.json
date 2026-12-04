@@ -1,0 +1,9 @@
+{
+  "appId": "com.skm.wukongpos",
+  "appName": "WuKong POS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}
