@@ -1,0 +1,73 @@
+name: Build WuKong POS Android App (.apk)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-android-apk.yml'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Copy latest WuKong POS files into android-app/www
+        run: |
+          mkdir -p android-app/www
+          cp pos_2in1_wukong.html android-app/www/index.html
+          cp pos_2in1_wukong.html android-app/www/pos_2in1_wukong.html
+          cp manifest_2in1.json android-app/www/manifest_2in1.json
+          cp icon-192.png android-app/www/icon-192.png
+          cp icon-512.png android-app/www/icon-512.png
+
+      - name: Install Capacitor & Add Android Platform
+        working-directory: android-app
+        run: |
+          npm install
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply WuKong App Icon safely (avoiding anydpi-v26 & webp duplicate conflicts)
+        working-directory: android-app
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26 || true
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            target="android/app/src/main/res/$dir"
+            if [ -d "$target" ]; then
+              rm -f "$target"/ic_launcher*.webp "$target"/ic_launcher*.png || true
+              cp www/icon-192.png "$target/ic_launcher.png"
+              cp www/icon-192.png "$target/ic_launcher_round.png"
+              cp www/icon-192.png "$target/ic_launcher_foreground.png"
+            fi
+          done
+
+      - name: Build Android APK (Installable)
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../WuKong-POS-2in1-Android.apk
+
+      - name: Upload WuKong POS Android .apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WuKong-POS-2in1-Android-APK
+          path: android-app/WuKong-POS-2in1-Android.apk
+          if-no-files-found: error
