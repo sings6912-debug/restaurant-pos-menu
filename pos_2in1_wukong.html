@@ -771,7 +771,7 @@
                   <th class="p-3">ផ្នែកហាង</th>
                   <th class="p-3">ម៉ាស៊ីនព្រីន</th>
                   <th class="p-3">តម្លៃ ($)</th>
-                  <th class="p-3">ស្តុក</th>
+                  <th class="p-3">ស្តុក / ស្ថានភាព</th>
                   <th class="p-3 text-right">សកម្មភាព</th>
                 </tr>
               </thead>
@@ -1331,15 +1331,20 @@
             <label class="block text-xs text-cream/70 mb-1">តម្លៃ ($ USD)</label>
             <input id="mi-price" required type="number" step="0.01" min="0" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
           </div>
-          <div>
-            <label class="block text-xs text-cream/70 mb-1">ស្តុក (Stock)</label>
-            <input id="mi-stock" required type="number" min="0" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+          <div id="mi-stock-wrap">
+            <label class="block text-xs text-cream/70 mb-1">ស្តុកភេសជ្ជៈ (Stock)</label>
+            <input id="mi-stock" type="number" min="0" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+          </div>
+          <div id="mi-food-nostock-note" class="hidden flex items-end pb-1">
+            <div class="w-full px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-[11px] text-emerald-300 font-semibold">
+              🍲 អាហារមិនបាច់រាប់ស្តុកទេ
+            </div>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-cream/70 mb-1">ប្រភេទ (Category)</label>
-            <input id="mi-category" list="mi-category-list" required type="text" placeholder="រើស ឬវាយប្រភេទថ្មី..."
+            <input id="mi-category" list="mi-category-list" required type="text" oninput="updateMenuStockInputVisibility()" placeholder="រើស ឬវាយប្រភេទថ្មី..."
               class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream focus:outline-none focus:border-gold" />
             <datalist id="mi-category-list"></datalist>
           </div>
@@ -1353,7 +1358,7 @@
         </div>
         <div>
           <label class="block text-xs text-cream/70 mb-1">ម៉ាស៊ីនព្រីន (Printer Station)</label>
-          <select id="mi-printer" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream">
+          <select id="mi-printer" onchange="updateMenuStockInputVisibility()" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream">
             <option value="NOODLES">3. ម៉ាស៊ីនមី (NOODLES)</option>
             <option value="HOTPOT">5. ម៉ាស៊ីន Hot Pot (HOTPOT)</option>
             <option value="DRINKS">2. ម៉ាស៊ីនទឹក (DRINKS)</option>
@@ -1557,6 +1562,7 @@
       shiftFloatKhr: 0,
       shiftStaffName: '',
       browserPrintKotFallback: false,
+      soldOutIds: [],
       dailySeqDate: '',
       dailySeqCounter: 0
     };
@@ -1691,7 +1697,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=26', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=28', { updateViaCache: 'none' })
           .then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
           })
@@ -1884,6 +1890,14 @@
       let changed = false;
       if (Array.isArray(sysObj.tableLayout2in1)) {
         if (applyRemoteTableLayout(sysObj.tableLayout2in1)) changed = true;
+      }
+      if (Array.isArray(sysObj.soldOutIds2in1)) {
+        const nextSold = sysObj.soldOutIds2in1.map(String);
+        const curSold = Array.isArray(state.settings.soldOutIds) ? state.settings.soldOutIds.map(String) : [];
+        if (JSON.stringify(nextSold) !== JSON.stringify(curSold)) {
+          state.settings.soldOutIds = nextSold;
+          changed = true;
+        }
       }
       const remoteMap = sysObj.openTables2in1;
       if (remoteMap && typeof remoteMap === 'object') {
@@ -2236,6 +2250,7 @@
           if (sSet.quickNotePresets && typeof sSet.quickNotePresets === 'object') {
             state.settings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, sSet.quickNotePresets);
           }
+          if (Array.isArray(sSet.soldOutIds2in1)) state.settings.soldOutIds = sSet.soldOutIds2in1.map(String);
           if (typeof sSet.enableKhrQuickNotes === 'boolean') state.settings.enableKhrQuickNotes = sSet.enableKhrQuickNotes;
           if (typeof sSet.enableKitchenTimer === 'boolean') state.settings.enableKitchenTimer = sSet.enableKitchenTimer;
           if (typeof sSet.enableItemSplitBill === 'boolean') state.settings.enableItemSplitBill = sSet.enableItemSplitBill;
@@ -2722,6 +2737,34 @@
       }).join('');
     }
 
+    function isDrinkStockTracked(m) {
+      if (!m) return false;
+      if (String(m.printerStation || '').toUpperCase() === 'DRINKS') return true;
+      return /ភេសជ្ជ|drink|beverage|កាហ្វេ|តែ|beer|ស្រា/i.test(String(m.category || ''));
+    }
+
+    function isItemSoldOut(id) {
+      return Array.isArray(state.settings.soldOutIds) && state.settings.soldOutIds.includes(String(id));
+    }
+
+    function toggleItemSoldOut(id) {
+      const m = state.menu.find(x => String(x.id) === String(id));
+      if (!m) return;
+      if (!Array.isArray(state.settings.soldOutIds)) state.settings.soldOutIds = [];
+      const sid = String(id);
+      const exists = state.settings.soldOutIds.includes(sid);
+      if (exists) {
+        state.settings.soldOutIds = state.settings.soldOutIds.filter(x => x !== sid);
+      } else {
+        state.settings.soldOutIds.push(sid);
+      }
+      saveState(false);
+      pushAllSettingsToCloud();
+      renderMenuAdmin();
+      renderPosMenu();
+      showToast(exists ? `🟢 បានបើកលក់ "${m.name}" វិញ!` : `🔴 បានបិទ "${m.name}" ជាអស់ (Sold Out)!`, exists ? 'success' : 'info');
+    }
+
     function renderPosMenu() {
       document.querySelectorAll('.uf-btn').forEach(b => {
         const isAct = b.dataset.uf === ui.unitFilter;
@@ -2749,17 +2792,26 @@
         const isHP = m.businessUnit === 'HOTPOT';
         const badgeCls = isHP ? 'bg-hotpot/15 text-hotpot border-hotpot/30' : 'bg-noodle/15 text-noodle border-noodle/30';
         const unitLabel = isHP ? 'Hot Pot' : 'មីហឹរ';
+        const soldOut = isItemSoldOut(m.id);
+        const isDrink = isDrinkStockTracked(m);
+        const drinkStock = parseInt(m.stock, 10) || 0;
+        const drinkStockTag = isDrink
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${drinkStock <= 5 ? 'bg-red-500/20 text-red-300' : 'bg-sky-500/15 text-sky-300'}">🥤 ស្តុក ${drinkStock}</span>`
+          : '';
         const thumb = m.image
           ? `<img src="${escHtml(m.image)}" alt="" class="w-12 h-12 rounded-xl object-cover border border-white/15 bg-bgPanel shrink-0" onerror="this.style.display='none'">`
           : `<span class="text-2xl">${m.emoji || '🍜'}</span>`;
         return `
-          <button onclick="addToCart('${m.id}')" class="text-left bg-bgCard hover:bg-bgPanel border border-white/10 hover:border-gold/50 rounded-2xl p-2.5 flex flex-col justify-between gap-2 active:scale-[0.98] transition relative">
+          <button onclick="addToCart('${m.id}')" class="text-left bg-bgCard hover:bg-bgPanel border ${soldOut ? 'border-red-500/40 opacity-55' : 'border-white/10 hover:border-gold/50'} rounded-2xl p-2.5 flex flex-col justify-between gap-2 active:scale-[0.98] transition relative">
             <div class="flex items-start justify-between gap-1.5">
               ${thumb}
-              <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${badgeCls}">${unitLabel}</span>
+              <div class="flex flex-col items-end gap-1">
+                <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${badgeCls}">${unitLabel}</span>
+                ${soldOut ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold">🔴 អស់</span>' : drinkStockTag}
+              </div>
             </div>
             <div>
-              <div class="font-bold text-xs sm:text-sm text-cream leading-snug line-clamp-2">${escHtml(m.name)}</div>
+              <div class="font-bold text-xs sm:text-sm text-cream leading-snug line-clamp-2 ${soldOut ? 'line-through text-cream/55' : ''}">${escHtml(m.name)}</div>
               <div class="flex items-center justify-between mt-1">
                 <span class="font-extrabold text-sm text-goldBright">${fmtUSD(m.price)}</span>
                 <span class="text-[10px] text-cream/45">${fmtKHR(m.price)}</span>
@@ -2921,6 +2973,10 @@
     function addToCart(menuId) {
       const item = state.menu.find(m => m.id === menuId);
       if (!item) return;
+      if (isItemSoldOut(item.id)) {
+        showToast(`🔴 "${item.name}" អស់ហើយ (Sold Out)!`, 'error');
+        return;
+      }
       const table = getActiveTable();
       const existing = table.items.find(i => i.id === menuId && !i.note && !i.isSplitBowl && (!i.addons || !i.addons.length));
       if (existing) {
@@ -3979,8 +4035,8 @@
       // Deduct stock locally & on Supabase (including nested add-ons)
       const deductProductStock = (prodId, usedQty) => {
         const m = state.menu.find(x => String(x.id) === String(prodId));
-        if (m) {
-          m.stock = Math.max(0, m.stock - usedQty);
+        if (m && isDrinkStockTracked(m)) {
+          m.stock = Math.max(0, (parseInt(m.stock, 10) || 0) - usedQty);
           if (sb && navigator.onLine) {
             sbSafe(sb.from('pos_products').update({ qty: m.stock, updated_at: new Date().toISOString() })
               .eq('id', String(m.id)).eq('branch_id', BRANCH_ID));
@@ -4816,7 +4872,7 @@
         if (targetInv && Array.isArray(targetInv.items)) {
           const restoreStock = (prodId, qtyToAdd) => {
             const m = state.menu.find(x => String(x.id) === String(prodId));
-            if (m && qtyToAdd > 0) {
+            if (m && isDrinkStockTracked(m) && qtyToAdd > 0) {
               m.stock = (parseInt(m.stock, 10) || 0) + qtyToAdd;
               if (sb && navigator.onLine) {
                 sbSafe(sb.from('pos_products').update({ qty: m.stock, updated_at: new Date().toISOString() })
@@ -5137,12 +5193,18 @@
         return;
       }
       tbody.innerHTML = filtered.map(m => {
-        const lowStock = (parseInt(m.stock, 10) || 0) <= 5;
+        const isDrink = isDrinkStockTracked(m);
+        const soldOut = isItemSoldOut(m.id);
+        const stockVal = parseInt(m.stock, 10) || 0;
+        const lowStock = isDrink && stockVal <= 5;
+        const statusCell = isDrink
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${lowStock ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'}">🥤 ${stockVal}${lowStock ? ' ⚠️' : ''}</span>`
+          : `<button onclick="toggleItemSoldOut('${m.id}')" title="ចុចដើម្បីប្តូរ មានលក់ / អស់" class="px-2.5 py-1 rounded-full text-xs font-bold transition ${soldOut ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'}">${soldOut ? '🔴 អស់ (Sold Out)' : '🟢 មានលក់'}</button>`;
         return `
           <tr class="hover:bg-white/5">
             <td class="p-3 font-medium text-cream flex items-center gap-2">
               ${m.image ? `<img src="${escHtml(m.image)}" class="w-8 h-8 rounded-lg object-cover shrink-0">` : `<span>${m.emoji || '🍽️'}</span>`}
-              <span>${escHtml(m.name)}</span>
+              <span class="${soldOut ? 'line-through text-cream/45' : ''}">${escHtml(m.name)}</span>
             </td>
             <td class="p-3 text-cream/70">${escHtml(m.category)}</td>
             <td class="p-3 text-xs font-semibold ${m.businessUnit === 'HOTPOT' ? 'text-hotpot' : 'text-noodle'}">
@@ -5150,11 +5212,9 @@
             </td>
             <td class="p-3 text-xs text-cream/70">${m.printerStation}</td>
             <td class="p-3 font-bold text-goldBright">${fmtUSD(m.price)}</td>
-            <td class="p-3">
-              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${lowStock ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-bgPanel text-cream'}">${m.stock}${lowStock ? ' ⚠️' : ''}</span>
-            </td>
+            <td class="p-3 whitespace-nowrap">${statusCell}</td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
-              <button onclick="restockItem('${m.id}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs font-bold">+10</button>
+              ${isDrink ? `<button onclick="restockItem('${m.id}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs font-bold">+10</button>` : ''}
               <button onclick="openMenuModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-xs">កែ</button>
               <button onclick="deleteMenuItem('${m.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>
             </td>
@@ -5267,7 +5327,18 @@
       document.getElementById('mi-printer').value = m ? m.printerStation : 'NOODLES';
       document.getElementById('mi-image').value = m ? (m.image || '') : '';
       refreshMenuImagePreview();
+      updateMenuStockInputVisibility();
       openModal('modal-menu');
+    }
+
+    function updateMenuStockInputVisibility() {
+      const cat = (document.getElementById('mi-category')?.value || '').trim();
+      const station = (document.getElementById('mi-printer')?.value || '').trim();
+      const isDrink = isDrinkStockTracked({ category: cat, printerStation: station });
+      const wrap = document.getElementById('mi-stock-wrap');
+      const note = document.getElementById('mi-food-nostock-note');
+      if (wrap) wrap.classList.toggle('hidden', !isDrink);
+      if (note) note.classList.toggle('hidden', isDrink);
     }
 
     async function saveMenuItem(e) {
@@ -5448,6 +5519,7 @@
           curSys.storePin = state.settings.adminPin;
           curSys.bakongId = state.settings.bakongId;
           curSys.bakongName = state.settings.bakongName;
+          curSys.soldOutIds2in1 = Array.isArray(state.settings.soldOutIds) ? state.settings.soldOutIds : [];
           curSys.telegramBotToken = state.settings.telegramToken;
           curSys.telegramChatId = state.settings.telegramChatId;
           curSys.enableKhrQuickNotes = state.settings.enableKhrQuickNotes !== false;
