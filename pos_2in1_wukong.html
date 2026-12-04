@@ -735,10 +735,14 @@
                 <input id="set-np-hotpot" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
               <div>
-                <label class="block text-amber-300 font-bold mb-1">🥢 ថែម / ថយ សម្រាប់ «គ្រឿងថែម & នំ» (គ្មានកម្រិតហឹរ)</label>
-                <input id="set-np-addonSnack" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
+                <label class="block text-amber-300 font-bold mb-1">🥢 ថែម / ថយ សម្រាប់ «គ្រឿងថែម» (សាច់/ប្រហិត/បន្លែថែម)</label>
+                <input id="set-np-addon" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
               <div>
+                <label class="block text-pink-300 font-bold mb-1">🥟 ថែម / ថយ សម្រាប់ «នំ» (គីមប៉ាប់ / តាកូយ៉ាគី...)</label>
+                <input id="set-np-snack" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
+              </div>
+              <div class="md:col-span-2">
                 <label class="block text-sky-300 font-bold mb-1">🥤 ថែម / ថយ សម្រាប់ «ភេសជ្ជៈ» (គ្មានកម្រិតហឹរ)</label>
                 <input id="set-np-drink" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
@@ -1222,7 +1226,8 @@
       quickNotePresets: {
         noodle: ['អត់បន្លែ', 'ថែមបន្លែ', 'អត់សណ្តែកបណ្តុះ', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់', 'ថែមហឹរ'],
         hotpot: ['ថែមទឹកស៊ុប', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់គ្រឿងក្នុង', 'ខ្ចប់'],
-        addonSnack: ['ថែមទឹកជ្រលក់', 'អត់ម៉ាយ៉ូណេស', 'ស្រុះឆ្អិន', 'ដាក់ដាច់ដោយឡែក', 'ខ្ចប់'],
+        addon: ['ស្រុះឆ្អិន', 'ដាក់ដាច់ដោយឡែក', 'ដាក់ចូលចាន/ឆ្នាំង', 'ខ្ចប់'],
+        snack: ['ថែមទឹកជ្រលក់', 'អត់ម៉ាយ៉ូណេស', 'អត់សារ៉ាយ', 'ខ្ចប់'],
         drink: ['ទឹកកកតិច', 'អត់ទឹកកក', 'ផ្អែមតិច', 'មិនផ្អែម']
       },
       printers: {
@@ -2198,7 +2203,8 @@
       return {
         noodle: Array.isArray(cur.noodle) && cur.noodle.length ? cur.noodle : def.noodle.slice(),
         hotpot: Array.isArray(cur.hotpot) && cur.hotpot.length ? cur.hotpot : def.hotpot.slice(),
-        addonSnack: Array.isArray(cur.addonSnack) && cur.addonSnack.length ? cur.addonSnack : def.addonSnack.slice(),
+        addon: Array.isArray(cur.addon) && cur.addon.length ? cur.addon : def.addon.slice(),
+        snack: Array.isArray(cur.snack) && cur.snack.length ? cur.snack : def.snack.slice(),
         drink: Array.isArray(cur.drink) && cur.drink.length ? cur.drink : def.drink.slice()
       };
     }
@@ -2213,11 +2219,9 @@
       const bUnit = String(it.businessUnit || (menuRef && menuRef.businessUnit) || '').toUpperCase();
 
       if (st === 'DRINKS' || /ភេសជ្ជៈ|drink|tea|តែ|កូកា|ស្ទីង/i.test(cat)) return 'DRINK';
-      if (
-        st === 'SNACKS' ||
-        idStr.startsWith('WK_ADD_') ||
-        /គ្រឿងថែម|addon|topping|នំ|snack|គីមប៉ាប់|តាកូយ៉ាគី/i.test(cat + ' ' + name)
-      ) return 'ADDON_SNACK';
+      if (/^នំ|snack|គីមប៉ាប់|តាកូយ៉ាគី|cake/i.test(cat) || /^នំ|គីមប៉ាប់|តាកូយ៉ាគី|takoyaki|kimbap/i.test(name)) return 'SNACK';
+      if (idStr.startsWith('WK_ADD_') || /គ្រឿងថែម|addon|topping|ថែម/i.test(cat + ' ' + name)) return 'ADDON';
+      if (st === 'SNACKS') return 'SNACK';
       if (bUnit === 'HOTPOT' || /hotpot|ហតផត|ស៊ុប/i.test(cat)) return 'HOTPOT';
       return 'NOODLE';
     }
@@ -2238,9 +2242,12 @@
       } else if (kind === 'HOTPOT') {
         document.getElementById('note-item-sub').textContent = 'Hot Pot — ជ្រើសទឹកស៊ុប ឬ ថែម / ថយ';
         chips = ['ម៉ាឡា', 'ស៊ុបថ្លា', 'ផ្សិត', 'ប៉េងប៉ោះ', 'ឆ្នាំងភ្លោះ', ...presets.hotpot];
-      } else if (kind === 'ADDON_SNACK') {
-        document.getElementById('note-item-sub').textContent = 'គ្រឿងថែម & នំ — ជ្រើស ថែម / ថយ (គ្មានកម្រិតហឹរ)';
-        chips = [...presets.addonSnack];
+      } else if (kind === 'ADDON') {
+        document.getElementById('note-item-sub').textContent = 'គ្រឿងថែម — ជ្រើសរបៀបរៀបចំ (គ្មានកម្រិតហឹរ)';
+        chips = [...presets.addon];
+      } else if (kind === 'SNACK') {
+        document.getElementById('note-item-sub').textContent = 'នំ — ជ្រើស ថែមទឹកជ្រលក់ / អត់ម៉ាយ៉ូណេស (គ្មានស្រុះឆ្អិន/ហឹរ)';
+        chips = [...presets.snack];
       } else {
         document.getElementById('note-item-sub').textContent = 'ភេសជ្ជៈ — ជ្រើស ទឹកកក / ផ្អែម';
         chips = [...presets.drink];
@@ -2330,7 +2337,7 @@
           const kind = getCartItemKind(it);
           const isHP = kind === 'HOTPOT';
           const isMainDish = kind === 'NOODLE' || kind === 'HOTPOT';
-          const dotCls = isHP ? 'bg-hotpot' : (kind === 'ADDON_SNACK' ? 'bg-amber-400' : (kind === 'DRINK' ? 'bg-sky-400' : 'bg-noodle'));
+          const dotCls = isHP ? 'bg-hotpot' : (kind === 'ADDON' ? 'bg-amber-400' : (kind === 'SNACK' ? 'bg-pink-400' : (kind === 'DRINK' ? 'bg-sky-400' : 'bg-noodle')));
           const unsent = it.qty - (it.sentQty || 0);
           const lineTotal = getItemLineTotal(it);
 
@@ -2360,9 +2367,13 @@
               }).join('')}
               ${renderPresetPills(notePresets.hotpot, 'bg-goldBright text-bgMain')}
             </div>`;
-          } else if (kind === 'ADDON_SNACK') {
+          } else if (kind === 'ADDON') {
             chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
-              ${renderPresetPills(notePresets.addonSnack, 'bg-amber-400 text-bgMain')}
+              ${renderPresetPills(notePresets.addon, 'bg-amber-400 text-bgMain')}
+            </div>`;
+          } else if (kind === 'SNACK') {
+            chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
+              ${renderPresetPills(notePresets.snack, 'bg-pink-400 text-bgMain')}
             </div>`;
           } else if (kind === 'DRINK') {
             chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
@@ -3636,7 +3647,8 @@
       const np = getQuickNotePresets();
       document.getElementById('set-np-noodle').value = np.noodle.join(', ');
       document.getElementById('set-np-hotpot').value = np.hotpot.join(', ');
-      document.getElementById('set-np-addonSnack').value = np.addonSnack.join(', ');
+      document.getElementById('set-np-addon').value = np.addon.join(', ');
+      document.getElementById('set-np-snack').value = np.snack.join(', ');
       document.getElementById('set-np-drink').value = np.drink.join(', ');
     }
 
@@ -3671,7 +3683,8 @@
       state.settings.quickNotePresets = {
         noodle: parsePresetList('set-np-noodle', defNp.noodle),
         hotpot: parsePresetList('set-np-hotpot', defNp.hotpot),
-        addonSnack: parsePresetList('set-np-addonSnack', defNp.addonSnack),
+        addon: parsePresetList('set-np-addon', defNp.addon),
+        snack: parsePresetList('set-np-snack', defNp.snack),
         drink: parsePresetList('set-np-drink', defNp.drink)
       };
       saveState(false);
