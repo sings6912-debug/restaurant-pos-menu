@@ -3677,15 +3677,21 @@
       saveState(false);
       updateShopBranding();
       if (sb && navigator.onLine) {
-        sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle().then(({ data }) => {
-          const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
-          curSys.quickNotePresets = state.settings.quickNotePresets;
-          curSys.exchangeRate = state.settings.exchangeRate;
-          curSys.storePin = state.settings.adminPin;
-          curSys.bakongId = state.settings.bakongId;
-          curSys.bakongName = state.settings.bakongName;
-          sbSafe(sbSafe(sb.from('branch_store').upsert({ branch_id: BRANCH_ID, sys_settings: curSys, updated_at: new Date().toISOString() }, { onConflict: 'branch_id' }));
-        }));
+        sbSafe(
+          sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle().then(({ data }) => {
+            const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
+            curSys.quickNotePresets = state.settings.quickNotePresets;
+            curSys.exchangeRate = state.settings.exchangeRate;
+            curSys.storePin = state.settings.adminPin;
+            curSys.bakongId = state.settings.bakongId;
+            curSys.bakongName = state.settings.bakongName;
+            return sbSafe(sb.from('branch_store').upsert({
+              branch_id: BRANCH_ID,
+              sys_settings: curSys,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'branch_id' }));
+          })
+        );
       }
       showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជី «ថែមអី / ថយអី» ជោគជ័យ!', 'success');
     }
