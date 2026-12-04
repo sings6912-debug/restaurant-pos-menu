@@ -1,11 +1,14 @@
 const { app, BrowserWindow, Menu, shell, powerSaveBlocker } = require('electron');
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
 const PREFERRED_PORTS = [9100, 9101, 0];
 let activePort = 9100;
 const WWW_DIR = path.join(__dirname, 'www');
+const LIVE_HTML_URL = 'https://sings6912-debug.github.io/restaurant-pos-menu/pos_2in1_wukong.html';
+
 let mainWindow = null;
 let localServer = null;
 let powerBlockerId = null;
@@ -22,6 +25,88 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.css': 'text/css; charset=utf-8'
 };
+
+function getLiveHtmlPath() {
+  return path.join(app.getPath('userData'), 'live_www', 'pos_2in1_wukong.html');
+}
+
+function fetchRemoteText(urlStr, timeoutMs = 3500, redirectsLeft = 3) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+
+    try {
+      const client = urlStr.startsWith('https:') ? https : http;
+      const req = client.get(urlStr, {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'User-Agent': 'WuKong-POS-Desktop/1.27'
+        }
+      }, (res) => {
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
+          res.resume();
+          const nextUrl = new URL(res.headers.location, urlStr).toString();
+          return finish(fetchRemoteText(nextUrl, timeoutMs, redirectsLeft - 1));
+        }
+        if (res.statusCode !== 200) {
+          res.resume();
+          return finish(null);
+        }
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => finish(Buffer.concat(chunks).toString('utf-8')));
+        res.on('error', () => finish(null));
+      });
+
+      req.setTimeout(timeoutMs, () => {
+        try { req.destroy(); } catch (_) {}
+        finish(null);
+      });
+      req.on('error', () => finish(null));
+    } catch (_) {
+      finish(null);
+    }
+  });
+}
+
+async function syncLiveHtmlFromGitHub(timeoutMs = 3500) {
+  try {
+    const bustUrl = `${LIVE_HTML_URL}?t=${Date.now()}`;
+    const text = await fetchRemoteText(bustUrl, timeoutMs);
+    if (
+      !text ||
+      text.length < 50000 ||
+      !text.includes('<!DOCTYPE html>') ||
+      !text.includes('SKM_POS_2IN1_PRO_V2_') ||
+      !text.includes('</html>')
+    ) {
+      return { updated: false };
+    }
+
+    const livePath = getLiveHtmlPath();
+    const liveDir = path.dirname(livePath);
+    if (!fs.existsSync(liveDir)) fs.mkdirSync(liveDir, { recursive: true });
+
+    let current = '';
+    try {
+      if (fs.existsSync(livePath)) current = fs.readFileSync(livePath, 'utf-8');
+    } catch (_) {}
+
+    if (current === text) return { updated: false };
+
+    const tmpPath = livePath + '.tmp';
+    fs.writeFileSync(tmpPath, text, 'utf-8');
+    fs.renameSync(tmpPath, livePath);
+    return { updated: true };
+  } catch (_) {
+    return { updated: false };
+  }
+}
 
 function buildThermalPrintHtml(bodyHtml) {
   return `<!DOCTYPE html>
@@ -82,7 +167,6 @@ function silentPrintHtml(printerName, bodyHtml) {
     };
 
     printWin.webContents.once('did-finish-load', async () => {
-      // Fast offline-safe font & QR wait (500ms cap for fonts, 1500ms cap for QR images)
       let contentHeightPx = 320;
       try {
         contentHeightPx = await printWin.webContents.executeJavaScript(`
@@ -113,7 +197,6 @@ function silentPrintHtml(printerName, bodyHtml) {
         }
       } catch (_) {}
 
-      // Convert px (96 DPI -> 264.583 microns/px) to exact thermal paper height so printer cuts cleanly without blank A4 feed
       const heightMicrons = Math.max(55000, Math.ceil((contentHeightPx + 28) * 264.583));
 
       const printOpts = {
@@ -181,12 +264,26 @@ function startBuiltInServer() {
         return;
       }
 
-      // Serve bundled WuKong POS App files locally (instant startup + 100% offline capable!)
+      // Serve auto-synced live HTML first (updates automatically from GitHub Pages without re-installing .exe!), fallback to bundled offline HTML
       let relPath = pathname === '/' ? 'pos_2in1_wukong.html' : pathname.replace(/^\/+/, '');
+      if (relPath === 'pos_2in1_wukong.html') {
+        const livePath = getLiveHtmlPath();
+        if (fs.existsSync(livePath) && fs.statSync(livePath).size > 50000) {
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store'
+          });
+          return fs.createReadStream(livePath).pipe(res);
+        }
+      }
+
       const fullPath = path.join(WWW_DIR, relPath);
       if (fullPath.startsWith(WWW_DIR) && fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
         const ext = path.extname(fullPath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          'Cache-Control': 'no-store'
+        });
         return fs.createReadStream(fullPath).pipe(res);
       }
 
@@ -245,7 +342,6 @@ function createMainWindow() {
     }
   });
 
-  // Auto-recover renderer if Cashier PC runs all day and Chromium crashes
   mainWindow.webContents.on('render-process-gone', () => {
     setTimeout(() => {
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -260,9 +356,15 @@ function createMainWindow() {
   });
 
   mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
     if (input.key === 'F5' || (input.control && input.key.toLowerCase() === 'r')) {
-      mainWindow.webContents.reloadIgnoringCache();
       event.preventDefault();
+      // Pull latest update from GitHub Pages before reloading!
+      syncLiveHtmlFromGitHub(3500).finally(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.reloadIgnoringCache();
+        }
+      });
     } else if (input.key === 'F12') {
       mainWindow.webContents.toggleDevTools();
       event.preventDefault();
@@ -286,7 +388,11 @@ if (!gotLock) {
       powerBlockerId = powerSaveBlocker.start('prevent-app-suspension');
     } catch (_) {}
     await startBuiltInServer();
+    // Auto-pull latest POS HTML from GitHub Pages on launch (fast 3.5s cap so offline launch stays instant!)
+    await syncLiveHtmlFromGitHub(3500);
     createMainWindow();
+    // Silent background check every 30 minutes so next launch / F5 is always up to date
+    setInterval(() => { syncLiveHtmlFromGitHub(5000); }, 30 * 60 * 1000);
   });
 
   app.on('before-quit', () => {
