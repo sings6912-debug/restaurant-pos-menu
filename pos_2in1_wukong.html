@@ -267,24 +267,27 @@
               <span>🖨️</span> <span>ជួរផ្ទះបាយ ៥ ម៉ាស៊ីន</span>
               <span id="nav-kitchen-badge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-gold/20 text-gold font-semibold hidden">0</span>
             </button>
+            <button onclick="switchTab('expenses')" data-tab="expenses" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+              <span>💸</span> <span>កត់ចំណាយ (Expenses)</span>
+            </button>
+            <button onclick="openRecentReceiptsModal(); toggleSidebar(false);" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-cream/80 hover:bg-white/5 transition">
+              <span>🧾</span> <span>បុងចាស់ៗ (ព្រីនឡើងវិញ)</span>
+            </button>
             <button onclick="openShiftCloseModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition mt-1">
               <span>✈️</span> <span>បិទបញ្ជីវេន (ផ្ញើ Telegram)</span>
             </button>
           </nav>
         </div>
 
-        <!-- Owner / Admin Navigation -->
-        <div>
-          <div class="px-3 mb-1.5 flex items-center justify-between text-[11px] uppercase tracking-wider text-cream/40 font-semibold">
-            <span>ម្ចាស់ហាង (Admin)</span>
-            <span id="admin-lock-icon">🔒</span>
+        <!-- Owner / Admin Navigation (Hidden until Admin unlocks with PIN!) -->
+        <div id="admin-nav-section" class="hidden">
+          <div class="px-3 mb-1.5 flex items-center justify-between text-[11px] uppercase tracking-wider text-gold font-semibold">
+            <span>👑 ម្ចាស់ហាង (Admin)</span>
+            <span id="admin-lock-icon">🔓</span>
           </div>
           <nav class="flex flex-col gap-1">
             <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
-            </button>
-            <button onclick="switchTab('expenses')" data-tab="expenses" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <span>💸</span> <span>កត់ចំណាយ (Expenses)</span>
             </button>
             <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>🍲</span> <span>មុខម្ហូប & ស្តុក (Menu)</span>
@@ -660,7 +663,7 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 5: EXPENSES (ADMIN) ==================== -->
+      <!-- ==================== VIEW 5: EXPENSES (STAFF & ADMIN) ==================== -->
       <section id="view-expenses" class="view-section hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-4 bg-bgCard rounded-2xl p-5 border border-white/10 h-fit">
@@ -1688,7 +1691,11 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js').catch(() => {});
+        navigator.serviceWorker.register('./sw_2in1.js?v=25', { updateViaCache: 'none' })
+          .then((reg) => {
+            if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+          })
+          .catch(() => {});
       }
     }
 
@@ -2596,7 +2603,10 @@
     }
 
     function updateRoleUI() {
-      document.getElementById('admin-lock-icon').textContent = ui.isAdmin ? '🔓' : '🔒';
+      const adminSec = document.getElementById('admin-nav-section');
+      if (adminSec) adminSec.classList.toggle('hidden', !ui.isAdmin);
+      const lockIcon = document.getElementById('admin-lock-icon');
+      if (lockIcon) lockIcon.textContent = ui.isAdmin ? '🔓' : '🔒';
       const sbBtn = document.getElementById('sidebar-role-btn');
       const mobBtn = document.getElementById('mobile-role-btn');
       if (ui.isAdmin) {
