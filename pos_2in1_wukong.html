@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SKM POS 2-in-1 Pro — មីហឹរ + Hot Pot (WuKong)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1714'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle'%3E%F0%9F%8D%9C%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1066,10 +1067,27 @@
       </div>
       <form id="menu-form" onsubmit="saveMenuItem(event)" class="flex flex-col gap-3">
         <input id="mi-id" type="hidden" />
+        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-bgPanel border border-white/10">
+          <div id="mi-img-preview-box" class="w-14 h-14 rounded-xl bg-bgCard border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+            <img id="mi-img-preview" src="" alt="" class="w-full h-full object-cover hidden" />
+            <span id="mi-img-fallback" class="text-2xl">🍜</span>
+          </div>
+          <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <label class="px-2.5 py-1 rounded-lg bg-goldBright/20 border border-goldBright/40 text-goldBright text-xs font-bold cursor-pointer hover:bg-goldBright/30">
+                📸 រើសរូបភាព
+                <input type="file" accept="image/*" onchange="handleMenuImageUpload(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearMenuImageInput()" class="px-2 py-1 rounded-lg bg-bgCard text-cream/60 hover:text-red-300 text-xs">លុបរូប</button>
+            </div>
+            <input id="mi-image" type="text" oninput="refreshMenuImagePreview()" placeholder="ឬ Paste Link រូបភាព (URL)..."
+              class="w-full bg-bgCard border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-cream focus:outline-none focus:border-gold" />
+          </div>
+        </div>
         <div class="grid grid-cols-4 gap-2">
           <div class="col-span-1">
             <label class="block text-xs text-cream/70 mb-1">Emoji</label>
-            <input id="mi-emoji" type="text" value="🍜" class="w-full text-center bg-bgPanel border border-white/10 rounded-xl py-2 text-lg" />
+            <input id="mi-emoji" type="text" value="🍜" oninput="refreshMenuImagePreview()" class="w-full text-center bg-bgPanel border border-white/10 rounded-xl py-2 text-lg" />
           </div>
           <div class="col-span-3">
             <label class="block text-xs text-cream/70 mb-1">ឈ្មោះមុខម្ហូប (Khmer)</label>
@@ -1157,6 +1175,13 @@
     const sb = (window.supabase && typeof window.supabase.createClient === 'function')
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
+
+    function sbSafe(query) {
+      return Promise.resolve(query).catch((err) => {
+        console.warn('[Supabase Sync Warning]', err && err.message ? err.message : err);
+        return { data: null, error: err };
+      });
+    }
 
     const DEFAULT_MENU = [
       { id: 'WK_001', name: 'មីហឹរសាច់គោ', price: 2.50, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 50, emoji: '🍜', image: '' },
@@ -1766,7 +1791,7 @@
       });
 
       if (sb && navigator.onLine) {
-        sb.from('pos_orders').update({ status: 'accepted' }).eq('id', String(ord.id)).eq('branch_id', BRANCH_ID).catch(() => {});
+        sbSafe(sb.from('pos_orders').update({ status: 'accepted' }).eq('id', String(ord.id)).eq('branch_id', BRANCH_ID));
       }
       ui.onlineOrders.splice(idx, 1);
       ui.activeTableId = tbl.id;
@@ -2813,7 +2838,7 @@
           note: `[2-in-1 ${invoice.paymentMethod} Noodles:${invoice.noodlesTotal.toFixed(2)} | HotPot:${invoice.hotpotTotal.toFixed(2)}]`,
           timestamp: Date.now()
         }, { onConflict: 'id' }).catch(() => {});
-        sb.from('branch_store').update({ updated_at: new Date().toISOString() }).eq('branch_id', BRANCH_ID).catch(() => {});
+        sbSafe(sb.from('branch_store').update({ updated_at: new Date().toISOString() }).eq('branch_id', BRANCH_ID));
       }
 
       closeModal('modal-checkout');
@@ -3292,6 +3317,78 @@
       }
     }
 
+    function refreshMenuImagePreview() {
+      const url = (document.getElementById('mi-image')?.value || '').trim();
+      const emoji = (document.getElementById('mi-emoji')?.value || '🍜').trim();
+      const imgEl = document.getElementById('mi-img-preview');
+      const fbEl = document.getElementById('mi-img-fallback');
+      if (!imgEl || !fbEl) return;
+      fbEl.textContent = emoji || '🍜';
+      if (url) {
+        imgEl.src = url;
+        imgEl.classList.remove('hidden');
+        fbEl.classList.add('hidden');
+        imgEl.onerror = () => {
+          imgEl.classList.add('hidden');
+          fbEl.classList.remove('hidden');
+        };
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        fbEl.classList.remove('hidden');
+      }
+    }
+
+    function clearMenuImageInput() {
+      const inp = document.getElementById('mi-image');
+      if (inp) inp.value = '';
+      refreshMenuImagePreview();
+    }
+
+    function handleMenuImageUpload(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          const size = 280;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('mi-image').value = dataUrl;
+          refreshMenuImagePreview();
+
+          if (sb && navigator.onLine) {
+            try {
+              const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.8));
+              if (blob) {
+                const path = `${BRANCH_ID}/prod_${Date.now()}.jpg`;
+                const { error: upErr } = await sb.storage.from('shop_assets').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+                if (!upErr) {
+                  const { data: pub } = sb.storage.from('shop_assets').getPublicUrl(path);
+                  if (pub && pub.publicUrl) {
+                    document.getElementById('mi-image').value = pub.publicUrl;
+                    refreshMenuImagePreview();
+                    showToast('☁️ បានបញ្ចូលរូបឡើង Cloud ជោគជ័យ!', 'success');
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      ev.target.value = '';
+    }
+
     function openMenuModal(id = null) {
       const m = id ? state.menu.find(x => x.id === id) : null;
       document.getElementById('menu-modal-title').textContent = m ? 'កែសម្រួលមុខម្ហូប' : 'បន្ថែមមុខម្ហូបថ្មី';
@@ -3303,15 +3400,19 @@
       document.getElementById('mi-category').value = m ? m.category : 'មីហឹរ';
       document.getElementById('mi-unit').value = m ? m.businessUnit : 'NOODLES';
       document.getElementById('mi-printer').value = m ? m.printerStation : 'NOODLES';
+      document.getElementById('mi-image').value = m ? (m.image || '') : '';
+      refreshMenuImagePreview();
       openModal('modal-menu');
     }
 
-    function saveMenuItem(e) {
+    async function saveMenuItem(e) {
       e.preventDefault();
       const id = document.getElementById('mi-id').value;
       const existing = id ? state.menu.find(x => x.id === id) : null;
+      const imgVal = (document.getElementById('mi-image')?.value || '').trim();
       const data = {
         id: id || 'WK_' + Date.now(),
+        customId: existing ? (existing.customId || existing.id) : (id || 'WK_' + Date.now()),
         emoji: document.getElementById('mi-emoji').value || '🍽️',
         name: document.getElementById('mi-name').value.trim(),
         price: parseFloat(document.getElementById('mi-price').value) || 0,
@@ -3319,7 +3420,7 @@
         category: document.getElementById('mi-category').value,
         businessUnit: document.getElementById('mi-unit').value,
         printerStation: document.getElementById('mi-printer').value,
-        image: existing ? (existing.image || '') : ''
+        image: imgVal
       };
       if (id) {
         const idx = state.menu.findIndex(x => x.id === id);
@@ -3328,16 +3429,31 @@
         state.menu.push(data);
       }
       saveState(false);
-      if (sb && navigator.onLine) {
-        const rate = state.settings.exchangeRate || 4000;
-        sb.from('pos_products').upsert({
-          id: String(data.id), branch_id: BRANCH_ID, name: data.name, category: data.category,
-          price: data.price, riel: Math.round(data.price * rate), qty: data.stock, image: data.image,
-          business_unit: data.businessUnit, printer_station: data.printerStation, updated_at: new Date().toISOString()
-        }, { onConflict: 'id' }).catch(() => {});
-      }
       closeModal('modal-menu');
       renderMenuAdmin();
+      if (ui.activeTab === 'pos') { renderPosCategories(); renderPosMenu(); }
+
+      if (sb && navigator.onLine) {
+        const rate = state.settings.exchangeRate || 4000;
+        const { error } = await sbSafe(sb.from('pos_products').upsert({
+          id: String(data.id),
+          branch_id: BRANCH_ID,
+          custom_id: data.customId || String(data.id),
+          name: data.name,
+          category: data.category,
+          price: data.price,
+          riel: Math.round(data.price * rate),
+          qty: data.stock,
+          image: data.image,
+          business_unit: data.businessUnit,
+          printer_station: data.printerStation,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' }));
+        if (error) {
+          showToast('⚠️ រក្សាទុកក្នុងម៉ាស៊ីនរួច តែ Cloud Sync មានបញ្ហា: ' + (error.message || 'Error'), 'error');
+          return;
+        }
+      }
       showToast('✅ បានរក្សាទុកមុខម្ហូបរួចរាល់!', 'success');
     }
 
@@ -3347,7 +3463,7 @@
         state.menu = state.menu.filter(x => x.id !== id);
         saveState(false);
         if (sb && navigator.onLine) {
-          sb.from('pos_products').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID).catch(() => {});
+          sbSafe(sb.from('pos_products').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID));
         }
         renderMenuAdmin();
         showToast('បានលុបមុខម្ហូបរួចរាល់', 'info');
@@ -3426,7 +3542,7 @@
         renderAll();
         if (sb && navigator.onLine && upserts.length) {
           for (let k = 0; k < upserts.length; k += 50) {
-            await sb.from('pos_products').upsert(upserts.slice(k, k + 50), { onConflict: 'id' }).catch(() => {});
+            await sbSafe(sb.from('pos_products').upsert(upserts.slice(k, k + 50), { onConflict: 'id' }));
           }
         }
         showToast(`✅ Import CSV បានជោគជ័យ (${count} មុខ)!`, 'success');
@@ -3525,7 +3641,7 @@
           curSys.storePin = state.settings.adminPin;
           curSys.bakongId = state.settings.bakongId;
           curSys.bakongName = state.settings.bakongName;
-          sb.from('branch_store').upsert({ branch_id: BRANCH_ID, sys_settings: curSys, updated_at: new Date().toISOString() }, { onConflict: 'branch_id' }).catch(() => {});
+          sbSafe(sb.from('branch_store').upsert({ branch_id: BRANCH_ID, sys_settings: curSys, updated_at: new Date().toISOString() }, { onConflict: 'branch_id' }));
         }).catch(() => {});
       }
       showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជី «ថែមអី / ថយអី» ជោគជ័យ!', 'success');
