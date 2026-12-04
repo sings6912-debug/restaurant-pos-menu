@@ -118,6 +118,9 @@
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="openRecentReceiptsModal()" title="បុងចាស់ៗ / ព្រីនម្តងទៀត" class="px-2 py-1.5 rounded-xl bg-bgPanel border border-gold/30 text-gold text-xs font-bold">
+        🧾
+      </button>
       <button onclick="openOnlineOrdersModal()" class="relative px-2.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold">
         🔔 <span id="mob-online-badge">0</span>
       </button>
@@ -268,6 +271,11 @@
                   📉 ចំណាយ
                 </button>
 
+                <!-- Reprint Recent Receipts (No PIN needed for customer copy) -->
+                <button onclick="openRecentReceiptsModal()" class="px-2.5 py-2 rounded-xl bg-gold/15 border border-gold/35 text-gold text-xs font-bold hover:bg-gold/25 transition">
+                  🧾 បុងចាស់ៗ
+                </button>
+
                 <!-- Incoming Online QR Orders -->
                 <button id="desk-online-btn" onclick="openOnlineOrdersModal()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-sky-500/25 transition">
                   <span>🔔 កុម្ម៉ង់ Online</span>
@@ -288,8 +296,8 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 overflow-x-auto text-[11px] font-bold">
                   <button onclick="setTableZone('ALL')" data-tz="ALL" class="tz-btn px-2.5 py-1 rounded-lg bg-goldBright text-bgMain">ទាំងអស់</button>
-                  <button onclick="setTableZone('FLOOR1')" data-tz="FLOOR1" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ជាន់ក្រោម (T1-T12)</button>
-                  <button onclick="setTableZone('FLOOR2')" data-tz="FLOOR2" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ជាន់លើ / VIP (T13-T20)</button>
+                  <button onclick="setTableZone('FLOOR1')" data-tz="FLOOR1" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ជាន់ក្រោម</button>
+                  <button onclick="setTableZone('FLOOR2')" data-tz="FLOOR2" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ជាន់លើ / VIP</button>
                   <button onclick="setTableZone('TAKEAWAY')" data-tz="TAKEAWAY" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ខ្ចប់ (Takeaway)</button>
                 </div>
                 <div class="flex items-center gap-2 text-[11px]">
@@ -389,10 +397,13 @@
       <section id="view-tables" class="view-section hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-xl font-bold text-goldBright">🪑 គ្រប់គ្រងតុ (Multi-Device Synced Tables)</h2>
-            <p class="text-xs text-cream/60">តុទាំងអស់ Sync ឆ្លងទូរស័ព្ទ និងកុំព្យូទ័រ Cashier ដោយស្វ័យប្រវត្តិ</p>
+            <h2 class="text-xl font-bold text-goldBright">🪑 គ្រប់គ្រងតុ (ថែម / ថយ / កែតុ)</h2>
+            <p class="text-xs text-cream/60">ចុចលើតុដើម្បីបើកលក់ ឬចុច «+ ថែមតុថ្មី» / «✏️ កែ» / «🗑️» ដើម្បីកែសម្រួល (Sync គ្រប់ម៉ាស៊ីន)</p>
           </div>
-          <div class="flex items-center gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="openTableEditModal(null)" class="px-3.5 py-2 rounded-xl bg-goldBright text-bgMain font-extrabold hover:opacity-90 active:scale-95 transition">
+              + ថែមតុថ្មី
+            </button>
             <button onclick="syncWuKongCloudData(true)" class="px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/40 text-sky-300 font-bold">🔄 Sync តុឥឡូវ</button>
             <button onclick="openTransferTableModal()" class="px-3 py-2 rounded-xl bg-bgPanel border border-gold/40 text-gold font-bold">🔄 ផ្ទេរតុ / បូកតុ</button>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-bgPanel border border-white/20"></span> ទំនេរ</span>
@@ -1053,7 +1064,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: RECEIPT & 1-CLICK ALL-STATIONS PRINT ==================== -->
+  <!-- ==================== MODAL: RECEIPT & REPRINT COPY ==================== -->
   <div id="modal-receipt" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[92vh] flex flex-col">
       <div class="flex items-center justify-between mb-3">
@@ -1064,14 +1075,65 @@
       <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl">
         <div id="print-area" class="w-[300px] mx-auto h-fit bg-white text-black p-4 rounded-lg shadow font-mono text-xs leading-relaxed"></div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5 mt-4">
-        <button onclick="printAllStationsOneClick()" class="py-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-90">
-          🖨️ ព្រីនបុងទាំងអស់ (១ ចុច)
+      <div class="flex flex-col gap-2 mt-3.5">
+        <button onclick="printCustomerCopyTicket()" class="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs sm:text-sm hover:bg-emerald-500/30 transition flex items-center justify-center gap-1.5">
+          <span>📄</span> <span>ព្រីនបុងភ្ញៀវ ១ សន្លឹកទៀត (ច្បាប់ចម្លង / Copy)</span>
         </button>
-        <button onclick="printActiveTicket()" class="py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold font-bold text-xs sm:text-sm">
-          🖨️ ព្រីនតែផ្ទាំងនេះ
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="printAllStationsOneClick()" class="py-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-90">
+            🖨️ ព្រីនបុងទាំងអស់ (១ ចុច)
+          </button>
+          <button onclick="printActiveTicket()" class="py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold font-bold text-xs sm:text-sm">
+            🖨️ ព្រីនតែផ្ទាំងនេះ
+          </button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT TABLE ==================== -->
+  <div id="modal-table-edit" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="table-edit-title" class="font-bold text-goldBright">🪑 បន្ថែមតុថ្មី</h3>
+        <button onclick="closeModal('modal-table-edit')" class="text-cream/60 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="saveTableEdit(event)" class="flex flex-col gap-3">
+        <input id="te-id" type="hidden" />
+        <div>
+          <label class="block text-xs text-cream/70 mb-1">ឈ្មោះតុ (Table Name)</label>
+          <input id="te-name" required type="text" placeholder="ឧ. តុ T21 ឬ តុ VIP-9"
+            class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-gold" />
+        </div>
+        <div>
+          <label class="block text-xs text-cream/70 mb-1">តំបន់ / ជាន់ (Zone)</label>
+          <select id="te-zone" class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-gold">
+            <option value="FLOOR1">ជាន់ក្រោម (Floor 1)</option>
+            <option value="FLOOR2">ជាន់លើ / VIP (Floor 2 / VIP)</option>
+            <option value="TAKEAWAY">ខ្ចប់ (Takeaway)</option>
+          </select>
+        </div>
+        <div class="flex gap-2 mt-1">
+          <button type="button" onclick="closeModal('modal-table-edit')" class="flex-1 py-2.5 rounded-xl bg-bgPanel text-cream/80 text-sm">បោះបង់</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm">💾 រក្សាទុកតុ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RECENT RECEIPTS (STAFF REPRINT) ==================== -->
+  <div id="modal-recent-receipts" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-xl w-full p-5 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="font-bold text-goldBright text-base">🧾 វិក្កយបត្រថ្មីៗ — ព្រីន ១ សន្លឹកទៀតជូនភ្ញៀវ</h3>
+          <p class="text-xs text-cream/60">ស្វែងរកតាមលេខបុង ឬឈ្មោះតុ រួចចុច «🖨️ ព្រីន ១ សន្លឹកទៀត»</p>
+        </div>
+        <button onclick="closeModal('modal-recent-receipts')" class="text-cream/60 hover:text-white text-lg">✕</button>
+      </div>
+      <input id="recent-rec-search" type="text" oninput="renderRecentReceiptsList()" placeholder="🔍 ស្វែងរកលេខបុង (INV-...) ឬ តុ..."
+        class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-cream mb-3 focus:outline-none focus:border-gold" />
+      <div id="recent-receipts-list" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1"></div>
     </div>
   </div>
 
@@ -1345,6 +1407,11 @@
       tableCloudSyncTimer = setTimeout(async () => {
         try {
           const openMap = {};
+          const layoutList = state.tables.map(t => ({
+            id: String(t.id),
+            name: String(t.name),
+            zone: String(t.zone || 'FLOOR1')
+          }));
           state.tables.forEach(t => {
             if (Array.isArray(t.items) && t.items.length > 0) {
               openMap[t.id] = { items: t.items, updatedAt: Date.now() };
@@ -1352,6 +1419,7 @@
           });
           const { data } = await sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle();
           const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
+          curSys.tableLayout2in1 = layoutList;
           curSys.openTables2in1 = openMap;
           curSys.openTables2in1Ts = Date.now();
           await sb.from('branch_store').upsert({
@@ -1363,13 +1431,38 @@
       }, 650);
     }
 
+    function applyRemoteTableLayout(remoteLayout) {
+      if (!Array.isArray(remoteLayout) || !remoteLayout.length) return false;
+      const itemsById = new Map(state.tables.map(t => [String(t.id), Array.isArray(t.items) ? t.items : []]));
+      const nextTables = remoteLayout.map(rt => ({
+        id: String(rt.id),
+        name: String(rt.name || rt.id),
+        zone: String(rt.zone || 'FLOOR1'),
+        items: itemsById.get(String(rt.id)) || []
+      }));
+      const prevSig = JSON.stringify(state.tables.map(t => ({ id: t.id, name: t.name, zone: t.zone || 'FLOOR1' })));
+      const nextSig = JSON.stringify(nextTables.map(t => ({ id: t.id, name: t.name, zone: t.zone })));
+      if (prevSig !== nextSig) {
+        state.tables = nextTables;
+        if (!state.tables.some(t => t.id === ui.activeTableId) && state.tables[0]) {
+          ui.activeTableId = state.tables[0].id;
+        }
+        return true;
+      }
+      return false;
+    }
+
     async function pullOpenTablesFromCloud() {
       if (!sb || !navigator.onLine) return;
       try {
         const { data } = await sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle();
-        const remoteMap = data && data.sys_settings && data.sys_settings.openTables2in1;
+        const sysObj = data && data.sys_settings;
+        let changed = false;
+        if (sysObj && Array.isArray(sysObj.tableLayout2in1)) {
+          if (applyRemoteTableLayout(sysObj.tableLayout2in1)) changed = true;
+        }
+        const remoteMap = sysObj && sysObj.openTables2in1;
         if (remoteMap && typeof remoteMap === 'object') {
-          let changed = false;
           state.tables.forEach(t => {
             const remoteEntry = remoteMap[t.id];
             const remoteItems = remoteEntry && Array.isArray(remoteEntry.items) ? remoteEntry.items : [];
@@ -1378,10 +1471,10 @@
               changed = true;
             }
           });
-          if (changed) {
-            saveState(false);
-            renderAll();
-          }
+        }
+        if (changed) {
+          saveState(false);
+          renderAll();
         }
       } catch (_) {}
     }
@@ -1597,7 +1690,10 @@
             state.settings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, sSet.quickNotePresets);
           }
 
-          // Pull open tables across devices
+          // Pull table layout & open tables across devices
+          if (Array.isArray(sSet.tableLayout2in1)) {
+            applyRemoteTableLayout(sSet.tableLayout2in1);
+          }
           const remoteMap = sSet.openTables2in1;
           if (remoteMap && typeof remoteMap === 'object') {
             state.tables.forEach(t => {
@@ -2512,30 +2608,106 @@
       document.getElementById('pos-cart-panel').scrollIntoView({ behavior: 'smooth' });
     }
 
-    // ==================== FULL TABLES VIEW ====================
+    // ==================== FULL TABLES VIEW (ADD / EDIT / DELETE TABLES) ====================
+    function openTableEditModal(tableId = null) {
+      const t = tableId ? state.tables.find(x => x.id === tableId) : null;
+      document.getElementById('table-edit-title').textContent = t ? `✏️ កែសម្រួល៖ ${t.name}` : '🪑 បន្ថែមតុថ្មី';
+      document.getElementById('te-id').value = t ? t.id : '';
+      if (t) {
+        document.getElementById('te-name').value = t.name;
+        document.getElementById('te-zone').value = t.zone || 'FLOOR1';
+      } else {
+        const nextNum = state.tables.length + 1;
+        document.getElementById('te-name').value = `តុ T${nextNum}`;
+        document.getElementById('te-zone').value = 'FLOOR1';
+      }
+      openModal('modal-table-edit');
+      setTimeout(() => document.getElementById('te-name')?.focus(), 80);
+    }
+
+    function saveTableEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById('te-id').value.trim();
+      const name = document.getElementById('te-name').value.trim();
+      const zone = document.getElementById('te-zone').value || 'FLOOR1';
+      if (!name) return;
+
+      if (id) {
+        const tbl = state.tables.find(x => x.id === id);
+        if (tbl) {
+          tbl.name = name;
+          tbl.zone = zone;
+        }
+        showToast(`✅ បានកែឈ្មោះតុទៅជា "${name}" រួចរាល់!`, 'success');
+      } else {
+        const newId = 'T_' + Date.now().toString().slice(-5);
+        state.tables.push({ id: newId, name, zone, items: [] });
+        showToast(`✅ បានបន្ថែម "${name}" ជោគជ័យ!`, 'success');
+      }
+      saveState(true);
+      closeModal('modal-table-edit');
+      renderAll();
+    }
+
+    function deleteTableById(tableId) {
+      const tbl = state.tables.find(x => x.id === tableId);
+      if (!tbl) return;
+      if (state.tables.length <= 1) {
+        showToast('⚠️ ត្រូវរក្សាទុកយ៉ាងតិច ១ តុក្នុងប្រព័ន្ធ!', 'error');
+        return;
+      }
+      if (Array.isArray(tbl.items) && tbl.items.length > 0) {
+        showToast(`⚠️ "${tbl.name}" កំពុងមានមុខម្ហូប! សូមគិតលុយ ឬផ្ទេរតុមុនពេលលុប។`, 'error');
+        return;
+      }
+      showConfirm('លុបតុចេញ?', `តើអ្នកពិតជាចង់លុប "${tbl.name}" ចេញពីបញ្ជីតុមែនទេ?`, () => {
+        state.tables = state.tables.filter(x => x.id !== tableId);
+        if (ui.activeTableId === tableId && state.tables[0]) {
+          ui.activeTableId = state.tables[0].id;
+        }
+        saveState(true);
+        renderAll();
+        showToast(`🗑️ បានលុប "${tbl.name}" រួចរាល់`, 'info');
+      });
+    }
+
     function renderTables() {
+      const zoneLabels = { FLOOR1: 'ជាន់ក្រោម', FLOOR2: 'ជាន់លើ / VIP', TAKEAWAY: 'ខ្ចប់' };
       const grid = document.getElementById('tables-grid');
       grid.innerHTML = state.tables.map(t => {
         const occupied = t.items.length > 0;
         const totals = calcCartTotals(t.items, false);
         const active = t.id === ui.activeTableId;
+        const zLbl = zoneLabels[t.zone || 'FLOOR1'] || 'ជាន់ក្រោម';
         return `
-          <button onclick="selectTable('${t.id}', false)" class="p-4 rounded-2xl border text-left transition active:scale-95 flex flex-col justify-between min-h-[105px]
+          <div onclick="selectTable('${t.id}', false)" role="button" tabindex="0"
+            class="p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between min-h-[118px]
             ${occupied ? 'bg-noodle/10 border-noodle/50' : 'bg-bgCard border-white/10 hover:border-gold/40'}
             ${active ? 'ring-2 ring-goldBright' : ''}">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-base text-cream">${t.name}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${occupied ? 'bg-noodle text-bgMain' : 'bg-bgPanel text-cream/50'}">
+            <div class="flex items-start justify-between gap-1.5">
+              <div class="min-w-0">
+                <div class="font-bold text-base text-cream truncate">${escHtml(t.name)}</div>
+                <div class="text-[10px] text-cream/45">${zLbl}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                <button type="button" onclick="openTableEditModal('${t.id}')" title="កែឈ្មោះ / ជាន់"
+                  class="px-1.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-gold hover:border-gold text-[11px]">✏️</button>
+                <button type="button" onclick="deleteTableById('${t.id}')" title="លុបតុ"
+                  class="px-1.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-red-400 hover:border-red-400 text-[11px]">🗑️</button>
+              </div>
+            </div>
+            <div class="mt-2.5 flex items-end justify-between gap-2">
+              <div>
+                ${occupied
+                  ? `<div class="text-base sm:text-lg font-bold text-goldBright">${fmtUSD(totals.total)}</div>
+                     <div class="text-[11px] text-cream/60">${t.items.reduce((s, i) => s + i.qty, 0)} មុខ</div>`
+                  : `<div class="text-xs text-cream/40">ចុចដើម្បីបើកតុ</div>`}
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${occupied ? 'bg-noodle text-bgMain' : 'bg-bgPanel text-cream/50'}">
                 ${occupied ? 'កំពុងអង្គុយ' : 'ទំនេរ'}
               </span>
             </div>
-            <div class="mt-3">
-              ${occupied
-                ? `<div class="text-lg font-bold text-goldBright">${fmtUSD(totals.total)}</div>
-                   <div class="text-[11px] text-cream/60">${t.items.reduce((s, i) => s + i.qty, 0)} មុខ</div>`
-                : `<div class="text-xs text-cream/40">ចុចដើម្បីបើកតុ</div>`}
-            </div>
-          </button>`;
+          </div>`;
       }).join('');
     }
 
@@ -3010,13 +3182,13 @@
       openModal('modal-receipt');
     }
 
-    function buildCashierTicketHtml(inv) {
+    function buildCashierTicketHtml(inv, isDuplicateCopy = false) {
       const dt = new Date(inv.date).toLocaleString('en-GB');
       return `
         <div class="text-center border-b border-dashed border-black pb-2 mb-2">
           <div class="font-bold text-sm">${escHtml(state.settings.shopName)}</div>
           <div>${escHtml(state.settings.address)} • Tel: ${escHtml(state.settings.phone)}</div>
-          <div class="font-bold mt-1">វិក្កយបត្រ / RECEIPT (80mm)</div>
+          <div class="font-bold mt-1">${isDuplicateCopy ? 'វិក្កយបត្រ (ច្បាប់ចម្លង / COPY)' : 'វិក្កយបត្រ / RECEIPT (80mm)'}</div>
         </div>
         <div class="flex justify-between text-[11px] mb-2">
           <span>#${inv.id} (${escHtml(inv.tableName)})</span>
@@ -3129,6 +3301,82 @@
       } else {
         window.print();
       }
+    }
+
+    function printCustomerCopyTicket() {
+      const inv = ui.activeReceiptInvoice;
+      if (!inv) return;
+      ui.activeReceiptStation = 'CASHIER';
+      renderReceiptModal();
+      const area = document.getElementById('print-area');
+      if (area) area.innerHTML = buildCashierTicketHtml(inv, true);
+      if (ui.bridgeConnected) {
+        sendToLocalPrintBridge({
+          type: 'CASHIER_RECEIPT',
+          copy: true,
+          printer: state.settings.printers.CASHIER,
+          invoice: inv
+        });
+        showToast('📄 បានព្រីនបុងភ្ញៀវ ១ សន្លឹកទៀត (Copy) រួចរាល់!', 'success');
+      } else {
+        window.print();
+      }
+    }
+
+    function openRecentReceiptsModal() {
+      const inp = document.getElementById('recent-rec-search');
+      if (inp) inp.value = '';
+      renderRecentReceiptsList();
+      openModal('modal-recent-receipts');
+    }
+
+    function renderRecentReceiptsList() {
+      const q = (document.getElementById('recent-rec-search')?.value || '').toLowerCase().trim();
+      const list = state.invoices.filter(inv => {
+        if (!q) return true;
+        return String(inv.id || '').toLowerCase().includes(q) || String(inv.tableName || '').toLowerCase().includes(q);
+      }).slice(0, 40);
+
+      const box = document.getElementById('recent-receipts-list');
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = `<div class="text-center py-10 text-cream/45 text-sm">មិនទាន់មានវិក្កយបត្រទេ</div>`;
+        return;
+      }
+      box.innerHTML = list.map(inv => {
+        const dt = new Date(inv.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const itemSummary = (inv.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
+        return `
+          <div class="bg-bgPanel rounded-xl p-3 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-xs text-gold">${escHtml(inv.id)}</span>
+                <span class="text-xs font-bold text-cream">${escHtml(inv.tableName)}</span>
+                <span class="text-[11px] text-cream/50">${dt}</span>
+              </div>
+              <div class="text-[11px] text-cream/65 truncate mt-0.5">${escHtml(itemSummary)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="font-extrabold text-sm text-goldBright mr-1">${fmtUSD(inv.total)}</span>
+              <button onclick="closeModal('modal-recent-receipts'); reprintInvoice('${inv.id}');"
+                class="px-2.5 py-1.5 rounded-lg bg-bgCard border border-white/15 text-xs text-cream hover:border-gold">
+                👁️ មើល
+              </button>
+              <button onclick="reprintCopyById('${inv.id}')"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-xs hover:bg-emerald-500/30">
+                🖨️ ព្រីន ១ សន្លឹកទៀត
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function reprintCopyById(id) {
+      const inv = state.invoices.find(x => x.id === id);
+      if (!inv) return;
+      closeModal('modal-recent-receipts');
+      openReceiptModal(inv);
+      setTimeout(() => printCustomerCopyTicket(), 120);
     }
 
     function printActiveTicket() {
