@@ -496,11 +496,11 @@
       <section id="view-tables" class="view-section hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-xl font-bold text-goldBright">🪑 គ្រប់គ្រងតុ (ថែម / ថយ / កែតុ)</h2>
-            <p class="text-xs text-cream/60">ចុចលើតុដើម្បីបើកលក់ ឬចុច «+ ថែមតុថ្មី» / «✏️ កែ» / «🗑️» ដើម្បីកែសម្រួល (Sync គ្រប់ម៉ាស៊ីន)</p>
+            <h2 class="text-xl font-bold text-goldBright">🪑 គ្រប់គ្រងតុ (Tables)</h2>
+            <p id="tables-view-subtitle" class="text-xs text-cream/60">ចុចលើតុដើម្បីបើកលក់ ឬផ្ទេរតុ (បើកសោម្ចាស់ហាងដើម្បីថែម / កែ / លុបតុ)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button onclick="openTableEditModal(null)" class="px-3.5 py-2 rounded-xl bg-goldBright text-bgMain font-extrabold hover:opacity-90 active:scale-95 transition">
+            <button id="btn-add-table-admin" onclick="openTableEditModal(null)" class="hidden px-3.5 py-2 rounded-xl bg-goldBright text-bgMain font-extrabold hover:opacity-90 active:scale-95 transition">
               + ថែមតុថ្មី
             </button>
             <button onclick="syncWuKongCloudData(true)" class="px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/40 text-sky-300 font-bold">🔄 Sync តុឥឡូវ</button>
@@ -1691,7 +1691,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=25', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=26', { updateViaCache: 'none' })
           .then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
           })
@@ -2605,6 +2605,14 @@
     function updateRoleUI() {
       const adminSec = document.getElementById('admin-nav-section');
       if (adminSec) adminSec.classList.toggle('hidden', !ui.isAdmin);
+      const addTblBtn = document.getElementById('btn-add-table-admin');
+      if (addTblBtn) addTblBtn.classList.toggle('hidden', !ui.isAdmin);
+      const tblSub = document.getElementById('tables-view-subtitle');
+      if (tblSub) {
+        tblSub.textContent = ui.isAdmin
+          ? 'ចុចលើតុដើម្បីបើកលក់ ឬចុច «+ ថែមតុថ្មី» / «✏️» / «🗑️» ដើម្បីកែសម្រួល (Sync គ្រប់ម៉ាស៊ីន)'
+          : 'ចុចលើតុដើម្បីបើកលក់ ឬផ្ទេរតុ (បើកសោម្ចាស់ហាងដើម្បីថែម / កែ / លុបតុ)';
+      }
       const lockIcon = document.getElementById('admin-lock-icon');
       if (lockIcon) lockIcon.textContent = ui.isAdmin ? '🔓' : '🔒';
       const sbBtn = document.getElementById('sidebar-role-btn');
@@ -2616,6 +2624,8 @@
         sbBtn.innerHTML = '<span>🔓</span> <span>បើកសោម្ចាស់ហាង (PIN)</span>';
         mobBtn.textContent = 'បុគ្គលិក';
       }
+      if (ui.activeTab === 'tables') renderTables();
+      if (ui.activeTab === 'expenses') renderExpenses();
     }
 
     // ==================== INLINE TABLES & TRANSFER ====================
@@ -3294,6 +3304,10 @@
 
     // ==================== FULL TABLES VIEW (ADD / EDIT / DELETE TABLES) ====================
     function openTableEditModal(tableId = null) {
+      if (!ui.isAdmin) {
+        showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីថែម ឬកែសម្រួលតុ!', 'error');
+        return;
+      }
       const t = tableId ? state.tables.find(x => x.id === tableId) : null;
       document.getElementById('table-edit-title').textContent = t ? `✏️ កែសម្រួល៖ ${t.name}` : '🪑 បន្ថែមតុថ្មី';
       document.getElementById('te-id').value = t ? t.id : '';
@@ -3311,6 +3325,10 @@
 
     function saveTableEdit(e) {
       e.preventDefault();
+      if (!ui.isAdmin) {
+        showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែសម្រួលតុ!', 'error');
+        return;
+      }
       const id = document.getElementById('te-id').value.trim();
       const name = document.getElementById('te-name').value.trim();
       const zone = document.getElementById('te-zone').value || 'FLOOR1';
@@ -3334,6 +3352,10 @@
     }
 
     function deleteTableById(tableId) {
+      if (!ui.isAdmin) {
+        showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបតុ!', 'error');
+        return;
+      }
       const tbl = state.tables.find(x => x.id === tableId);
       if (!tbl) return;
       if (state.tables.length <= 1) {
@@ -3374,12 +3396,12 @@
                 <div class="font-bold text-base text-cream truncate">${escHtml(t.name)}</div>
                 <div class="text-[10px] text-cream/45">${zLbl}</div>
               </div>
-              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+              ${ui.isAdmin ? `<div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
                 <button type="button" onclick="openTableEditModal('${t.id}')" title="កែឈ្មោះ / ជាន់"
                   class="px-1.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-gold hover:border-gold text-[11px]">✏️</button>
                 <button type="button" onclick="deleteTableById('${t.id}')" title="លុបតុ"
                   class="px-1.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-red-400 hover:border-red-400 text-[11px]">🗑️</button>
-              </div>
+              </div>` : ''}
             </div>
             <div class="mt-2.5 flex items-end justify-between gap-2">
               <div>
@@ -5054,7 +5076,9 @@
           <td class="p-3 text-xs">${labels[e.unit] || e.unit}</td>
           <td class="p-3 font-bold text-red-400">${fmtUSD(e.amount)}</td>
           <td class="p-3 text-right">
-            <button onclick="deleteExpense('${e.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>
+            ${(ui.isAdmin || getLocalIsoDate(e.date) >= getLocalIsoDate())
+              ? `<button onclick="deleteExpense('${e.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>`
+              : `<span class="text-[11px] text-cream/35" title="ត្រូវការ PIN ម្ចាស់ហាង">🔒</span>`}
           </td>
         </tr>`).join('');
     }

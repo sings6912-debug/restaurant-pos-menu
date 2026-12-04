@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wukong-pos-2in1-v25';
+const CACHE_NAME = 'wukong-pos-2in1-v26';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
   './manifest_2in1.json',
