@@ -188,6 +188,9 @@
               <span>🖨️</span> <span>ជួរផ្ទះបាយ ៥ ម៉ាស៊ីន</span>
               <span id="nav-kitchen-badge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-gold/20 text-gold font-semibold hidden">0</span>
             </button>
+            <button onclick="openShiftCloseModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition mt-1">
+              <span>✈️</span> <span>បិទបញ្ជីវេន (ផ្ញើ Telegram)</span>
+            </button>
           </nav>
         </div>
 
@@ -274,6 +277,11 @@
                 <!-- Reprint Recent Receipts (No PIN needed for customer copy) -->
                 <button onclick="openRecentReceiptsModal()" class="px-2.5 py-2 rounded-xl bg-gold/15 border border-gold/35 text-gold text-xs font-bold hover:bg-gold/25 transition">
                   🧾 បុងចាស់ៗ
+                </button>
+
+                <!-- Staff Shift Close Button (No PIN needed) -->
+                <button onclick="openShiftCloseModal()" class="px-2.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-sky-500/25 transition">
+                  ✈️ បិទវេន
                 </button>
 
                 <!-- Incoming Online QR Orders -->
@@ -1218,17 +1226,47 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SHIFT CLOSE & TELEGRAM ==================== -->
+  <!-- ==================== MODAL: STAFF SHIFT CLOSE & TELEGRAM ==================== -->
   <div id="modal-shift" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-bgCard border border-sky-400/30 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+    <div class="bg-bgCard border border-sky-400/30 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-sky-300">✈️ របាយការណ៍បិទវេនប្រចាំថ្ងៃ</h3>
-        <button onclick="closeModal('modal-shift')" class="text-cream/60 hover:text-white">✕</button>
+        <div>
+          <h3 class="font-bold text-sky-300 text-base">✈️ បិទបញ្ជីវេនប្រចាំថ្ងៃ (Staff Shift Close)</h3>
+          <p class="text-[11px] text-cream/60">បុគ្គលិកអាចរាប់លុយក្នុងថត ព្រីនបុងបិទវេន និងផ្ញើចូល Telegram ម្ចាស់ហាងបានភ្លាមៗ</p>
+        </div>
+        <button onclick="closeModal('modal-shift')" class="text-cream/60 hover:text-white text-lg">✕</button>
       </div>
+
+      <!-- Cashier Name & Actual Cash Count -->
+      <div class="bg-bgPanel rounded-xl p-3 border border-white/10 mb-3 flex flex-col gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div>
+            <label class="block text-cream/65 mb-1">ឈ្មោះបុគ្គលិកបិទវេន</label>
+            <input id="shift-staff-name" type="text" oninput="rebuildShiftReportText()" placeholder="ឧ. សុខា / Cashier 1"
+              class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-cream focus:outline-none focus:border-gold" />
+          </div>
+          <div>
+            <label class="block text-cream/65 mb-1">លុយរាប់ជាក់ស្តែង ($)</label>
+            <input id="shift-counted-usd" type="number" step="0.01" min="0" oninput="rebuildShiftReportText()" placeholder="0.00"
+              class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 font-bold text-goldBright focus:outline-none focus:border-gold" />
+          </div>
+          <div>
+            <label class="block text-cream/65 mb-1">លុយរាប់ជាក់ស្តែង (៛)</label>
+            <input id="shift-counted-khr" type="number" step="100" min="0" oninput="rebuildShiftReportText()" placeholder="0"
+              class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 font-bold text-cream focus:outline-none focus:border-gold" />
+          </div>
+        </div>
+        <div id="shift-drawer-diff-bar" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-bgCard/80 border border-white/5 flex items-center justify-between">
+          <span class="text-cream/60">សាច់ប្រាក់ត្រូវសល់ក្នុងថត៖ <b id="shift-sys-cash-lbl" class="text-cream">$0.00</b></span>
+          <span id="shift-diff-lbl" class="font-bold text-cream/70">មិនទាន់បញ្ចូលលុយរាប់</span>
+        </div>
+      </div>
+
       <textarea id="shift-report-text" rows="12" readonly class="w-full bg-bgMain border border-white/10 rounded-xl p-3 text-xs font-mono text-cream mb-3 focus:outline-none"></textarea>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-bgPanel border border-gold/30 text-gold font-semibold text-xs">📋 ចម្លងសារ (Copy)</button>
-        <button onclick="sendShiftTelegram()" class="py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs hover:bg-sky-400">✈️ ផ្ញើទៅ Telegram</button>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-bgPanel border border-gold/30 text-gold font-semibold text-xs">📋 ចម្លងសារ</button>
+        <button onclick="printShiftCloseReceipt()" class="py-2.5 rounded-xl bg-bgPanel border border-emerald-400/40 text-emerald-300 font-bold text-xs">🖨️ ព្រីន 80mm</button>
+        <button onclick="sendShiftTelegram()" class="py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs hover:bg-sky-400">✈️ ផ្ញើ Telegram</button>
       </div>
     </div>
   </div>
@@ -3537,12 +3575,70 @@
       });
     }
 
-    function openShiftCloseModal() {
-      const s = computeDashboardStats();
+    function computeTodayShiftStats() {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const invs = state.invoices.filter(i => String(i.date || '').slice(0, 10) === todayIso);
+      const exps = state.expenses.filter(e => String(e.date || '').slice(0, 10) === todayIso);
+      let nRev = 0, hRev = 0, cashRev = 0, abaRev = 0, nOrders = 0, hOrders = 0;
+      invs.forEach(i => {
+        nRev += Number(i.noodlesTotal) || 0;
+        hRev += Number(i.hotpotTotal) || 0;
+        if ((Number(i.noodlesTotal) || 0) > 0) nOrders++;
+        if ((Number(i.hotpotTotal) || 0) > 0) hOrders++;
+        if (i.paymentMethod === 'ABA') abaRev += Number(i.total) || 0;
+        else cashRev += Number(i.total) || 0;
+      });
+      let nExp = 0, hExp = 0;
+      exps.forEach(e => {
+        const amt = Number(e.amount) || 0;
+        if (e.unit === 'NOODLES') nExp += amt;
+        else if (e.unit === 'HOTPOT') hExp += amt;
+        else { nExp += amt / 2; hExp += amt / 2; }
+      });
+      const totalExp = nExp + hExp;
+      const expectedDrawerCash = Math.max(0, cashRev - totalExp);
+      return {
+        nRev, hRev, totalRev: nRev + hRev, cashRev, abaRev, nOrders, hOrders, totalOrders: invs.length,
+        nExp, hExp, totalExp, nProfit: nRev - nExp, hProfit: hRev - hExp,
+        totalProfit: (nRev + hRev) - totalExp, expectedDrawerCash
+      };
+    }
+
+    function rebuildShiftReportText() {
+      const s = computeTodayShiftStats();
       const today = new Date().toLocaleDateString('en-GB');
-      const report = [
+      const nowTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      const staffName = (document.getElementById('shift-staff-name')?.value || '').trim();
+      const cUsd = parseFloat(document.getElementById('shift-counted-usd')?.value) || 0;
+      const cKhr = parseFloat(document.getElementById('shift-counted-khr')?.value) || 0;
+      const rate = state.settings.exchangeRate || 4000;
+      const hasCounted = (document.getElementById('shift-counted-usd')?.value !== '') || (document.getElementById('shift-counted-khr')?.value !== '');
+      const countedTotalUsd = Number((cUsd + cKhr / rate).toFixed(2));
+      const diffUsd = Number((countedTotalUsd - s.expectedDrawerCash).toFixed(2));
+
+      const sysCashLbl = document.getElementById('shift-sys-cash-lbl');
+      const diffLbl = document.getElementById('shift-diff-lbl');
+      if (sysCashLbl) sysCashLbl.textContent = fmtUSD(s.expectedDrawerCash);
+      if (diffLbl) {
+        if (!hasCounted) {
+          diffLbl.textContent = 'មិនទាន់បញ្ចូលលុយរាប់';
+          diffLbl.className = 'font-bold text-cream/60';
+        } else if (Math.abs(diffUsd) < 0.01) {
+          diffLbl.textContent = '✅ គ្រប់ចំនួនល្មម ($0.00)';
+          diffLbl.className = 'font-bold text-hotpot';
+        } else if (diffUsd > 0) {
+          diffLbl.textContent = `លើស +${fmtUSD(diffUsd)}`;
+          diffLbl.className = 'font-bold text-sky-300';
+        } else {
+          diffLbl.textContent = `⚠️ ខ្វះ -${fmtUSD(Math.abs(diffUsd))}`;
+          diffLbl.className = 'font-bold text-red-400';
+        }
+      }
+
+      const lines = [
         `📊 របាយការណ៍បិទវេន — ${state.settings.shopName}`,
-        `📅 ថ្ងៃទី: ${today} (${state.settings.address})`,
+        `📅 ថ្ងៃទី: ${today} ម៉ោង ${nowTime} (${BRANCH_ID})`,
+        staffName ? `👤 បុគ្គលិកបិទវេន: ${staffName}` : '',
         `────────────────────`,
         `🌶️ ហាងមីហឹរ (Spicy Noodles):`,
         `  • ចំណូល: ${fmtUSD(s.nRev)} (${s.nOrders} បុង)`,
@@ -3558,10 +3654,32 @@
         `  • ចំណូលសរុប: ${fmtUSD(s.totalRev)} (${fmtKHR(s.totalRev)})`,
         `  • សាច់ប្រាក់: ${fmtUSD(s.cashRev)} | ABA: ${fmtUSD(s.abaRev)}`,
         `  • ចំណាយសរុប: ${fmtUSD(s.totalExp)}`,
-        `  • ចំណេញសុទ្ធរួម: ${fmtUSD(s.totalProfit)}`
-      ].join('\n');
-      document.getElementById('shift-report-text').value = report;
+        `  • សាច់ប្រាក់ត្រូវសល់ក្នុងថត: ${fmtUSD(s.expectedDrawerCash)}`,
+        hasCounted ? `  • លុយរាប់ជាក់ស្តែង: ${fmtUSD(countedTotalUsd)} (${Math.abs(diffUsd) < 0.01 ? 'គ្រប់ល្មម ✓' : (diffUsd > 0 ? 'លើស +' + fmtUSD(diffUsd) : 'ខ្វះ -' + fmtUSD(Math.abs(diffUsd)))})` : ''
+      ].filter(Boolean);
+
+      document.getElementById('shift-report-text').value = lines.join('
+');
+    }
+
+    function openShiftCloseModal() {
+      toggleSidebar(false);
+      if (sb && navigator.onLine) {
+        syncWuKongCloudData(false).then(() => {
+          rebuildShiftReportText();
+        });
+      }
+      rebuildShiftReportText();
       openModal('modal-shift');
+    }
+
+    function printShiftCloseReceipt() {
+      const text = document.getElementById('shift-report-text')?.value || '';
+      const area = document.getElementById('print-area');
+      if (area) {
+        area.innerHTML = `<pre style="white-space:pre-wrap; font-family:monospace; font-size:11px; line-height:1.45;">${escHtml(text)}</pre>`;
+        window.print();
+      }
     }
 
     function copyShiftReport() {
