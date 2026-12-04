@@ -86,6 +86,10 @@
         margin-bottom: 12px;
       }
     }
+    .pin-mask-input {
+      -webkit-text-security: disc;
+      text-security: disc;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-bgMain text-cream selection:bg-gold/30">
@@ -674,7 +678,7 @@
               </div>
               <div>
                 <label class="block text-xs text-cream/70 mb-1">លេខកូដ PIN ម្ចាស់ហាង</label>
-                <input id="set-pin" type="password" maxlength="8" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+                <input id="set-pin" type="text" inputmode="numeric" autocomplete="off" data-lpignore="true" maxlength="8" class="pin-mask-input w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
               </div>
             </div>
             <button onclick="saveSettings()" class="mt-1 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm hover:opacity-90 transition">
@@ -912,9 +916,9 @@
         <button onclick="closeModal('modal-pin')" class="text-cream/60 hover:text-white">✕</button>
       </div>
       <p class="text-xs text-cream/60 mb-3">តម្រូវឱ្យមានលេខកូដសម្ងាត់ម្ចាស់ហាងដើម្បីបើកផ្ទាំងគ្រប់គ្រង។</p>
-      <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
+      <input id="pin-input" type="text" inputmode="numeric" autocomplete="off" data-lpignore="true" maxlength="8" placeholder="••••"
         onkeydown="if(event.key==='Enter') verifyPin()"
-        class="w-full text-center tracking-[0.5em] text-xl font-bold bg-bgPanel border border-white/15 rounded-xl py-3 mb-3 text-cream focus:outline-none focus:border-gold" />
+        class="pin-mask-input w-full text-center tracking-[0.5em] text-xl font-bold bg-bgPanel border border-white/15 rounded-xl py-3 mb-3 text-cream focus:outline-none focus:border-gold" />
       <div id="pin-error" class="text-xs text-red-400 text-center mb-2 hidden">លេខកូដ PIN មិនត្រឹមត្រូវទេ!</div>
       <button onclick="verifyPin()" class="w-full py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm">ដោះសោ (Unlock)</button>
     </div>
