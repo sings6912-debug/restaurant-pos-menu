@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wukong-pos-2in1-v23';
+const CACHE_NAME = 'wukong-pos-2in1-v24';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
   './manifest_2in1.json',
@@ -15,7 +15,14 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       await cache.addAll(CORE_ASSETS);
-      await Promise.all(OPTIONAL_CDN_ASSETS.map((u) => cache.add(new Request(u, { mode: 'no-cors' })).catch(() => {})));
+      await Promise.all(
+        OPTIONAL_CDN_ASSETS.map(async (url) => {
+          try {
+            const res = await fetch(new Request(url, { mode: 'no-cors' }));
+            if (res) await cache.put(url, res);
+          } catch (_) {}
+        })
+      );
     }).then(() => self.skipWaiting())
   );
 });
