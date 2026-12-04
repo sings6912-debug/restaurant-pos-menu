@@ -2095,6 +2095,19 @@
       showToast(`🥢 បានថែម "${addonProd.name}" ចូល "${bowl.name}"!`, 'success');
     }
 
+    function updateNestedAddonQty(bowlIdx, addonIdx, delta) {
+      const tbl = getActiveTable();
+      const bowl = tbl.items[bowlIdx];
+      if (!bowl || !Array.isArray(bowl.addons) || !bowl.addons[addonIdx]) return;
+      bowl.addons[addonIdx].qty = (Number(bowl.addons[addonIdx].qty) || 1) + delta;
+      if (bowl.addons[addonIdx].qty <= 0) {
+        bowl.addons.splice(addonIdx, 1);
+      }
+      saveState(true);
+      renderCart();
+      renderInlineTableStrip();
+    }
+
     function removeNestedAddon(bowlIdx, addonIdx) {
       const tbl = getActiveTable();
       const bowl = tbl.items[bowlIdx];
@@ -2357,13 +2370,29 @@
             </div>`;
           }
 
-          const nestedAddonsHtml = (Array.isArray(it.addons) && it.addons.length)
-            ? `<div class="pl-3 border-l-2 border-amber-400/50 flex flex-wrap gap-1 mt-0.5">
+          const hasAddons = Array.isArray(it.addons) && it.addons.length > 0;
+          const baseLineTotal = (Number(it.price) || 0) * (Number(it.qty) || 1);
+          const addonsPerBowl = hasAddons
+            ? it.addons.reduce((s, a) => s + ((Number(a.price) || 0) * (Number(a.qty) || 1)), 0)
+            : 0;
+          const priceBreakdownHtml = hasAddons
+            ? `<span class="text-cream/80 font-semibold">${fmtUSD(baseLineTotal)}</span>
+               <span class="text-amber-300 font-semibold">+ ថែម ${fmtUSD(addonsPerBowl * it.qty)}</span>
+               <span class="text-goldBright font-extrabold bg-gold/15 px-1.5 py-0.2 rounded">= ${fmtUSD(lineTotal)}</span>`
+            : `<span class="text-gold font-bold">${fmtUSD(lineTotal)}</span>`;
+
+          const nestedAddonsHtml = hasAddons
+            ? `<div class="pl-2.5 border-l-2 border-amber-400/60 flex flex-col gap-1 mt-0.5">
                 ${it.addons.map((ad, aIdx) => `
-                  <span class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/30">
-                    + ${escHtml(ad.name)} x${ad.qty} (${fmtUSD(ad.price * ad.qty)})
-                    <button onclick="removeNestedAddon(${idx}, ${aIdx})" class="text-red-300 hover:text-white font-bold ml-0.5">×</button>
-                  </span>`).join('')}
+                  <div class="flex items-center justify-between gap-1.5 text-[11px] px-2 py-1 rounded-lg bg-amber-500/12 text-amber-100 border border-amber-400/30">
+                    <span class="truncate">+ ${escHtml(ad.name)} <b class="text-amber-300">(${fmtUSD(ad.price * ad.qty)})</b></span>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="updateNestedAddonQty(${idx}, ${aIdx}, -1)" class="w-5 h-5 rounded bg-bgCard text-cream font-bold leading-none">-</button>
+                      <span class="w-4 text-center font-bold text-[10px]">${ad.qty}</span>
+                      <button onclick="updateNestedAddonQty(${idx}, ${aIdx}, 1)" class="w-5 h-5 rounded bg-bgCard text-cream font-bold leading-none">+</button>
+                      <button onclick="removeNestedAddon(${idx}, ${aIdx})" title="ដកគ្រឿងថែមចេញ" class="w-5 h-5 rounded bg-red-500/20 text-red-300 hover:text-white font-bold leading-none">×</button>
+                    </div>
+                  </div>`).join('')}
                </div>`
             : '';
 
@@ -2376,7 +2405,7 @@
                     <span class="text-xs sm:text-sm font-bold text-cream truncate">${escHtml(it.name)}</span>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-cream/55">
-                    <span class="text-gold font-bold">${fmtUSD(lineTotal)}</span>
+                    ${priceBreakdownHtml}
                     ${unsent > 0 ? `<span class="text-amber-400">• ថ្មី (${unsent})</span>` : `<span class="text-hotpot">• ផ្ញើរួច ✓</span>`}
                     ${it.note ? `<span class="text-goldBright bg-gold/15 border border-gold/30 px-1.5 py-0.2 rounded">📝 ${escHtml(it.note)}</span>` : ''}
                   </div>
@@ -2403,7 +2432,8 @@
       document.getElementById('cart-grand-khr').textContent = fmtKHR(totals.total);
 
       const totalCount = table.items.reduce((s, i) => s + i.qty, 0);
-      document.getElementById('mob-cart-count').textContent = totalCount;
+      const totalAddonCount = table.items.reduce((s, i) => s + (Array.isArray(i.addons) ? i.addons.reduce((sa, a) => sa + (Number(a.qty) || 1) * i.qty, 0) : 0), 0);
+      document.getElementById('mob-cart-count').textContent = totalAddonCount > 0 ? `${totalCount} (+${totalAddonCount} ថែម)` : totalCount;
       document.getElementById('mob-cart-total').textContent = fmtUSD(totals.total);
     }
 
@@ -2780,15 +2810,21 @@
         changeUsd = Math.max(0, receivedUsd - totals.total);
       }
 
-      // Deduct stock locally & on Supabase
-      scopedItems.forEach(cartItem => {
-        const m = state.menu.find(x => x.id === cartItem.id);
+      // Deduct stock locally & on Supabase (including nested add-ons)
+      const deductProductStock = (prodId, usedQty) => {
+        const m = state.menu.find(x => String(x.id) === String(prodId));
         if (m) {
-          m.stock = Math.max(0, m.stock - cartItem.qty);
+          m.stock = Math.max(0, m.stock - usedQty);
           if (sb && navigator.onLine) {
-            sb.from('pos_products').update({ qty: m.stock, updated_at: new Date().toISOString() })
-              .eq('id', String(m.id)).eq('branch_id', BRANCH_ID).catch(() => {});
+            sbSafe(sb.from('pos_products').update({ qty: m.stock, updated_at: new Date().toISOString() })
+              .eq('id', String(m.id)).eq('branch_id', BRANCH_ID));
           }
+        }
+      };
+      scopedItems.forEach(cartItem => {
+        deductProductStock(cartItem.id, cartItem.qty);
+        if (Array.isArray(cartItem.addons)) {
+          cartItem.addons.forEach(ad => deductProductStock(ad.id, (Number(ad.qty) || 1) * (Number(cartItem.qty) || 1)));
         }
       });
 
@@ -2826,7 +2862,7 @@
       saveState(true);
 
       if (sb && navigator.onLine) {
-        sb.from('pos_orders').upsert({
+        sbSafe(sb.from('pos_orders').upsert({
           id: String(invoice.id),
           branch_id: BRANCH_ID,
           customer_name: invoice.tableName,
@@ -2837,7 +2873,7 @@
           order_data: invoice.items,
           note: `[2-in-1 ${invoice.paymentMethod} Noodles:${invoice.noodlesTotal.toFixed(2)} | HotPot:${invoice.hotpotTotal.toFixed(2)}]`,
           timestamp: Date.now()
-        }, { onConflict: 'id' }).catch(() => {});
+        }, { onConflict: 'id' }));
         sbSafe(sb.from('branch_store').update({ updated_at: new Date().toISOString() }).eq('branch_id', BRANCH_ID));
       }
 
@@ -2884,10 +2920,10 @@
       state.expenses.unshift(exp);
       saveState(false);
       if (sb && navigator.onLine) {
-        sb.from('pos_expenses').upsert({
+        sbSafe(sb.from('pos_expenses').upsert({
           id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
           note: `${exp.desc} [${exp.unit}]`, timestamp: Date.now(), date: exp.date
-        }, { onConflict: 'id' }).catch(() => {});
+        }, { onConflict: 'id' }));
       }
       closeModal('modal-quick-expense');
       if (ui.activeTab === 'dashboard') renderDashboard();
@@ -2916,14 +2952,21 @@
           <span>${dt}</span>
         </div>
         <div class="border-t border-b border-dashed border-black py-1.5 mb-2">
-          ${inv.items.map(it => `
-            <div class="flex justify-between">
-              <span>${escHtml(it.name)} x${it.qty}</span>
-              <span>${fmtUSD(getItemLineTotal(it))}</span>
-            </div>
-            ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `<div class="text-[10px] pl-2">+ ${escHtml(a.name)} x${a.qty}</div>`).join('') : ''}
-            ${it.note ? `<div class="text-[10px] pl-2">- ${escHtml(it.note)}</div>` : ''}
-          `).join('')}
+          ${inv.items.map(it => {
+            const baseSub = (Number(it.price) || 0) * (Number(it.qty) || 1);
+            return `
+              <div class="flex justify-between">
+                <span>${escHtml(it.name)} x${it.qty}</span>
+                <span>${fmtUSD(baseSub)}</span>
+              </div>
+              ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `
+                <div class="flex justify-between text-[10px] pl-2">
+                  <span>+ ${escHtml(a.name)} x${(Number(a.qty) || 1) * (Number(it.qty) || 1)}</span>
+                  <span>${fmtUSD((Number(a.price) || 0) * (Number(a.qty) || 1) * (Number(it.qty) || 1))}</span>
+                </div>`).join('') : ''}
+              ${it.note ? `<div class="text-[10px] pl-2">- ${escHtml(it.note)}</div>` : ''}
+            `;
+          }).join('')}
         </div>
         ${inv.discount > 0 ? `<div class="flex justify-between text-[11px]"><span>បញ្ចុះតម្លៃ (Discount):</span><span>-${fmtUSD(inv.discount)}</span></div>` : ''}
         <div class="flex justify-between font-bold text-sm">
@@ -3235,10 +3278,10 @@
       state.expenses.unshift(exp);
       saveState(false);
       if (sb && navigator.onLine) {
-        sb.from('pos_expenses').upsert({
+        sbSafe(sb.from('pos_expenses').upsert({
           id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
           note: `${exp.desc} [${exp.unit}]`, timestamp: Date.now(), date: exp.date
-        }, { onConflict: 'id' }).catch(() => {});
+        }, { onConflict: 'id' }));
       }
       document.getElementById('expense-form').reset();
       document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
@@ -3309,8 +3352,8 @@
         m.stock += add;
         saveState(false);
         if (sb && navigator.onLine) {
-          sb.from('pos_products').update({ qty: m.stock, updated_at: new Date().toISOString() })
-            .eq('id', String(m.id)).eq('branch_id', BRANCH_ID).catch(() => {});
+          sbSafe(sb.from('pos_products').update({ qty: m.stock, updated_at: new Date().toISOString() })
+            .eq('id', String(m.id)).eq('branch_id', BRANCH_ID));
         }
         renderMenuAdmin();
         showToast(`+10 ស្តុកសម្រាប់ ${m.name}`, 'success');
@@ -3641,8 +3684,8 @@
           curSys.storePin = state.settings.adminPin;
           curSys.bakongId = state.settings.bakongId;
           curSys.bakongName = state.settings.bakongName;
-          sbSafe(sb.from('branch_store').upsert({ branch_id: BRANCH_ID, sys_settings: curSys, updated_at: new Date().toISOString() }, { onConflict: 'branch_id' }));
-        }).catch(() => {});
+          sbSafe(sbSafe(sb.from('branch_store').upsert({ branch_id: BRANCH_ID, sys_settings: curSys, updated_at: new Date().toISOString() }, { onConflict: 'branch_id' }));
+        }));
       }
       showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជី «ថែមអី / ថយអី» ជោគជ័យ!', 'success');
     }
@@ -3725,7 +3768,7 @@
       updateShopBranding();
       document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
       switchTab('pos');
-      checkPrintBridge(false);
+      if (location.protocol !== 'https:' || !String(state.settings.bridgeUrl || '').includes('localhost')) checkPrintBridge(false);
       syncWuKongCloudData(false);
       fetchOnlineOrders(false);
       setInterval(() => {
