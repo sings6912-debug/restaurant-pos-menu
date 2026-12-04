@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SKM POS 2-in-1 Pro — មីហឹរ + Hot Pot (WuKong)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1714'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle'%3E%F0%9F%8D%9C%3C/text%3E%3C/svg%3E" />
+  <script>
+    (function() {
+      const origWarn = console.warn;
+      console.warn = function(...args) {
+        if (args[0] && String(args[0]).includes('cdn.tailwindcss.com should not be used in production')) return;
+        return origWarn.apply(console, args);
+      };
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1052,8 +1061,8 @@
         <button onclick="closeModal('modal-receipt')" class="text-cream/60 hover:text-white">✕</button>
       </div>
       <div id="receipt-printer-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3 text-xs"></div>
-      <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl flex justify-center">
-        <div id="print-area" class="w-[300px] bg-white text-black p-4 rounded-lg shadow font-mono text-xs leading-relaxed"></div>
+      <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl">
+        <div id="print-area" class="w-[300px] mx-auto h-fit bg-white text-black p-4 rounded-lg shadow font-mono text-xs leading-relaxed"></div>
       </div>
       <div class="grid grid-cols-2 gap-2.5 mt-4">
         <button onclick="printAllStationsOneClick()" class="py-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-90">
@@ -2098,6 +2107,7 @@
       const ex = bowl.addons.find(a => a.id === addonProd.id);
       if (ex) ex.qty += 1;
       else bowl.addons.push({ id: addonProd.id, name: addonProd.name, price: addonProd.price, qty: 1 });
+      mergeDuplicateCartRows(tbl);
       saveState(true);
       renderCart();
       renderInlineTableStrip();
@@ -2127,7 +2137,44 @@
       renderInlineTableStrip();
     }
 
-    // ==================== CART, SPICE 0-7, BROTHS & SPLIT BOWL ====================
+    // ==================== CART, SPICE 0-7, BROTHS & AUTO-MERGE ====================
+    function getItemSignature(it) {
+      const normNote = String(it.note || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .sort()
+        .join(', ');
+      const normAddons = Array.isArray(it.addons)
+        ? it.addons
+            .map(a => `${a.id}:${Number(a.qty) || 1}`)
+            .sort()
+            .join('|')
+        : '';
+      return `${String(it.id)}||${normNote}||${normAddons}`;
+    }
+
+    function mergeDuplicateCartRows(table) {
+      if (!table || !Array.isArray(table.items) || table.items.length < 2) return false;
+      const seen = new Map();
+      const merged = [];
+      let didMerge = false;
+      table.items.forEach(it => {
+        const sig = getItemSignature(it);
+        if (seen.has(sig)) {
+          const target = seen.get(sig);
+          target.qty = (Number(target.qty) || 1) + (Number(it.qty) || 1);
+          target.sentQty = (Number(target.sentQty) || 0) + (Number(it.sentQty) || 0);
+          didMerge = true;
+        } else {
+          seen.set(sig, it);
+          merged.push(it);
+        }
+      });
+      if (didMerge) table.items = merged;
+      return didMerge;
+    }
+
     function addToCart(menuId) {
       const item = state.menu.find(m => m.id === menuId);
       if (!item) return;
@@ -2149,6 +2196,7 @@
           addons: []
         });
       }
+      mergeDuplicateCartRows(table);
       saveState(true);
       renderCart();
       renderInlineTableStrip();
@@ -2197,8 +2245,12 @@
       else parts = parts.filter(p => p !== tag);
       if (!already) parts.push(tag);
       it.note = parts.join(', ');
+      if (mergeDuplicateCartRows(table)) {
+        showToast('🔗 បានបូកបញ្ចូលមុខម្ហូបដូចគ្នាជាជួរតែមួយ!', 'info');
+      }
       saveState(true);
       renderCart();
+      renderInlineTableStrip();
     }
 
     function getQuickNotePresets() {
@@ -2296,8 +2348,12 @@
       const table = getActiveTable();
       if (ui.editingNoteIdx !== null && table.items[ui.editingNoteIdx]) {
         table.items[ui.editingNoteIdx].note = document.getElementById('note-input').value.trim();
+        if (mergeDuplicateCartRows(table)) {
+          showToast('🔗 បានបូកបញ្ចូលមុខម្ហូបដូចគ្នាជាជួរតែមួយ!', 'info');
+        }
         saveState(true);
         renderCart();
+        renderInlineTableStrip();
       }
       closeModal('modal-note');
     }
@@ -2949,7 +3005,7 @@
     // ==================== RECEIPT & 1-CLICK ALL-STATIONS PRINT ====================
     function openReceiptModal(invoice) {
       ui.activeReceiptInvoice = invoice;
-      ui.activeReceiptStation = 'ALL';
+      ui.activeReceiptStation = 'CASHIER';
       renderReceiptModal();
       openModal('modal-receipt');
     }
