@@ -1,0 +1,26 @@
+{
+  "id": "./pos_2in1_wukong.html?branch=WuKong",
+  "name": "SKM POS 2-in-1 — WuKong",
+  "short_name": "WuKong POS",
+  "description": "ប្រព័ន្ធ POS 2-in-1 មីហឹរ + Hot Pot សម្រាប់ហាង WuKong",
+  "start_url": "./pos_2in1_wukong.html?branch=WuKong",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#120f0d",
+  "theme_color": "#1c1714",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
