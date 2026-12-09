@@ -1,0 +1,54 @@
+name: Build WuKong POS 2-in-1 Windows App (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'pos_2in1_wukong.html'
+      - 'manifest_2in1.json'
+      - 'sw_2in1.js'
+      - 'icon-192.png'
+      - 'icon-512.png'
+      - 'desktop-app/**'
+      - '.github/workflows/build-windows-exe.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Copy latest WuKong POS files into desktop-app/www
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop-app/www | Out-Null
+          Copy-Item -Force pos_2in1_wukong.html desktop-app/www/pos_2in1_wukong.html
+          Copy-Item -Force manifest_2in1.json desktop-app/www/manifest_2in1.json
+          Copy-Item -Force sw_2in1.js desktop-app/www/sw_2in1.js
+          Copy-Item -Force icon-192.png desktop-app/www/icon-192.png
+          Copy-Item -Force icon-512.png desktop-app/www/icon-512.png
+
+      - name: Install Electron dependencies
+        working-directory: desktop-app
+        run: npm install
+
+      - name: Build Windows Portable & Setup .exe
+        working-directory: desktop-app
+        run: npm run build
+
+      - name: Upload WuKong POS Windows .exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WuKong-POS-2in1-Windows-EXE
+          path: desktop-app/dist/*.exe
+          if-no-files-found: error
