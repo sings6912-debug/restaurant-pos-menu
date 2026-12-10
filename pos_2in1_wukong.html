@@ -521,7 +521,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-xl font-bold text-goldBright">🖨️ ជួរផ្ទះបាយ & ម៉ាស៊ីនព្រីន ៥ ស្ថានីយ៍</h2>
-            <p class="text-xs text-cream/60">តាមដានបុងដែលបានបាញ់ទៅម៉ាស៊ីនទឹក, មី, នំ/គ្រឿងថែម, និង Hot Pot</p>
+            <p class="text-xs text-cream/60">តាមដានបុងដែលបានបាញ់ទៅម៉ាស៊ីនទឹក, មី/គ្រឿងថែម, នំ, និង Hot Pot</p>
           </div>
           <button onclick="clearCompletedKitchen()" class="px-3.5 py-2 rounded-xl bg-bgPanel border border-white/10 text-xs text-cream/80 hover:text-white">
             សម្អាតបុងរួចរាល់
@@ -958,11 +958,11 @@
                 <input id="set-pr-DRINKS" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
               <div>
-                <label class="block text-cream/60 mb-1">3. Noodles (ម៉ាស៊ីនមីហឹរ)</label>
+                <label class="block text-cream/60 mb-1">3. Noodles (ម៉ាស៊ីនមីហឹរ / គ្រឿងថែម)</label>
                 <input id="set-pr-NOODLES" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
               <div>
-                <label class="block text-cream/60 mb-1">4. Snacks (ម៉ាស៊ីននំ/គ្រឿងថែម)</label>
+                <label class="block text-cream/60 mb-1">4. Snacks (ម៉ាស៊ីននំតែប៉ុណ្ណោះ)</label>
                 <input id="set-pr-SNACKS" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
               <div class="sm:col-span-2">
@@ -1361,10 +1361,10 @@
         <div>
           <label class="block text-xs text-cream/70 mb-1">ម៉ាស៊ីនព្រីន (Printer Station)</label>
           <select id="mi-printer" onchange="updateMenuStockInputVisibility()" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream">
-            <option value="NOODLES">3. ម៉ាស៊ីនមី (NOODLES)</option>
+            <option value="NOODLES">3. ម៉ាស៊ីនមី / គ្រឿងថែម (NOODLES)</option>
             <option value="HOTPOT">5. ម៉ាស៊ីន Hot Pot (HOTPOT)</option>
             <option value="DRINKS">2. ម៉ាស៊ីនទឹក (DRINKS)</option>
-            <option value="SNACKS">4. ម៉ាស៊ីននំ/គ្រឿងថែម (SNACKS)</option>
+            <option value="SNACKS">4. ម៉ាស៊ីននំ (SNACKS)</option>
             <option value="CASHIER">1. Cashier Only</option>
           </select>
         </div>
@@ -1573,8 +1573,8 @@
       ALL:     { label: 'បោះពុម្ពទាំងអស់ (All)', icon: '📚' },
       CASHIER: { label: '1. Cashier (80mm)', icon: '🧾' },
       DRINKS:  { label: '2. ម៉ាស៊ីនទឹក (Drinks)', icon: '🥤' },
-      NOODLES: { label: '3. ម៉ាស៊ីនមី (Noodles)', icon: '🍜' },
-      SNACKS:  { label: '4. ម៉ាស៊ីននំ/ថែម (Snacks)', icon: '🥟' },
+      NOODLES: { label: '3. ម៉ាស៊ីនមី/គ្រឿងថែម (Noodles)', icon: '🍜' },
+      SNACKS:  { label: '4. ម៉ាស៊ីននំ (Snacks)', icon: '🥟' },
       HOTPOT:  { label: '5. ម៉ាស៊ីន Hot Pot', icon: '🍲' }
     };
 
@@ -1699,7 +1699,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=28', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=29', { updateViaCache: 'none' })
           .then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
           })
@@ -1729,6 +1729,7 @@
           };
           state.pendingSync.deletedOrderIds.forEach(id => deletedOrderIds.add(String(id)));
           state.pendingSync.deletedExpenseIds.forEach(id => deletedExpenseIds.add(String(id)));
+          normalizeStatePrinterStations();
         } else {
           state = {
             menu: JSON.parse(JSON.stringify(DEFAULT_MENU)),
@@ -2158,6 +2159,89 @@
       return '🍜';
     }
 
+    function isSnackItem(cat, name) {
+      const c = String(cat || '').trim();
+      const n = String(name || '').trim();
+      if (/^នំ|គីមប៉ាប់|តាកូយ៉ាគី|takoyaki|kimbap/i.test(n)) return true;
+      if (/គ្រឿងថែម|addon|topping/i.test(c)) return false;
+      return /^នំ|នំ|snack|cake/i.test(c);
+    }
+
+    function isAddonItem(cat, name, id) {
+      const c = String(cat || '').trim();
+      const n = String(name || '').trim();
+      const idStr = String(id || '').toUpperCase();
+      if (isSnackItem(c, n)) return false;
+      return idStr.startsWith('WK_ADD_') || /គ្រឿងថែម|addon|topping/i.test(c) || /ថែម/i.test(n);
+    }
+
+    function resolvePrinterStation(cat, name, unit, savedStation, id) {
+      const c = String(cat || '').trim();
+      const st = String(savedStation || '').trim().toUpperCase();
+      const isHp = /hotpot|ហតផត/i.test(c) || unit === 'HOTPOT';
+      const isDr = /ភេសជ្ជៈ|drink|beverage/i.test(c);
+      const isSnack = isSnackItem(c, name);
+      const isAddon = isAddonItem(c, name, id);
+
+      if (isSnack) return 'SNACKS';
+      if (isDr) return (st === 'CASHIER') ? 'CASHIER' : 'DRINKS';
+      if (isAddon) return (st === 'HOTPOT') ? 'HOTPOT' : 'NOODLES';
+      if (st) return st;
+      if (isHp) return 'HOTPOT';
+      return 'NOODLES';
+    }
+
+    function getItemPrinterStation(it) {
+      if (!it) return 'NOODLES';
+      const menuRef = state.menu.find(m => String(m.id) === String(it.id) || (it.name && m.name === it.name));
+      const cat = it.category || (menuRef && menuRef.category) || '';
+      const unit = it.businessUnit || (menuRef && menuRef.businessUnit) || 'NOODLES';
+      const savedSt = it.printerStation || (menuRef && menuRef.printerStation) || '';
+      return resolvePrinterStation(cat, it.name || (menuRef && menuRef.name) || '', unit, savedSt, it.id);
+    }
+
+    function normalizeStatePrinterStations() {
+      let changed = false;
+      if (Array.isArray(state.menu)) {
+        state.menu.forEach(m => {
+          const fixed = resolvePrinterStation(m.category, m.name, m.businessUnit, m.printerStation, m.id);
+          if (m.printerStation !== fixed) {
+            m.printerStation = fixed;
+            changed = true;
+          }
+        });
+      }
+      if (Array.isArray(state.tables)) {
+        state.tables.forEach(t => {
+          if (Array.isArray(t.items)) {
+            t.items.forEach(it => {
+              const fixed = getItemPrinterStation(it);
+              if (it.printerStation !== fixed) {
+                it.printerStation = fixed;
+                changed = true;
+              }
+            });
+          }
+        });
+      }
+      if (Array.isArray(state.invoices)) {
+        state.invoices.forEach(inv => {
+          if (Array.isArray(inv.items)) {
+            inv.items.forEach(it => {
+              const fixed = getItemPrinterStation(it);
+              if (it.printerStation !== fixed) {
+                it.printerStation = fixed;
+                changed = true;
+              }
+            });
+          }
+        });
+      }
+      if (changed) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+    }
+
     function ensurePendingSyncShape() {
       if (!state.pendingSync || typeof state.pendingSync !== 'object') {
         state.pendingSync = { orders: [], expenses: [], deletedOrderIds: [], deletedExpenseIds: [] };
@@ -2272,13 +2356,15 @@
 
         if (prodRes && Array.isArray(prodRes.data) && prodRes.data.length > 0) {
           const rate = state.settings.exchangeRate || 4000;
+          const legacyAddonFixes = [];
           state.menu = prodRes.data.map((p, i) => {
             const cat = String(p.category || 'មីហឹរ').trim() || 'មីហឹរ';
             const isHp = /hotpot|ហតផត/i.test(cat) || p.business_unit === 'HOTPOT';
-            const isDr = /ភេសជ្ជៈ|drink/i.test(cat);
-            const isAdd = /គ្រឿងថែម|addon|topping|នំ/i.test(cat);
             const bUnit = p.business_unit || (isHp ? 'HOTPOT' : 'NOODLES');
-            const pStation = p.printer_station || (isHp ? 'HOTPOT' : (isDr ? 'DRINKS' : (isAdd ? 'SNACKS' : 'NOODLES')));
+            const pStation = resolvePrinterStation(cat, p.name, bUnit, p.printer_station, p.id);
+            if (String(p.printer_station || '').toUpperCase() === 'SNACKS' && pStation === 'NOODLES') {
+              legacyAddonFixes.push(String(p.id));
+            }
             let priceUsd = parseFloat(p.price) || 0;
             const priceRiel = parseFloat(p.riel) || 0;
             if (priceUsd >= 500 && priceRiel <= 0) priceUsd = priceUsd / rate;
@@ -2296,6 +2382,13 @@
               emoji: resolveEmoji(cat, bUnit)
             };
           });
+          if (legacyAddonFixes.length && sb && navigator.onLine) {
+            sbSafe(sb.from('pos_products')
+              .update({ printer_station: 'NOODLES', updated_at: new Date().toISOString() })
+              .eq('branch_id', BRANCH_ID)
+              .in('id', legacyAddonFixes));
+          }
+          normalizeStatePrinterStations();
         }
 
         // Merge historical paid invoices from Cloud into Dashboard (accurate nested add-on & exact split)
@@ -2489,7 +2582,7 @@
           price: parseFloat(it.price) || (matched ? matched.price : 0),
           category: matched ? matched.category : (it.category || 'មីហឹរ'),
           businessUnit: matched ? matched.businessUnit : (isHp ? 'HOTPOT' : 'NOODLES'),
-          printerStation: matched ? matched.printerStation : (isHp ? 'HOTPOT' : 'NOODLES'),
+          printerStation: matched ? getItemPrinterStation(matched) : resolvePrinterStation(it.category, it.name, isHp ? 'HOTPOT' : 'NOODLES', '', it.id),
           qty: parseInt(it.qty || it.cartQty || 1, 10) || 1,
           sentQty: 0,
           note: String(it.note || ''),
@@ -2881,7 +2974,7 @@
           price: addonProd.price,
           category: addonProd.category,
           businessUnit: bowl.businessUnit || addonProd.businessUnit,
-          printerStation: addonProd.printerStation || bowl.printerStation || 'SNACKS',
+          printerStation: bowl.printerStation === 'HOTPOT' ? 'HOTPOT' : 'NOODLES',
           qty: 1,
           sentQty: 0,
           note: `ថែមចូល៖ ${bowl.name}`,
@@ -3638,7 +3731,7 @@
         const diff = it.qty - (it.sentQty || 0);
         if (diff > 0) {
           totalUnsent += diff;
-          const st = it.printerStation || 'NOODLES';
+          const st = getItemPrinterStation(it) || 'NOODLES';
           if (st !== 'CASHIER') {
             if (!unsentByStation[st]) unsentByStation[st] = [];
             unsentByStation[st].push({
@@ -4341,7 +4434,7 @@
     }
 
     function buildKitchenStationTicketHtml(inv, st) {
-      const stItems = inv.items.filter(i => i.printerStation === st);
+      const stItems = inv.items.filter(i => getItemPrinterStation(i) === st);
       if (!stItems.length) return '';
       return buildSingleKitchenTicketHtml({
         station: st,
@@ -4360,7 +4453,7 @@
       const stations = ['ALL', 'CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'];
       document.getElementById('receipt-printer-tabs').innerHTML = stations.map(st => {
         const active = ui.activeReceiptStation === st;
-        const count = (st === 'ALL' || st === 'CASHIER') ? inv.items.length : inv.items.filter(i => i.printerStation === st).length;
+        const count = (st === 'ALL' || st === 'CASHIER') ? inv.items.length : inv.items.filter(i => getItemPrinterStation(i) === st).length;
         return `<button onclick="ui.activeReceiptStation='${st}'; renderReceiptModal();"
           class="px-2.5 py-1.5 rounded-lg whitespace-nowrap font-semibold transition ${active ? 'bg-goldBright text-bgMain' : 'bg-bgPanel text-cream/70 border border-white/10'}">
           ${STATION_META[st].icon} ${st} (${count})
@@ -4426,7 +4519,7 @@
       } else if (inv && isMobileOrApkDevice() && sb && navigator.onLine) {
         const relayTickets = [];
         for (const st of ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']) {
-          const stItems = inv.items.filter(i => i.printerStation === st);
+          const stItems = inv.items.filter(i => getItemPrinterStation(i) === st);
           if (stItems.length) {
             relayTickets.push({
               id: 'KT-R-' + Date.now().toString().slice(-4) + '-' + st.slice(0, 2),
@@ -5457,10 +5550,8 @@
           const img = (cols[10] || '').trim();
 
           const isHp = /hotpot|ហតផត/i.test(cat);
-          const isDr = /ភេសជ្ជៈ|drink/i.test(cat);
-          const isAdd = /គ្រឿងថែម|addon|topping|នំ/i.test(cat);
           const bUnit = isHp ? 'HOTPOT' : 'NOODLES';
-          const pStation = isHp ? 'HOTPOT' : (isDr ? 'DRINKS' : (isAdd ? 'SNACKS' : 'NOODLES'));
+          const pStation = resolvePrinterStation(cat, name, bUnit, '', code);
 
           const idx = state.menu.findIndex(m => m.id === code || m.name.toLowerCase() === name.toLowerCase());
           const itemObj = {
