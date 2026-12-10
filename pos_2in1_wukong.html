@@ -182,7 +182,7 @@
   </div>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-[90vw] sm:w-auto pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-16 lg:top-auto lg:bottom-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-[90vw] sm:w-auto pointer-events-none"></div>
 
   <!-- Mobile Header Bar -->
   <header class="safe-top lg:hidden sticky top-0 z-40 bg-bgCard/95 backdrop-blur border-b border-white/10 px-3 pb-2.5 flex items-center justify-between gap-2">
@@ -314,6 +314,18 @@
 
     <!-- Main Content Area -->
     <main class="flex-1 min-w-0 p-2.5 sm:p-4 lg:p-5 pb-24 lg:pb-6">
+
+      <!-- Desktop Reopen Sidebar Strip (shown whenever sidebar is hidden on non-POS views) -->
+      <div id="desktop-reopen-bar" class="hidden items-center gap-2 mb-3">
+        <button onclick="toggleDesktopSidebar()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-goldBright text-bgMain font-bold text-xs hover:opacity-90 active:scale-95 transition shadow">
+          <span>☰</span>
+          <span>បើករបារម៉ឺនុយ</span>
+        </button>
+        <button onclick="switchTab('pos')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bgCard border border-gold/35 text-gold font-bold text-xs hover:bg-white/10 transition">
+          <span>🛒</span>
+          <span>ទៅផ្ទាំងលក់ (POS)</span>
+        </button>
+      </div>
 
       <!-- ==================== VIEW 1: POS SELLING ==================== -->
       <section id="view-pos" class="view-section">
@@ -1699,7 +1711,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=29', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=30', { updateViaCache: 'none' })
           .then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
           })
@@ -2619,6 +2631,13 @@
       else { sbEl.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
     }
 
+    function updateDesktopReopenBar() {
+      const bar = document.getElementById('desktop-reopen-bar');
+      if (!bar) return;
+      const show = ui.desktopSidebarHidden && ui.activeTab !== 'pos';
+      bar.className = show ? 'hidden lg:flex items-center gap-2 mb-3' : 'hidden';
+    }
+
     function toggleDesktopSidebar() {
       if (window.innerWidth < 1024) { toggleSidebar(); return; }
       ui.desktopSidebarHidden = !ui.desktopSidebarHidden;
@@ -2626,6 +2645,7 @@
       const lbl = document.getElementById('pos-sidebar-toggle-lbl');
       if (sbEl) sbEl.classList.toggle('desktop-hidden', ui.desktopSidebarHidden);
       if (lbl) lbl.textContent = ui.desktopSidebarHidden ? 'បើករបារ' : 'លាក់របារ';
+      updateDesktopReopenBar();
     }
 
     function toggleInlineTableStrip(forceCollapsed = null) {
@@ -2681,6 +2701,7 @@
 
       document.getElementById('mobile-cart-bar').classList.toggle('hidden', tab !== 'pos');
       toggleSidebar(false);
+      updateDesktopReopenBar();
       renderAll();
     }
 
