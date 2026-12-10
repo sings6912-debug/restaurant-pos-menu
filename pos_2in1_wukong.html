@@ -750,6 +750,10 @@
             <p class="text-xs text-cream/60">Import CSV, កំណត់ផ្នែកហាង (មីហឹរ/Hot Pot) និងម៉ាស៊ីនព្រីនទាំង ៥</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <input id="quick-row-img-input" type="file" accept="image/*" onchange="handleQuickRowImageSelect(event)" class="hidden" />
+            <button id="btn-optimize-base64" onclick="optimizeAllBase64MenuImages()" class="hidden px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold text-xs sm:text-sm hover:bg-emerald-500/25 transition">
+              ☁️ បម្លែងរូប WebP (0)
+            </button>
             <label class="px-3.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold font-bold text-xs sm:text-sm hover:bg-white/10 cursor-pointer transition flex items-center gap-1.5">
               <span>📥 Import CSV</span>
               <input type="file" accept=".csv" onchange="importMenuCSV(event)" class="hidden" />
@@ -1328,6 +1332,7 @@
             </div>
             <input id="mi-image" type="text" oninput="refreshMenuImagePreview()" placeholder="ឬ Paste Link រូបភាព (URL)..."
               class="w-full bg-bgCard border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-cream focus:outline-none focus:border-gold" />
+            <div id="mi-upload-status" class="hidden text-[10px] font-semibold text-emerald-300"></div>
           </div>
         </div>
         <div class="grid grid-cols-4 gap-2">
@@ -1380,7 +1385,7 @@
             <option value="CASHIER">1. Cashier Only</option>
           </select>
         </div>
-        <button type="submit" class="mt-2 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm">រក្សាទុកមុខម្ហូប</button>
+        <button id="mi-save-btn" type="submit" class="mt-2 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition">រក្សាទុកមុខម្ហូប</button>
       </form>
     </div>
   </div>
@@ -1711,7 +1716,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=30', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=31', { updateViaCache: 'none' })
           .then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
           })
@@ -5307,6 +5312,13 @@
       const cntEl = document.getElementById('menu-admin-count');
       if (cntEl) cntEl.textContent = `${filtered.length} មុខ`;
 
+      const b64Count = state.menu.filter(m => String(m.image || '').startsWith('data:image/')).length;
+      const optBtn = document.getElementById('btn-optimize-base64');
+      if (optBtn) {
+        optBtn.classList.toggle('hidden', b64Count === 0);
+        optBtn.textContent = `☁️ បម្លែងរូបជា WebP (${b64Count})`;
+      }
+
       const tbody = document.getElementById('menu-admin-tbody');
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-cream/40">មិនមានមុខម្ហូបដែលស្វែងរកទេ</td></tr>`;
@@ -5323,8 +5335,17 @@
         return `
           <tr class="hover:bg-white/5">
             <td class="p-3 font-medium text-cream flex items-center gap-2">
-              ${m.image ? `<img src="${escHtml(m.image)}" class="w-8 h-8 rounded-lg object-cover shrink-0">` : `<span>${m.emoji || '🍽️'}</span>`}
-              <span class="${soldOut ? 'line-through text-cream/45' : ''}">${escHtml(m.name)}</span>
+              <button type="button" onclick="triggerQuickRowImage('${escJs(m.id)}')" title="ចុចដាក់/ប្តូររូបភាពរហ័ស (បម្លែង WebP អូតូ)"
+                class="relative w-9 h-9 rounded-lg bg-bgPanel border border-white/15 hover:border-goldBright flex items-center justify-center overflow-hidden shrink-0 group transition">
+                ${m.image
+                  ? `<img src="${escHtml(m.image)}" class="w-full h-full object-cover" onerror="this.style.display='none'">`
+                  : `<span class="text-base">${m.emoji || '🍽️'}</span>`}
+                <span class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center text-[11px] transition">📸</span>
+              </button>
+              <div class="min-w-0">
+                <div class="${soldOut ? 'line-through text-cream/45' : ''} truncate">${escHtml(m.name)}</div>
+                ${String(m.image || '').startsWith('data:image/') ? '<div class="text-[9px] text-amber-300">រូបក្នុងម៉ាស៊ីន (Base64)</div>' : ''}
+              </div>
             </td>
             <td class="p-3 text-cream/70">${escHtml(m.category)}</td>
             <td class="p-3 text-xs font-semibold ${m.businessUnit === 'HOTPOT' ? 'text-hotpot' : 'text-noodle'}">
@@ -5335,6 +5356,7 @@
             <td class="p-3 whitespace-nowrap">${statusCell}</td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
               ${isDrink ? `<button onclick="restockItem('${escJs(m.id)}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs font-bold">+10</button>` : ''}
+              <button onclick="triggerQuickRowImage('${escJs(m.id)}')" title="ដាក់រូបរហ័ស (WebP)" class="px-2 py-1 rounded-lg bg-gold/15 border border-gold/30 text-gold text-xs hover:bg-gold/25">📸</button>
               <button onclick="openMenuModal('${escJs(m.id)}')" class="px-2.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-xs">កែ</button>
               <button onclick="deleteMenuItem('${escJs(m.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>
             </td>
@@ -5384,52 +5406,222 @@
       refreshMenuImagePreview();
     }
 
-    function handleMenuImageUpload(ev) {
-      const file = ev.target && ev.target.files && ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = async () => {
-          const canvas = document.createElement('canvas');
-          const size = 280;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-          document.getElementById('mi-image').value = dataUrl;
-          refreshMenuImagePreview();
+    let quickRowImageTargetId = null;
+    let isUploadingMenuImage = false;
 
-          if (sb && navigator.onLine) {
-            try {
-              const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.8));
-              if (blob) {
-                const path = `${BRANCH_ID}/prod_${Date.now()}.jpg`;
-                const { error: upErr } = await sb.storage.from('shop_assets').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
-                if (!upErr) {
-                  const { data: pub } = sb.storage.from('shop_assets').getPublicUrl(path);
-                  if (pub && pub.publicUrl) {
-                    document.getElementById('mi-image').value = pub.publicUrl;
-                    refreshMenuImagePreview();
-                    showToast('☁️ បានបញ្ចូលរូបឡើង Cloud ជោគជ័យ!', 'success');
-                  }
-                }
-              }
-            } catch (_) {}
+    function setMenuModalUploadBusy(busy, msg = '', isError = false) {
+      isUploadingMenuImage = Boolean(busy);
+      const btn = document.getElementById('mi-save-btn');
+      const st = document.getElementById('mi-upload-status');
+      if (btn) {
+        btn.disabled = isUploadingMenuImage;
+        btn.textContent = isUploadingMenuImage ? '⏳ កំពុងបម្លែង WebP & បញ្ចូល Cloud...' : 'រក្សាទុកមុខម្ហូប';
+      }
+      if (st) {
+        if (msg) {
+          st.textContent = msg;
+          st.className = `text-[10px] font-semibold ${isError ? 'text-amber-300' : 'text-emerald-300'}`;
+          st.classList.remove('hidden');
+        } else {
+          st.classList.add('hidden');
+        }
+      }
+    }
+
+    function readBlobAsDataURL(blob) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = () => reject(new Error('File read failed'));
+        fr.readAsDataURL(blob);
+      });
+    }
+
+    async function compressImageSourceToWebp(source, size = 280, quality = 0.75) {
+      const srcUrl = (typeof source === 'string') ? source : await readBlobAsDataURL(source);
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Invalid image'));
+        el.src = srcUrl;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+      const webpProbe = canvas.toDataURL('image/webp', quality);
+      const supportsWebp = webpProbe.startsWith('data:image/webp');
+      const mime = supportsWebp ? 'image/webp' : 'image/jpeg';
+      const ext = supportsWebp ? 'webp' : 'jpg';
+      const dataUrl = supportsWebp ? webpProbe : canvas.toDataURL('image/jpeg', Math.min(0.8, quality + 0.03));
+      const blob = await new Promise(res => canvas.toBlob(res, mime, quality));
+      const sizeKB = blob ? Math.max(1, Math.round(blob.size / 1024)) : Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+      return { blob, dataUrl, mime, ext, sizeKB };
+    }
+
+    async function uploadCompressedImageToCloud(compressed) {
+      if (!compressed) return { url: '', uploaded: false };
+      if (!sb || !navigator.onLine || !compressed.blob) {
+        return { url: compressed.dataUrl, uploaded: false };
+      }
+      try {
+        const rand = Math.random().toString(36).slice(2, 6);
+        const path = `products/${BRANCH_ID}_p_${Date.now()}_${rand}.${compressed.ext}`;
+        const { error: upErr } = await sb.storage
+          .from('shop_assets')
+          .upload(path, compressed.blob, { upsert: true, contentType: compressed.mime, cacheControl: '31536000' });
+        if (!upErr) {
+          const { data: pub } = sb.storage.from('shop_assets').getPublicUrl(path);
+          if (pub && pub.publicUrl) {
+            return { url: pub.publicUrl, uploaded: true };
           }
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+        }
+      } catch (_) {}
+      return { url: compressed.dataUrl, uploaded: false };
+    }
+
+    async function optimizeImageStringForCloud(imgStr, dedupCache = null) {
+      const clean = String(imgStr || '').trim();
+      if (!clean || !clean.startsWith('data:image/')) {
+        return { url: clean, converted: false, uploaded: false };
+      }
+      if (dedupCache && dedupCache.has(clean)) {
+        return dedupCache.get(clean);
+      }
+      try {
+        const compressed = await compressImageSourceToWebp(clean, 280, 0.75);
+        const up = await uploadCompressedImageToCloud(compressed);
+        const result = { url: up.url, converted: true, uploaded: up.uploaded, sizeKB: compressed.sizeKB };
+        if (dedupCache) dedupCache.set(clean, result);
+        return result;
+      } catch (_) {
+        return { url: clean, converted: false, uploaded: false };
+      }
+    }
+
+    async function handleMenuImageUpload(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
       ev.target.value = '';
+      if (!file) return;
+      setMenuModalUploadBusy(true, '⏳ កំពុងបម្លែងរូបជា WebP (280×280)...');
+      try {
+        const compressed = await compressImageSourceToWebp(file, 280, 0.75);
+        document.getElementById('mi-image').value = compressed.dataUrl;
+        refreshMenuImagePreview();
+        setMenuModalUploadBusy(true, `⏳ បង្រួមសល់ ${compressed.sizeKB} KB — កំពុងបញ្ចូលឡើង Cloud...`);
+        const up = await uploadCompressedImageToCloud(compressed);
+        document.getElementById('mi-image').value = up.url;
+        refreshMenuImagePreview();
+        if (up.uploaded) {
+          setMenuModalUploadBusy(false, `☁️ WebP (${compressed.sizeKB} KB) — បញ្ចូលឡើង Cloud រួចរាល់!`);
+          showToast(`☁️ បានបម្លែង WebP (${compressed.sizeKB} KB) និងបញ្ចូលឡើង Cloud ជោគជ័យ!`, 'success');
+        } else {
+          setMenuModalUploadBusy(false, `📦 បម្លែង WebP (${compressed.sizeKB} KB) រួចរាល់ (រក្សាទុកក្នុងម៉ាស៊ីន)`, true);
+          showToast(`📦 បានបង្រួម WebP (${compressed.sizeKB} KB) — Offline/មិនអាច Upload Cloud`, 'info');
+        }
+      } catch (err) {
+        setMenuModalUploadBusy(false, '⚠️ មិនអាចអានរូបភាពនេះបានទេ', true);
+        showToast('⚠️ មិនអាចបម្លែងរូបភាពនេះបានទេ!', 'error');
+      }
+    }
+
+    function triggerQuickRowImage(menuId) {
+      quickRowImageTargetId = menuId;
+      const inp = document.getElementById('quick-row-img-input');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    async function handleQuickRowImageSelect(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file || !quickRowImageTargetId) return;
+      const targetId = quickRowImageTargetId;
+      const item = state.menu.find(x => String(x.id) === String(targetId));
+      if (!item) return;
+
+      showToast(`⏳ កំពុងបម្លែង WebP សម្រាប់ "${item.name}"...`, 'info');
+      try {
+        const compressed = await compressImageSourceToWebp(file, 280, 0.75);
+        const up = await uploadCompressedImageToCloud(compressed);
+        item.image = up.url;
+        saveState(false);
+        renderMenuAdmin();
+        if (ui.activeTab === 'pos') renderPosMenu();
+
+        if (sb && navigator.onLine) {
+          await sbSafe(sb.from('pos_products').update({
+            image: item.image,
+            updated_at: new Date().toISOString()
+          }).eq('id', String(item.id)).eq('branch_id', BRANCH_ID));
+        }
+        showToast(
+          up.uploaded
+            ? `✅ បានដាក់រូប WebP (${compressed.sizeKB} KB) ឡើង Cloud សម្រាប់ "${item.name}"!`
+            : `📦 បានបង្រួម WebP (${compressed.sizeKB} KB) សម្រាប់ "${item.name}"!`,
+          'success'
+        );
+      } catch (_) {
+        showToast('⚠️ មិនអាចបម្លែងរូបភាពនេះបានទេ!', 'error');
+      } finally {
+        quickRowImageTargetId = null;
+      }
+    }
+
+    async function optimizeAllBase64MenuImages() {
+      const targets = state.menu.filter(m => String(m.image || '').startsWith('data:image/'));
+      if (!targets.length) {
+        showToast('✅ រូបភាពទាំងអស់ជា Link Cloud រួចហើយ!', 'info');
+        return;
+      }
+      if (!sb || !navigator.onLine) {
+        showToast('⚠️ សូមភ្ជាប់អ៊ីនធឺណិតដើម្បីបញ្ចូលរូប WebP ឡើង Cloud!', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-optimize-base64');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ កំពុងបម្លែង...'; }
+
+      const dedupCache = new Map();
+      const updatedRows = [];
+      let uploadedUnique = 0;
+      const seenUrls = new Set();
+
+      for (const m of targets) {
+        const res = await optimizeImageStringForCloud(m.image, dedupCache);
+        if (res.url && res.url !== m.image) {
+          m.image = res.url;
+          if (res.uploaded && !seenUrls.has(res.url)) {
+            seenUrls.add(res.url);
+            uploadedUnique++;
+          }
+          updatedRows.push(m);
+        }
+      }
+
+      if (updatedRows.length) {
+        saveState(false);
+        for (const m of updatedRows) {
+          await sbSafe(sb.from('pos_products').update({
+            image: m.image,
+            updated_at: new Date().toISOString()
+          }).eq('id', String(m.id)).eq('branch_id', BRANCH_ID));
+        }
+      }
+      if (btn) btn.disabled = false;
+      renderMenuAdmin();
+      showToast(`☁️ បានបម្លែងរូបជា WebP និងប្តូរជា Link Cloud (${updatedRows.length} មុខ • Upload ${uploadedUnique} រូប)!`, 'success');
     }
 
     function openMenuModal(id = null) {
       const m = id ? state.menu.find(x => x.id === id) : null;
+      setMenuModalUploadBusy(false, '');
       document.getElementById('menu-modal-title').textContent = m ? 'កែសម្រួលមុខម្ហូប' : 'បន្ថែមមុខម្ហូបថ្មី';
       document.getElementById('mi-id').value = m ? m.id : '';
       document.getElementById('mi-emoji').value = m ? m.emoji : '🍜';
@@ -5463,9 +5655,20 @@
 
     async function saveMenuItem(e) {
       e.preventDefault();
+      if (isUploadingMenuImage) {
+        showToast('⏳ សូមរង់ចាំបន្តិច កំពុងបញ្ចូលរូបឡើង Cloud...', 'info');
+        return;
+      }
       const id = document.getElementById('mi-id').value;
       const existing = id ? state.menu.find(x => x.id === id) : null;
-      const imgVal = (document.getElementById('mi-image')?.value || '').trim();
+      let imgVal = (document.getElementById('mi-image')?.value || '').trim();
+      if (imgVal.startsWith('data:image/')) {
+        setMenuModalUploadBusy(true, '⏳ កំពុងបម្លែង WebP & បញ្ចូល Cloud...');
+        const opt = await optimizeImageStringForCloud(imgVal);
+        imgVal = opt.url;
+        document.getElementById('mi-image').value = imgVal;
+        setMenuModalUploadBusy(false, '');
+      }
       const data = {
         id: id || 'WK_' + Date.now(),
         customId: existing ? (existing.customId || existing.id) : (id || 'WK_' + Date.now()),
@@ -5553,8 +5756,8 @@
         const lines = String(e.target.result || '').split('\n').filter(l => l.trim());
         if (lines.length <= 1) return showToast('ឯកសារ CSV គ្មានទិន្នន័យទេ!', 'error');
         const rate = state.settings.exchangeRate || 4000;
-        const upserts = [];
-        let count = 0;
+        const parsedRows = [];
+        const uniqueBase64Set = new Set();
 
         for (let i = 1; i < lines.length; i++) {
           const cols = parseCSVLineSafe(lines[i].replace(/\r$/, ''));
@@ -5562,23 +5765,51 @@
           const code = cols[0].replace(/^="?|"?$/g, '').trim() || `WK_${Date.now()}_${i}`;
           const name = cols[1].trim();
           if (!name) continue;
+          const rawImg = (cols[10] || '').trim();
+          if (rawImg.startsWith('data:image/')) uniqueBase64Set.add(rawImg);
+          parsedRows.push({ cols, code, name, rawImg });
+        }
+
+        if (!parsedRows.length) return showToast('ឯកសារ CSV គ្មានទិន្នន័យត្រឹមត្រូវទេ!', 'error');
+
+        const dedupCache = new Map();
+        let cloudUploadedUnique = 0;
+        if (uniqueBase64Set.size > 0) {
+          showToast(`⏳ កំពុងបម្លែងរូបភាព ${uniqueBase64Set.size} សន្លឹកជា WebP & បញ្ចូលឡើង Cloud...`, 'info');
+          for (const b64 of uniqueBase64Set) {
+            const res = await optimizeImageStringForCloud(b64, dedupCache);
+            if (res && res.uploaded) cloudUploadedUnique++;
+          }
+        }
+
+        const upserts = [];
+        let count = 0;
+
+        for (const row of parsedRows) {
+          const { cols, code, name, rawImg } = row;
           const cat = cols[2].trim() || 'មីហឹរ';
           let priceUsd = parseFloat(cols[4]) || 0;
           const priceRiel = parseFloat(cols[5]) || 0;
           if (priceUsd >= 500 && priceRiel <= 0) priceUsd = priceUsd / rate;
           else if (priceUsd <= 0 && priceRiel > 0) priceUsd = priceRiel / rate;
           const qty = parseInt(cols[7], 10) || 0;
-          const img = (cols[10] || '').trim();
+
+          const idx = state.menu.findIndex(m => m.id === code || m.name.toLowerCase() === name.toLowerCase());
+          let finalImg = rawImg;
+          if (rawImg.startsWith('data:image/') && dedupCache.has(rawImg)) {
+            finalImg = dedupCache.get(rawImg).url;
+          } else if (!finalImg && idx !== -1 && state.menu[idx].image) {
+            finalImg = state.menu[idx].image;
+          }
 
           const isHp = /hotpot|ហតផត/i.test(cat);
           const bUnit = isHp ? 'HOTPOT' : 'NOODLES';
           const pStation = resolvePrinterStation(cat, name, bUnit, '', code);
 
-          const idx = state.menu.findIndex(m => m.id === code || m.name.toLowerCase() === name.toLowerCase());
           const itemObj = {
             id: idx !== -1 ? state.menu[idx].id : code,
             customId: code, name, price: Number(priceUsd.toFixed(2)), category: cat,
-            businessUnit: bUnit, printerStation: pStation, stock: qty, image: img, emoji: resolveEmoji(cat, bUnit)
+            businessUnit: bUnit, printerStation: pStation, stock: qty, image: finalImg, emoji: resolveEmoji(cat, bUnit)
           };
           if (idx !== -1) state.menu[idx] = itemObj;
           else state.menu.push(itemObj);
@@ -5586,7 +5817,7 @@
           upserts.push({
             id: String(itemObj.id), branch_id: BRANCH_ID, custom_id: code, name, category: cat,
             cost: parseFloat(cols[3]) || 0, price: itemObj.price, riel: priceRiel || Math.round(itemObj.price * rate),
-            qty, unit: cols[6] || '', image: img, description: cols[11] || '',
+            qty, unit: cols[6] || '', image: finalImg, description: cols[11] || '',
             business_unit: bUnit, printer_station: pStation, updated_at: new Date().toISOString()
           });
           count++;
@@ -5599,7 +5830,12 @@
             await sbSafe(sb.from('pos_products').upsert(upserts.slice(k, k + 50), { onConflict: 'id' }));
           }
         }
-        showToast(`✅ Import CSV បានជោគជ័យ (${count} មុខ)!`, 'success');
+        const imgNote = uniqueBase64Set.size > 0
+          ? (cloudUploadedUnique > 0
+              ? ` • ☁️ បម្លែង WebP & Upload ${cloudUploadedUnique} រូបឡើង Cloud`
+              : ` • 📦 បម្លែង WebP ${uniqueBase64Set.size} រូប`)
+          : '';
+        showToast(`✅ Import CSV បានជោគជ័យ (${count} មុខ${imgNote})!`, 'success');
       };
       reader.readAsText(file);
       ev.target.value = '';
