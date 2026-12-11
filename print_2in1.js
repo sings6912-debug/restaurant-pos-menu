@@ -1,5 +1,5 @@
 /* ==========================================================================
- * SKM POS 2-in-1 (WuKong) — Dedicated Print Module (print_2in1.js v37)
+ * SKM POS 2-in-1 (WuKong) — Dedicated Print Module (print_2in1.js v39)
  * --------------------------------------------------------------------------
  * ឯកសារដាច់ដោយឡែកសម្រាប់គ្រប់គ្រងប្រព័ន្ធព្រីនទាំងអស់៖
  *  1. ការកំណត់ក្រដាស 80mm, Logo, និងការរួមបុងជា ១ សន្លឹកពេលប្រើម៉ាស៊ីនព្រីនតែ ១ (PRINT_CONFIG)
@@ -78,7 +78,7 @@ function buildGroupedKitchenTicketHtml(group) {
     const meta = STATION_META[tk.station] || { icon: '🍽️', label: tk.station };
     return `
       <div style="margin-top:6px;">
-        <div style="background:#000; color:#fff; font-size:13px; font-weight:800; padding:2px 6px; margin-bottom:4px;">
+        <div class="print-dark-banner" style="background:#000; color:#fff; font-size:13px; font-weight:800; padding:2px 6px; margin-bottom:4px;">
           ${meta.icon} ${escHtml(meta.label)}
         </div>
         ${(tk.items || []).map((it, idx) => `
@@ -100,7 +100,7 @@ function buildGroupedKitchenTicketHtml(group) {
         <div style="font-size:15px; font-weight:800;">បញ្ជាផ្ទះបាយរួម — ${escHtml(stationBanner)}</div>
         <div style="font-size:11px;">Printer: ${escHtml(group.printerName)}</div>
       </div>
-      ${isTakeaway ? '<div style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
+      ${isTakeaway ? '<div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
       ${isAddonRound ? '<div style="text-align:center; border:2px dashed #000; font-size:14px; font-weight:800; padding:3px; margin-bottom:5px;">⚠️ ហៅថែម (ADD-ON ROUND)</div>' : ''}
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; border-bottom:1.5px solid #000; padding-bottom:4px;">
         <span style="font-size:18px; font-weight:800;">${escHtml(first.tableName)}</span>
@@ -367,14 +367,31 @@ function relayHtmlToCashierHost({ type, station = 'CASHIER', tableName = '', htm
 }
 
 function dispatchCloudPrintJob(job) {
-  if (!sb || !navigator.onLine) return;
+  if (!sb || !navigator.onLine || !job) return;
+  if (typeof enqueueBranchStoreSysUpdate === 'function') {
+    enqueueBranchStoreSysUpdate({
+      rpcParams: { printJob: job },
+      fallbackMutate: (curSys) => {
+        const now = Date.now();
+        const prevQueue = Array.isArray(curSys.cloudPrintQueue2in1) ? curSys.cloudPrintQueue2in1 : [];
+        // Keep max 8 fresh jobs within 90s so sys_settings stays small (low egress) and multi-phone jobs never collide
+        const freshQueue = prevQueue
+          .filter(j => j && j.jobId && j.jobId !== job.jobId && (!j.createdAt || (now - Number(j.createdAt)) < 90000))
+          .slice(-7);
+        freshQueue.push(job);
+        curSys.cloudPrintQueue2in1 = freshQueue;
+        curSys.cloudPrintJob2in1 = job;
+        return true;
+      }
+    });
+    return;
+  }
   sbSafe(
     sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle().then(({ data }) => {
       const curSys = (data && data.sys_settings && typeof data.sys_settings === 'object') ? { ...data.sys_settings } : {};
       const now = Date.now();
       const prevQueue = Array.isArray(curSys.cloudPrintQueue2in1) ? curSys.cloudPrintQueue2in1 : [];
-      // Keep jobs from last 3 minutes (max 20) so simultaneous waiter phones never overwrite each other
-      const freshQueue = prevQueue.filter(j => j && j.jobId && (!j.createdAt || (now - Number(j.createdAt)) < 180000)).slice(-19);
+      const freshQueue = prevQueue.filter(j => j && j.jobId && (!j.createdAt || (now - Number(j.createdAt)) < 90000)).slice(-7);
       freshQueue.push(job);
       curSys.cloudPrintQueue2in1 = freshQueue;
       curSys.cloudPrintJob2in1 = job;
@@ -475,7 +492,7 @@ function buildSingleKitchenTicketHtml(tk) {
         <div style="font-size:15px; font-weight:800;">បញ្ជាផ្ទះបាយ — ${escHtml(tk.station)}</div>
         <div style="font-size:11px;">Printer: ${escHtml(tk.printerName || tk.station)}</div>
       </div>
-      ${isTakeaway ? '<div style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
+      ${isTakeaway ? '<div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
       ${isAddonRound ? '<div style="text-align:center; border:2px dashed #000; font-size:14px; font-weight:800; padding:3px; margin-bottom:5px;">⚠️ ហៅថែម (ADD-ON ROUND)</div>' : ''}
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1.5px solid #000; padding-bottom:4px;">
         <span style="font-size:18px; font-weight:800;">${escHtml(tk.tableName)}</span>
@@ -734,15 +751,192 @@ function renderReceiptModal() {
   }
 }
 
-function printHtmlViaRoot(innerHtml) {
-  const root = document.getElementById('dedicated-print-root');
-  if (root) {
-    const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
-    root.style.width = wMm + 'mm';
-    root.style.maxWidth = wMm + 'mm';
-    root.innerHTML = innerHtml || '';
+function buildStandalonePrintDoc(innerHtml) {
+  const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
+  const pageW = wMm <= 58 ? 58 : 80;
+  return `<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <title>WuKong Receipt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    @page { size: ${pageW}mm auto; margin: 0mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .print-dark-banner, .print-dark-banner * {
+      background: #000000 !important;
+      color: #ffffff !important;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: ${wMm}mm !important;
+      max-width: ${wMm}mm !important;
+      height: auto !important;
+      min-height: 0 !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: 'Kantumruy Pro', 'Khmer OS Battambang', 'Khmer OS Siemreap', 'Leelawadee UI', sans-serif !important;
+      font-size: 12px !important;
+      line-height: 1.45 !important;
+    }
+    .print-sheet {
+      width: ${wMm}mm;
+      padding: 1.5mm 2mm 4mm 2mm;
+      background: #ffffff;
+    }
+    img { max-width: 100%; height: auto; }
+    .ticket-page-break {
+      page-break-after: always;
+      break-after: page;
+      padding-bottom: 6mm;
+    }
+    .ticket-page-break:last-child {
+      page-break-after: auto;
+      break-after: auto;
+      padding-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="print-sheet">${innerHtml || ''}</div>
+</body>
+</html>`;
+}
+
+function buildPlainTextFallback(payload) {
+  if (!payload || typeof payload !== 'object') return '';
+  if (payload.text) return String(payload.text);
+  const lines = [];
+  if (payload.invoice) {
+    const inv = payload.invoice;
+    lines.push(String((state && state.settings && state.settings.shopName) || 'WuKong'));
+    lines.push('--------------------------------');
+    lines.push(`Table: ${inv.tableName || ''}  ${inv.dailyNo || ''}`);
+    lines.push(`Bill:  #${inv.id || ''}`);
+    lines.push('--------------------------------');
+    (inv.items || []).forEach(it => {
+      const sub = (Number(it.price) || 0) * (Number(it.qty) || 1);
+      lines.push(`${it.name} x${it.qty}   $${sub.toFixed(2)}`);
+      if (Array.isArray(it.addons)) {
+        it.addons.forEach(a => lines.push(`  + ${a.name} x${(Number(a.qty) || 1) * (Number(it.qty) || 1)}`));
+      }
+      if (it.note) lines.push(`  * ${it.note}`);
+    });
+    lines.push('--------------------------------');
+    lines.push(`TOTAL: $${(Number(inv.total) || 0).toFixed(2)}`);
+    lines.push('Thank you!');
+    return lines.join('\n');
   }
-  window.print();
+  if (payload.ticket || (Array.isArray(payload.tickets) && payload.tickets.length)) {
+    const list = Array.isArray(payload.tickets) && payload.tickets.length ? payload.tickets : [payload.ticket];
+    lines.push(`KITCHEN: ${payload.station || list[0].station || ''}`);
+    lines.push(`Table: ${list[0].tableName || ''} (${list[0].time || ''})`);
+    lines.push('--------------------------------');
+    list.forEach(tk => {
+      lines.push(`[${tk.station}]`);
+      (tk.items || []).forEach((it, idx) => {
+        lines.push(`${idx + 1}. ${it.name} x${it.qty}`);
+        if (Array.isArray(it.addons)) it.addons.forEach(a => lines.push(`   + ${a.name} x${a.qty}`));
+        if (it.note) lines.push(`   * ${it.note}`);
+      });
+    });
+    return lines.join('\n');
+  }
+  return '';
+}
+
+function printHtmlViaRoot(innerHtml) {
+  const htmlContent = String(innerHtml || '').trim();
+  if (!htmlContent) {
+    if (typeof showToast === 'function') showToast('⚠️ គ្មានទិន្នន័យសម្រាប់ព្រីនទេ!', 'error');
+    return;
+  }
+
+  // Remove any stale print iframe
+  const oldFrame = document.getElementById('skm-isolated-print-frame');
+  if (oldFrame) oldFrame.remove();
+
+  // Isolated iframe completely avoids Tailwind dark-mode / min-h-screen / flex blank-page bugs on 80mm thermal printers!
+  const iframe = document.createElement('iframe');
+  iframe.id = 'skm-isolated-print-frame';
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '80mm';
+  iframe.style.height = '1px';
+  iframe.style.opacity = '0.01';
+  iframe.style.border = '0';
+  iframe.style.pointerEvents = 'none';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+  if (!doc || !iframe.contentWindow) {
+    // Ultimate fallback to dedicated root
+    const root = document.getElementById('dedicated-print-root');
+    if (root) {
+      root.classList.remove('hidden');
+      root.innerHTML = htmlContent;
+    }
+    setTimeout(() => window.print(), 120);
+    return;
+  }
+
+  doc.open();
+  doc.write(buildStandalonePrintDoc(htmlContent));
+  doc.close();
+
+  const cleanupFrame = () => {
+    try {
+      if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    } catch (_) {}
+  };
+
+  const triggerIframePrint = () => {
+    // Clean up ONLY after the print dialog actually closes (never mid-dialog!)
+    try {
+      iframe.contentWindow.addEventListener('afterprint', cleanupFrame, { once: true });
+    } catch (_) {}
+    window.addEventListener('afterprint', cleanupFrame, { once: true });
+    // Long safety GC fallback (5 minutes) in case browser never fires afterprint
+    setTimeout(cleanupFrame, 300000);
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (_) {
+      window.print();
+    }
+  };
+
+  // Wait for embedded Base64 Logo / KHQR images to finish decoding so thermal print never comes out blank
+  const imgs = Array.from(doc.querySelectorAll('img'));
+  if (!imgs.length) {
+    setTimeout(triggerIframePrint, 120);
+    return;
+  }
+
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    setTimeout(triggerIframePrint, 140);
+  };
+  const fallbackTimer = setTimeout(finish, 900);
+  let remaining = imgs.length;
+  const onOneDone = () => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      clearTimeout(fallbackTimer);
+      finish();
+    }
+  };
+  imgs.forEach(img => {
+    if (img.complete) onOneDone();
+    else {
+      img.onload = onOneDone;
+      img.onerror = onOneDone;
+    }
+  });
 }
 
 async function printAllStationsOneClick() {
@@ -941,6 +1135,17 @@ function isRunningInNativeApp() {
   return { isElectron, isCapacitor, isStandalone, any: isElectron || isCapacitor || isStandalone };
 }
 
+function isMixedContentBridgeUrl(urlStr) {
+  if (location.protocol !== 'https:') return false;
+  try {
+    const u = new URL(urlStr);
+    const isLocal = (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '::1');
+    return u.protocol === 'http:' && !isLocal;
+  } catch (_) {
+    return false;
+  }
+}
+
 function getBridgeBaseUrl() {
   if ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port) {
     return location.origin;
@@ -985,6 +1190,19 @@ async function checkPrintBridge(notify = false) {
   const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
     ? `${location.origin}/print`
     : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
+  if (isMixedContentBridgeUrl(url)) {
+    ui.bridgeConnected = false;
+    const dot = document.getElementById('bridge-status-dot');
+    const mobDot = document.getElementById('mobile-bridge-dot');
+    const txt = document.getElementById('bridge-status-text');
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-400';
+    if (mobDot) mobDot.className = 'w-2.5 h-2.5 rounded-full bg-red-400';
+    if (txt) txt.textContent = 'Print: HTTPS Blocked';
+    if (notify) {
+      showToast('⚠️ ទំព័រ HTTPS មិនអនុញ្ញាតឱ្យភ្ជាប់ http://IP ក្នុង LAN ទេ! សូមប្រើ http://localhost:9100/print លើ PC Cashier ហើយបើក PC Print Host Mode សម្រាប់ទូរស័ព្ទ។', 'error');
+    }
+    return;
+  }
   try {
     const ctrl = new AbortController();
     setTimeout(() => ctrl.abort(), 1200);
@@ -1017,10 +1235,21 @@ async function sendToLocalPrintBridge(payload) {
     const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
       ? `${location.origin}/print`
       : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
+    const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
+    const rawHtml = payload && payload.html ? String(payload.html) : '';
+    const enrichedPayload = {
+      ...payload,
+      paperWidthMm: wMm,
+      html: rawHtml
+        ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
+        : '',
+      fullHtml: rawHtml ? buildStandalonePrintDoc(rawHtml) : '',
+      text: buildPlainTextFallback(payload)
+    };
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(enrichedPayload)
     });
     let data = { ok: res.ok };
     try { data = await res.json(); } catch (_) {}
@@ -1042,7 +1271,18 @@ async function testAll5Printers() {
     await checkPrintBridge(false);
   }
   if (!ui.bridgeConnected) {
-    showToast('⚠️ មិនទាន់ភ្ជាប់ Print Bridge ទេ (សូមបើក WuKong Desktop App .exe)', 'error');
+    const sampleHtml = `
+      <div style="font-family:'Kantumruy Pro',sans-serif; text-align:center; padding:6px 0; color:#000;">
+        <div class="print-dark-banner" style="background:#000; color:#fff; padding:4px; font-size:14px; font-weight:800;">TEST PRINT — 80mm THERMAL</div>
+        <div style="font-size:15px; font-weight:800; margin-top:6px;">${escHtml(state.settings.shopName)}</div>
+        <div style="font-size:12px; margin-top:4px;">តេស្តអក្សរខ្មែរ Unicode ✓ • មីហឹរ + Hot Pot</div>
+        <div style="border-top:2px solid #000; border-bottom:2px solid #000; margin:6px 0; padding:4px; font-size:13px; font-weight:800;">
+          បើឃើញអក្សរខ្មៅច្បាស់នេះ = ម៉ាស៊ីនព្រីនដើរ 100%!
+        </div>
+        <div style="font-size:11px;">${new Date().toLocaleString('en-GB')}</div>
+      </div>`;
+    showToast('🖨️ កំពុងបើក Browser Test Print (Print Bridge មិនទាន់ភ្ជាប់)', 'info');
+    printHtmlViaRoot(sampleHtml);
     return;
   }
   const entries = Object.entries(state.settings.printers);

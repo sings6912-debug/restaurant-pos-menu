@@ -1,8 +1,10 @@
 const CACHE_PREFIX = 'wukong-pos-2in1-';
-const CACHE_NAME = 'wukong-pos-2in1-v37';
+const CACHE_NAME = 'wukong-pos-2in1-v39';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
+  './sync_2in1.js',
   './print_2in1.js',
+  './admin_2in1.js',
   './manifest_2in1.json',
   './icon-192.png',
   './icon-512.png'
@@ -54,12 +56,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Only handle HTML navigation for WuKong 2-in-1 (do NOT hijack index.html / menu.html / welcome.html!)
+  // 1. Network-First for WuKong HTML navigation (instant updates on first reload + offline fallback)
   if (url.pathname.endsWith('.html') || req.mode === 'navigate') {
-    const isWuKongPage = url.pathname.endsWith('/pos_2in1_wukong.html') || url.pathname === '/pos_2in1_wukong.html' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
-    if (!isWuKongPage) {
-      return;
-    }
+    const isWuKongPage = url.pathname.endsWith('/pos_2in1_wukong.html')
+      || url.pathname === '/pos_2in1_wukong.html'
+      || url.pathname.endsWith('/')
+      || url.pathname.endsWith('/index.html');
+    if (!isWuKongPage) return;
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -74,10 +77,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Only handle WuKong assets & external CDN scripts/fonts
   const isSameOrigin = url.origin === self.location.origin;
-  const isWuKongAsset = /\/(print_2in1\.js|manifest_2in1\.json|icon-192\.png|icon-512\.png)$/i.test(url.pathname);
-  if (isSameOrigin && !isWuKongAsset) return;
+
+  // 2. Network-First for WuKong modular JS files so bug fixes apply immediately on first refresh!
+  const isWuKongJs = isSameOrigin && /\/(sync_2in1|print_2in1|admin_2in1)\.js$/i.test(url.pathname);
+  if (isWuKongJs) {
+    const cleanKey = '.' + url.pathname.slice(url.pathname.lastIndexOf('/'));
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(cleanKey, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(cleanKey).then((c) => c || caches.match(req)))
+    );
+    return;
+  }
+
+  // 3. Stale-while-revalidate for static icons/manifest & external CDN scripts/fonts
+  const isWuKongStatic = /\/(manifest_2in1\.json|icon-192\.png|icon-512\.png)$/i.test(url.pathname);
+  if (isSameOrigin && !isWuKongStatic) return;
 
   event.respondWith(
     caches.match(req).then((cached) => {
