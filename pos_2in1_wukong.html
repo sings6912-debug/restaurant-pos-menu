@@ -754,6 +754,9 @@
             <button id="btn-optimize-base64" onclick="optimizeAllBase64MenuImages()" class="hidden px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold text-xs sm:text-sm hover:bg-emerald-500/25 transition">
               ☁️ បម្លែងរូប WebP (0)
             </button>
+            <button onclick="openBulkPriceModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 font-bold text-xs sm:text-sm hover:bg-amber-500/25 transition">
+              ⚡ កែតម្លៃរួម (+/- ៛)
+            </button>
             <label class="px-3.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold font-bold text-xs sm:text-sm hover:bg-white/10 cursor-pointer transition flex items-center gap-1.5">
               <span>📥 Import CSV</span>
               <input type="file" accept=".csv" onchange="importMenuCSV(event)" class="hidden" />
@@ -788,7 +791,7 @@
                   <th class="p-3">ប្រភេទ</th>
                   <th class="p-3">ផ្នែកហាង</th>
                   <th class="p-3">ម៉ាស៊ីនព្រីន</th>
-                  <th class="p-3">តម្លៃ ($)</th>
+                  <th class="p-3">តម្លៃ ($ / ៛)</th>
                   <th class="p-3">ស្តុក / ស្ថានភាព</th>
                   <th class="p-3 text-right">សកម្មភាព</th>
                 </tr>
@@ -839,6 +842,23 @@
               <div>
                 <label class="block text-xs text-cream/70 mb-1">លេខកូដ PIN ម្ចាស់ហាង</label>
                 <input id="set-pin" type="text" inputmode="numeric" autocomplete="off" data-lpignore="true" maxlength="8" class="pin-mask-input w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-bgPanel border border-white/10 flex items-center gap-3">
+              <div class="w-20 h-16 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden border border-white/20">
+                <img id="set-receipt-logo-preview" src="" alt="Receipt Logo" class="max-w-full max-h-full object-contain" />
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+                <div class="text-xs font-bold text-cream">🖼️ Logo ក្បាលវិក្កយបត្រ (80mm Thermal)</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <label class="px-2.5 py-1 rounded-lg bg-goldBright/20 border border-goldBright/40 text-goldBright text-[11px] font-bold cursor-pointer hover:bg-goldBright/30">
+                    📸 ប្តូរ Logo បុង
+                    <input type="file" accept="image/*" onchange="handleReceiptLogoUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="resetDefaultReceiptLogo()" class="px-2.5 py-1 rounded-lg bg-bgCard border border-white/15 text-cream/75 hover:text-gold text-[11px]">
+                    🔄 ប្រើ Logo វូកុងដើម
+                  </button>
+                </div>
               </div>
             </div>
             <button onclick="saveSettings()" class="mt-1 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm hover:opacity-90 transition">
@@ -895,18 +915,26 @@
 
             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
               <div>
-                <div class="text-xs sm:text-sm font-bold text-cream">🖨️ ព្រីនបុងផ្ទះបាយតាម Browser ពេលអត់ Print Bridge</div>
+                <div class="text-xs sm:text-sm font-bold text-cream">🖨️ ព្រីនបុងផ្ទះបាយតាម Browser ពេលគ្មាន Print Bridge</div>
                 <div class="text-[11px] text-cream/55">លោតផ្ទាំងព្រីនភ្លាមពេលចុច «បញ្ជូនផ្ទះបាយ» ទោះមិនទាន់បើក Print Bridge</div>
               </div>
               <input id="tog-browser-kot" type="checkbox" onchange="toggleFeatureSwitch('browserPrintKotFallback', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
             </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-cream">🖼️ បង្ហាញ Logo លើក្បាលវិក្កយបត្រ (80mm)</div>
+                <div class="text-[11px] text-cream/55">បង្ហាញរូប Logo វូកុង (ខ្មៅ-ស) នៅចំកណ្តាលលើបុងភ្ញៀវ និងបុងពិនិត្យតម្លៃ</div>
+              </div>
+              <input id="tog-receipt-logo" type="checkbox" onchange="toggleFeatureSwitch('showReceiptLogo', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
+            </label>
           </div>
 
-          <!-- Customizable Add / Remove Quick Chips (ថែមអី / ថយអី) -->
+          <!-- Customizable Quick Note Chips (កំណត់សម្គាល់រហ័ស) -->
           <div class="lg:col-span-2 bg-bgCard rounded-2xl p-5 border border-amber-400/30 flex flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
               <div>
-                <h3 class="font-bold text-sm text-goldBright">📝 កំណត់ប៊ូតុង «ថែមអី / ថយអី» រហ័សតាមប្រភេទមុខម្ហូប</h3>
+                <h3 class="font-bold text-sm text-goldBright">📝 កំណត់ប៊ូតុង «កំណត់សម្គាល់រហ័ស» តាមប្រភេទមុខម្ហូប</h3>
                 <p class="text-[11px] text-cream/60">សរសេរពាក្យកាត់ខណ្ឌដោយសញ្ញាក្បៀស (,) ដើម្បីឱ្យលោតជាប៊ូតុងចុចរហ័សក្នុងកន្ត្រក (គ្រឿងថែម និងនំ នឹងមិនបង្ហាញកម្រិតហឹរទេ)</p>
               </div>
               <button type="button" onclick="resetQuickNotePresets()" class="text-xs px-3 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/75 hover:text-gold">
@@ -915,29 +943,29 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div>
-                <label class="block text-noodle font-bold mb-1">🍜 ថែម / ថយ សម្រាប់ «មីហឹរ» (បង្ហាញជាមួយកម្រិតហឹរ 0–7)</label>
+                <label class="block text-noodle font-bold mb-1">🍜 កំណត់សម្គាល់សម្រាប់ «មីហឹរ» (បង្ហាញជាមួយកម្រិតហឹរ 0–7)</label>
                 <input id="set-np-noodle" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
               <div>
-                <label class="block text-hotpot font-bold mb-1">🍲 ថែម / ថយ សម្រាប់ «Hot Pot» (បង្ហាញជាមួយទឹកស៊ុប)</label>
+                <label class="block text-hotpot font-bold mb-1">🍲 កំណត់សម្គាល់សម្រាប់ «Hot Pot» (បង្ហាញជាមួយទឹកស៊ុប)</label>
                 <input id="set-np-hotpot" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
               <div>
-                <label class="block text-amber-300 font-bold mb-1">🥢 ថែម / ថយ សម្រាប់ «គ្រឿងថែម» (សាច់/ប្រហិត/បន្លែថែម)</label>
+                <label class="block text-amber-300 font-bold mb-1">🥢 កំណត់សម្គាល់សម្រាប់ «គ្រឿងថែម» (សាច់/ប្រហិត/បន្លែថែម)</label>
                 <input id="set-np-addon" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
               <div>
-                <label class="block text-pink-300 font-bold mb-1">🥟 ថែម / ថយ សម្រាប់ «នំ» (គីមប៉ាប់ / តាកូយ៉ាគី...)</label>
+                <label class="block text-pink-300 font-bold mb-1">🥟 កំណត់សម្គាល់សម្រាប់ «នំ» (គីមប៉ាប់ / តាកូយ៉ាគី...)</label>
                 <input id="set-np-snack" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
               <div class="md:col-span-2">
-                <label class="block text-sky-300 font-bold mb-1">🥤 ថែម / ថយ សម្រាប់ «ភេសជ្ជៈ» (គ្មានកម្រិតហឹរ)</label>
+                <label class="block text-sky-300 font-bold mb-1">🥤 កំណត់សម្គាល់សម្រាប់ «ភេសជ្ជៈ» (គ្មានកម្រិតហឹរ)</label>
                 <input id="set-np-drink" type="text" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-cream" />
               </div>
             </div>
             <div class="flex justify-end">
               <button type="button" onclick="saveSettings()" class="px-4 py-2 rounded-xl bg-goldBright text-bgMain font-bold text-xs hover:opacity-90">
-                💾 រក្សាទុកប៊ូតុង «ថែមអី / ថយអី»
+                💾 រក្សាទុកប៊ូតុងកំណត់សម្គាល់
               </button>
             </div>
           </div>
@@ -1115,18 +1143,18 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: ITEM NOTE (DYNAMIC ថែមអី / ថយអី) ==================== -->
+  <!-- ==================== MODAL: ITEM NOTE (DYNAMIC QUICK NOTES) ==================== -->
   <div id="modal-note" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-2">
-        <h3 id="note-item-title" class="font-bold text-goldBright text-sm">កំណត់សម្គាល់ (ថែមអី / ថយអី)</h3>
+        <h3 id="note-item-title" class="font-bold text-goldBright text-sm">កំណត់សម្គាល់មុខម្ហូប (Quick Note)</h3>
         <button onclick="closeModal('modal-note')" class="text-cream/60 hover:text-white">✕</button>
       </div>
-      <p id="note-item-sub" class="text-[11px] text-cream/55 mb-2.5">ចុចជ្រើស «ថែម» ឬ «អត់/ថយ» ឬវាយបញ្ចូលខាងក្រោម</p>
+      <p id="note-item-sub" class="text-[11px] text-cream/55 mb-2.5">ចុចជ្រើសជម្រើសរហ័ស ឬវាយកំណត់សម្គាល់ខាងក្រោម</p>
       <div id="note-quick-chips" class="flex flex-wrap gap-1.5 mb-3 max-h-40 overflow-y-auto"></div>
       <div class="flex items-center gap-1.5 mb-2">
-        <button type="button" onclick="prefixNoteInput('ថែម ')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold">+ ថែម...</button>
-        <button type="button" onclick="prefixNoteInput('អត់')" class="text-xs px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300 font-bold">- អត់ / ថយ...</button>
+        <button type="button" onclick="prefixNoteInput('ថែម ')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold">+ បន្ថែម...</button>
+        <button type="button" onclick="prefixNoteInput('អត់')" class="text-xs px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300 font-bold">- មិនដាក់ / បន្ថយ...</button>
         <button type="button" onclick="clearNoteInput()" class="ml-auto text-xs px-2 py-1 rounded-lg bg-bgPanel text-cream/60 hover:text-white">សម្អាត</button>
       </div>
       <input id="note-input" type="text" placeholder="វាយកំណត់សម្គាល់ផ្សេងៗ (ឧ. ថែមសាច់, អត់ខ្ទឹម)..."
@@ -1345,18 +1373,35 @@
             <input id="mi-name" required type="text" placeholder="ឧ. មីហឹរសាច់គោ" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-cream/70 mb-1">តម្លៃ ($ USD)</label>
-            <input id="mi-price" required type="number" step="0.01" min="0" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+        <div class="p-2.5 rounded-xl bg-bgPanel/70 border border-gold/25 flex flex-col gap-2">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-cream/70 mb-1">តម្លៃ (៛ KHR)</label>
+              <input id="mi-price-khr" type="number" step="100" min="0" oninput="onMenuKhrPriceInput()" placeholder="10000"
+                class="w-full bg-bgCard border border-gold/30 rounded-xl px-3 py-2 text-sm font-bold text-goldBright focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label class="block text-xs text-cream/70 mb-1">តម្លៃ ($ USD)</label>
+              <input id="mi-price" required type="number" step="0.01" min="0" oninput="onMenuUsdPriceInput()" placeholder="2.50"
+                class="w-full bg-bgCard border border-white/15 rounded-xl px-3 py-2 text-sm font-bold text-cream focus:outline-none focus:border-gold" />
+            </div>
           </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="text-cream/55 mr-0.5">កែលឿន៖</span>
+            <button type="button" onclick="nudgeMenuModalKhr(-1000)" class="px-2 py-0.5 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300 font-bold hover:bg-red-500/25">-1,000៛</button>
+            <button type="button" onclick="nudgeMenuModalKhr(-500)" class="px-2 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/80 font-bold hover:border-gold">-500៛</button>
+            <button type="button" onclick="nudgeMenuModalKhr(500)" class="px-2 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/80 font-bold hover:border-gold">+500៛</button>
+            <button type="button" onclick="nudgeMenuModalKhr(1000)" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold hover:bg-emerald-500/25">+1,000៛</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1">
           <div id="mi-stock-wrap">
             <label class="block text-xs text-cream/70 mb-1">ស្តុកភេសជ្ជៈ (Stock)</label>
             <input id="mi-stock" type="number" min="0" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
           </div>
-          <div id="mi-food-nostock-note" class="hidden flex items-end pb-1">
+          <div id="mi-food-nostock-note" class="hidden">
             <div class="w-full px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-[11px] text-emerald-300 font-semibold">
-              🍲 អាហារមិនបាច់រាប់ស្តុកទេ
+              🍲 អាហារមិនតម្រូវឱ្យរាប់ស្តុកទេ
             </div>
           </div>
         </div>
@@ -1387,6 +1432,57 @@
         </div>
         <button id="mi-save-btn" type="submit" class="mt-2 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition">រក្សាទុកមុខម្ហូប</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BULK PRICE ADJUST (+/- KHR) ==================== -->
+  <div id="modal-bulk-price" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-amber-400/35 rounded-2xl max-w-2xl w-full p-5 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="font-bold text-goldBright text-base">⚡ កែតម្លៃរួមតាមប្រាក់រៀល (+/- ៛)</h3>
+          <p class="text-[11px] text-cream/60">ដំឡើង (+1,000 ៛) ឬបន្ថយ (-1,000 ៛) ម្ដងច្រើនមុខ និង Sync ឡើង Cloud ស្វ័យប្រវត្តិ</p>
+        </div>
+        <button onclick="closeModal('modal-bulk-price')" class="text-cream/60 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+        <div>
+          <label class="block text-xs text-cream/70 mb-1">ជ្រើសក្រុមមុខម្ហូប (Filter)</label>
+          <select id="bp-filter" onchange="onBulkPriceFilterChange()" class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-cream focus:outline-none focus:border-gold"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-cream/70 mb-1">ចំនួនដំឡើង / បន្ថយ (៛ KHR)</label>
+          <input id="bp-delta-khr" type="number" step="500" value="1000" oninput="renderBulkPricePreview()"
+            class="w-full bg-bgPanel border border-amber-400/40 rounded-xl px-3 py-2 text-sm font-bold text-goldBright focus:outline-none focus:border-gold" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button type="button" onclick="setBulkPriceDelta(1000)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold hover:bg-emerald-500/30">+1,000 ៛</button>
+          <button type="button" onclick="setBulkPriceDelta(-1000)" class="px-2.5 py-1.5 rounded-lg bg-red-500/20 border border-red-400/40 text-red-300 font-bold hover:bg-red-500/30">-1,000 ៛</button>
+          <button type="button" onclick="setBulkPriceDelta(500)" class="px-2.5 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/85 font-bold hover:border-gold">+500 ៛</button>
+          <button type="button" onclick="setBulkPriceDelta(-500)" class="px-2.5 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/85 font-bold hover:border-gold">-500 ៛</button>
+          <button type="button" onclick="setBulkPriceDelta(2000)" class="px-2.5 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/85 font-bold hover:border-gold">+2,000 ៛</button>
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px]">
+          <button type="button" onclick="toggleAllBulkPriceItems(true)" class="px-2 py-1 rounded-lg bg-bgPanel border border-white/15 text-gold hover:border-gold">រើសទាំងអស់</button>
+          <button type="button" onclick="toggleAllBulkPriceItems(false)" class="px-2 py-1 rounded-lg bg-bgPanel border border-white/15 text-cream/70 hover:text-white">ដកទាំងអស់</button>
+        </div>
+      </div>
+
+      <div id="bp-items-list" class="flex-1 overflow-y-auto bg-bgMain/80 border border-white/10 rounded-xl p-2 flex flex-col gap-1.5 min-h-[180px]"></div>
+
+      <div class="flex items-center justify-between gap-2 mt-3.5 pt-2 border-t border-white/10">
+        <span id="bp-selected-summary" class="text-xs text-cream/75 font-semibold">បានជ្រើស 0 មុខ</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('modal-bulk-price')" class="px-4 py-2.5 rounded-xl bg-bgPanel text-cream/80 text-xs sm:text-sm">បោះបង់</button>
+          <button id="bp-apply-btn" type="button" onclick="applyBulkPriceChange()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 disabled:opacity-50">
+            💾 អនុវត្តតម្លៃថ្មី & Sync
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1548,8 +1644,12 @@
       { id: 'TAKEAWAY', name: 'ខ្ចប់ (Takeaway)', zone: 'TAKEAWAY', items: [] }
     ];
 
+    const DEFAULT_RECEIPT_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAAEvBAMAAACalkYyAAAAGFBMVEX+/v7a2tq2traRkZFtbW1ISEgkJCQAAAAgsWfFAAAm90lEQVR42u1dSVvbyNPXZvsqs+kqlkRXEwi6OoFEV5MAujqBoKs3qb/+q66q7q6WZQKTkZ15n78OE8aL/Ovq6tqr5Dj/u/53/e/Cyy//g6Aj8eO/BzoTVfifA10Isfgvghbj/yLoarThzfAvBi3KdnRJGf+toMsadzu6dPMe7PbKxSqQHNKGelC/8ekvFXnOe4n68/p7cjXi21+pXERY84GE/WGNs+XLYvX3HceaBSYOohbV/d31zZd7eX0PkalfOKY7vGoWmNf/fBXNq7qOnT79+bcJEa+mpPz3tFiH/c2t/5PLv/429VNIpq4vd53YYlW/eVz8hbSu+XZKRL/4sk5uMfOyl5Tmbq6ab5ctL+99pQVUUiyKv8wWrPlWtAJyLxH12HEl6uXfxh/zDesBNl84SOu/ylnobSJ1fb2TqCV8KUPiv0x+zDe9dyhA+Ti+lCV/E+jDl6h4SGClHTLdGQePW0m9mYrvaUUpCJLdXEI0Je7lg3hROKRIYW+HpG5oN/dAKZGfG2VivlQCvdoZaFF+MqI4N6pvo+HsC+UvwJncDeiaYsdDxx3uNayN240291gZhMsdgrav8uLDcO/i4utm1Lea1LtR5msm0a9zzSzXvzdTdnMUc1F+5Mbn+dtWvBv+SGq1fKDI/Xz+5i/vhD8iiIKdXt7c3Fy82ZgIdiQ/6t+d/cmJmO/SJ/ynzFXuSnz8c9epL5n6eCcn8bUB6f2a8a/Dxj6N/B2EhoPXmvPgZMl4WWjt0zTYhQmSvU4b+1Iu3j804mKZmAW7UDH9V8X+vUJUt0PHGb63jO2BWAS7sPbc4jXBl0ys6DN+znamL8reTgzrHth5L3/miIUda692bE5iJXeq3AlXC3F3Hb4oGEfcoC4Z6IF4+BOp+QcK5jcx3MAWi5HW3q4QiTgXO1CMh4j5ZjOto4ZULFbctB2l2z+KkJWoHl/ijnzZlDgjbdrWYr63df7wJLFWL4oPd008FHMDupL+z2y7oNPfB4t8xR3DE9qPqDKgl/Ie2w039V+RRekTxHc6MI0Gx8GXBwyT9YXYtpX3W9UyKEnK/Ppa0IeLGQSbBKYWve0y9dFrlHiEmz9YShMEhV+2VEIHUBfbZGr/VeHxBD+SjoCdQiR+Td2nYeiegkGebrPgIntVIiJF0M8YKRnjUchUWF2ewsEWNfmReJVrmnHQyYy2aGlWPvG7PoneG5mjpiXydIqMsSLVHxszoHS7PonFT2aUvsZrGaa49wHwQ69EoEuu5UdFt8GEmiiosveLlyK6SMOLLw/PQidh9gA6gZ7yWy6yjsUHOHrDPYidv3h89p51uIztR59A8/MbVVnHhh6POW5mRPci43lapmlAuHmlbXPlHYf1kleEoN13amm/7i4uLjIGMYMFeCSX96GowhVFxzIvEkyVbYhwYEbg6Ub5hUZrurg73ky5aiDn8669295vMaNR8TRk5NU2Fdl3PTyHRfUAujDpGnQtnRf7NzefN4oMSNjbboyvWDYgPTgAevdqMvvySA5E19rlZapAVGatUCkSTyG8SaybAONEkkmyERq4nZv94xedr7ZSsav6TN7nutAjB9ASrzMY47c6t/uXL2Furwc74KViLkpugC45xe8ctLdZe8sf/77pe2c3sTnMCFpS+sHZBqUlf7STOiheWeOYMUqHjkrfhh3Lj1Zd6L+2Dlm5V6mykgYSdL9b7zazHcP9UMuN19WSJmSGD+Zm78r6rp2SGkSEyr956Tdtqd6+eqdAIwaVsWdWdsCvG1JT2tB7UOZp+tpEhpuLFX7UJW4Kattj4XedoPOKNaup/9oCH6kx4xyVTATq3c1qj3EWdR6H9BXkZajPVnvMZu/y4bm+ft0QOx0AF6UoPtxCSu5MlJkYb6HuDbQ1031Zm0DZu3iwsv13N1AU+SjFxVSfDpkKyMWV6MxoOnyy2HrETL+1QruDZ9F6fYaNIV4Cp01ACcbPrkCnYjXSphwTysUaQ2Ndb3nzOXbck5svhtohRR7Vgr1hIa7lO8OutKI0fH/dfXku7Dqlo6Zi94EvVieazffOoEZoGGp1srSCmLXocbsqSojYNj9yD92Wdh/bypgueUra5fsERdXhNkD/5K9aHp770O5BejlTpBGTNn3QsG5XpZx9U3dumRLThmD51VouVgtkjdpldTUYYOoszFSLqG9yMx9ji9FL+yPV8WG7zJXKkH3up7nD2OmO0l5LesSz9O8+aJlNwdRald4yC/ebXsAcQHdkMbUEKBIuX3vgnkQbzYjAkFNaWOowS9+xO9Dp2p1dztE+WiCKOU7ztQqyI8M4kvl/qoVLv7yrMEJ/zRaLmE6oYUiZ0EdxRlKk4YAVWta5qVZQvfqu/c5A+2vGHKueckmmZRX9n7Kq7GDPirm6xPxufZMO0wF5QzD57MxTcMHDZbCg3w/bGB8xW4nUUm2rdph4GdiE85gQO6S3+rCMgBtJY+ssLsiW/X7yUZUg1LZqhyku1wogSP97akQf7jVG/lOratberFC+jab4AdJ3ID532Z2bGK5232E490NMKPGMQubbExU3TefWYR7X5F5pngpxA7ss4vQ1j/r6pFXfgR1UZhYY+7g27VjxbMw3a1Gf1Vhzy4xisV2GqDOy/n2rmSzUlecBo1i7BElLn8n2fEU369JF9LFjTLKzKD+cDPdOwFXSlBpwirlpS6qjJ5KSH+0QY23jDkFj0LySkJWyc8EzIeJFy2a8tElqS4nWeCfwUsdJ21SstcsemHOUzFo/zbk6t3RfMW+uoxOxl68XWgWaAbLZuj5qCJDIYt8MrKXOu/28fD2Tr03ofLohtGO+0Lfsl6RCidL1lbccm5ReKtbeodySWYyr8bsnx/VJjJXq7/JqjYG58ijVR7OQbOLVtv7ZPcSW7kIyQ8p2RhsNasbyuy9TyVvdudr0d+ufLmLS9qy7qFizQMwhXUjQvc5B++1hN1es+go0t/FqGl+J1jY05Bup1gedgx5siMpGQh7CYtQMrLbpcrLF5fWxpvSg89LefIOPgSHmQgWdxfezBuhFa0BCRtOTruvFPEvm7h2HbDUTLfLQGanyF0hdGBWfd91z22NHKnhAG0+Rrgaczmhp0xpV7Fmgl62Rn1Lqlo65IzJ64h39aqz2YKbVnSvGvuQHm9TjNULfy30LOi8XS/Uv6IoEhTqfqdIqeSBBjqHpcbnuwhzBC+cg7aLOdYs+UNI0G0GySOkaaSwFBCyvtYam9OhIn0WXERpy5cUUD0On5pJWyIky9K6UMxMtTH1SOq75KCZXYaIF968HZuCO4X4jv/N+Od3c5hpd/p5+FViDZN5AJqyqQlUxuYXFIb6OBrsiTjrPEQWKLH0mWyloEchoU4r8Gcwiq/Sqz31cyH9gTKxXud33+PVUHCxZWrI7dqhaCavYHHcxsEC7Uo0IHefQEbNBmXRfP62Dd8XIErogngVj6nsD+noCdrOsyPpm6ZUl4p93DxoVgcv0gXuyLyhEY3yXoyNbEwZG6/lMcOdiC22rKsMSLCxPBkVBJCUL1dP7dybCgCduxHaLpu4sXfHaQoB/BfTMCoXgHvelG6YS9ZdmNBBK7onlNk4gcHC/laZ3DXrKorcfTmWLzf59DjKBjqgJelCt+tjoJ1xkKg/nNoZgadAaAhZIJ+JBsalHIkyreVxfNNZSs8CVDKow2krrpzqIQaxV5IikXi0mLi4+llJQhFxI0JEdjHQIwUNGH5QYQ3W2JfICBaG3Uv6ezh26xZIHaoiXB2qZ+dhB1ThYuttpB1CtNJo9oJBRssI5V5uQuNrLeHL3SG/NRFF65m+nW0SrcQUaazAbFfJHBNX9+lyIpxP4+05LaSntlueyXmywnS79tWkASQj0bziAV+KJuME9vby/l3VkI8sMl5/Pw3Q7s43WYoVXKKrDNU+SBXTcLz8tb544XdaIbWeAXtOrfudQRmvv5uZG+YtneQPN6RroseNPtzaRKW/8TAQ44r2CFUx8zMXmiaADFZCM4oHY0vjWpiXZq9Flqx7PGLpxuhnKcKC05GP9vf3tkLrfiOS59f+J0hhGDa9mLWxyXxBLByPpvgdbmTPmr9dPkKlpYtb9lyQZNDrUizrDPGm2lW73dbusj1mYKXO/TAh677jF+cGUHDST9M3tZHPop2FHgQ+xbo9chwVTyKbL2qvfWpOay4+QZHIF5Um1bMcyuLgbpm5saFKLt4CH+o0D5R/YEa+vEtHUcS+A4iNUpnHDnzn/90F7a/zxPpZChfP4jP1tffis/j+X3k2rg5tY1yXIOMqxe/pRdDPUN2878MWSq/oxX+LPhtaPRo42ZlcmW6OKPz524oH1W/xnj4uUPlfqxb0FwXV8XMRNbQKuTvO4VjZjx3FYssgvuih3a3GgOXExdaz3ZXplb7drHMVYdkSRpdczYrJG/e/nFVsqtC2cA84+yaxmgBYmHVS59IJnqrhMJoxcqrP2in8/sdjS6xKBwAtb2EO2IKYtTBpUnsww32ItIcmSTDyfhyjK/3UGSdYq08G7VWGFHl+SX4Fsf1xfedyrF3dbAyWenqISAFMr7SCysPZEACjbUEGCwBLk8Mn3a4azJ3MtUydWIg/dRY8mEHsdxJ16VjEy6UBPbant+WUPkmfPsEidexMjig3TvmTAQxEVC0QdmCSpVYiApa/6/LnWOR1MH2IMnlXn+I1QRTBlsFKr8T6IZ5/s1i6SR1g/gc2S7iUOMzU+V8EtU3/pYoT1rHaubmqB8XGqw665nAC+spRWQY5BF+4j5WSf7x6w2n4lxbcCndllKLH7DABUx3CsgzzRpOaDmRHPc4oMlpTg+9dR8y7rqqatGhbgSYbkpyiaOt4XYve9G7UgOAH9Gas+rQlRqnDmqKsakPdmYGVY20s+uXv9mGs3ScF6F1ydIo1mDHSwsLJEWcVisHk3GVHvRhr/zxBLFLEabtaTQVyLStmYC42QCXNvFXGBjCeD4n9JV1mNXOKUPxXIMXLU/bZGpUAdtb3hXrbgit+tCsa6fUngQmUP+l1l+SP8Gdk8MVdDYb0KDQkuIIlbzh6eNQenldOcZ14AK6uwSL+r4EIf93Em/T1fBXWhvmfeUNnqr9JyyVxueiVyy1TqbmIbjv+yay5LTCr5Y+cq4ZYvZPe9rUGVIhrM9DrQQTSExpaIRIPubtSi7FfxZZTGE0s1mjyqsTebGRIqic1GmqUnANRUhGeS0Lr6qUvQA8l9QOJMB/1lJYTXtNLOxN2H4b4Zi4B1KT3jwh+CmI9E9+whqVyGctq4lHgrFHrQzJU1z75nPULCkwtj3CKZ4wcvM+vwIILlBIG86tN7sUgRVW1EPPbWDeK9iw/s0M2dHq9MxTKSiCVMB92VRcryAixKfyqqAON58qefXwyHevLdjOWq4UTzomyQI52RGuOlWIzyiHPZPAxIli/J9/pNwURhDmRNrXKnrMOAKuTAP12xsnUnL6ELd/ECoadOrzIV4j1wv/uG0FPcxElnqM/A+TowPQIjKfTOvmzeXmj4qq0jPe4PQqeqAlFPeOp1mbBzP8J2epcPz0+X+LNLEH0boheBgA6MKjH+WeUoU0ksDGdlXacJ3Iv6GumejBHYrq2J73rbHzFYs9IsPtVZ6TJAy9SdyJc6zfbvP1vVpdTYWbQepVTu/hFPt0CymZY7HlCSt2JObyeQWc2gfDJbNTy9JsmybPMdKqxDXOlzudSncOWoJ6dkP5wuK2ePrJ6X4bDQ02my9QFkMLTiweojAXeQOHrs0mNfIJ3gdaVgPHym2Y18qJl3IwMFUpJ814Hyb03MFbbqmwCfdLx9RWhfmTDwcI+OqhQwmKCnYbv7RU1c94qiImlj2JtsLjnDjOPQcg0jJZ97BjR4E2+WH7I6SY5aPXthhI7c1qfQfuVRogPUnt38KVl5LO2rT82AfK5Sorr5DKr4316m4NNTGg8bPflNzI2QqAvhxn1EnbD5FN5X+HAuvoV2gGyunqNR0oEc43LnpmH3LXkKKQtWAvrXW3MK71szJB8lah8cKlVBfSef4tGeTpFZBE/XRw6oRiFC8ZK9MZBQf+02dN/jWOxh1hbHDDbktt9L49gDbo6sCupPrZbIVJ3DmdIxtwdk670xkKBqQCMy3fOWTveN43Ug+B/IN12mdX7FzgbQPV1PYRW3j+yswmtsTmKnYsoMhKZuW2w8n7F0oWJTNPZ4fbzJ+5kq1TJx7OGHb/ZfUiX8DzSO0bqvtVnwyHMIDbeZXc/eCrpnJi8m1iTG3ptAY2T+lLKnl6Ek2XztoI5eCKsupBBfkBw427xAxtNzx26EnlP76+u5Y2rqJFKwMhvip2cxhyetvAv2rM8ABdcYPjiTMv/ReoDK/kdRXSB5ZsqjXTlmZxC0+ybQ0pCXh2jp6HbgTDQsTG0vux9V83L1/P0LMe+hfPtQcsk+ELzgj6Gk5z7+Ci3QIKD8fw46FSToKRpRNsPObDDC1drTMsHvhtnC8B+oOOwxa9TNWMVvYXpLflAIhIF+i8sl81UJuWsZgrfDzrqYyX1oadR6ArNkKjdkrHoy0p+52hxpk3w4OclgFXICltXWmvxTSkt+LUg76ZjP1NIruIR9LaPQ4vx1f68mQfryRMhsoQfS0ls5NCz2vbJXrjClH2qnFnwdLdvnbwuOSUZzyJv3VAsFVy+qSccc9jKuKbSU/Oye5LjxwNbJSgU4oriGE1pHuBDPz9Lrdq0K8YF2yt8kpz2qypZ30TWLTFqookKfTTwImFX1FXUlZHLzSQ38rhYs3lwGh2PuhkWsmNoMHvKYcnlDaD0AdsCgYk/FTxhoauHyDW/I3Ouy4QmioPZFmMDTzz7/gtLIIzIMQr1RJd+xkcPyAZF4k5ieKDVF/La0KlEwJMQMC1nsbYUMcAkgqKPSkDEvSF17cArdu1AGTkbs9C0clnlJ/ynoSDGbAU1D+aw4FvaNuF/u7z/TR8YOVRfktWuz9078OBU/8iEyB+zRnEXYNQFMDGTRyKP+IWgcMRNYDZJyXg7JEhi3SFN1DsEBkQcgqKSGwcmJGE6aa2aM2d1CBXrayFi/nT0s0MgdudWKKoni24wZo3wb0aNGkvqclAOKLlp1ptncUXNsBBZ+oDnde1MMwYDmB3Fp2dq4mEqGV2KS7NpukOytmh6uxHfs7vKXaiBgz7Rl7El7BcP+dKxHdBDncvfeYk4b6dEm8nqwhwWNPkPdaCS70JUE5IkfKLOikCLYpFbIqANVDocYtXtI749kFeubHHEtp5cEfsYYLOLZszu0gxugsZIAUUMeXc6RSmLMl0amzy9HeiQrbe4qo2fZYg3/TiMqF3lB654yNQ6uV2H3Kbss36p/E4wQJczHzmACjwdzzUlw6ej1Ym0dUBuavGlbSbN3chL/1vaY0r/MYHIxVmvsDZ3OZHFxtctlLeNEKR8VVoW9WSqX1jebETQ7hmXe2aMCcngKk9wmPfxVPYD982+svBj/BdOUszTYB4+xs6dGUmeGzwU3D2VoLISIz6I3h/vlxswYNEZSwF0SOqSJXEDBhgaap68/hZvsaTW1p0/FDOLk5OTy+sMJPOwm1xGvVFk5E9b7hO03fGRrLQ7TFWb/TY5iwLIVcLd0AYRehdSekku7kTYDFlBbkQ+bMjoRajKV/YCkPbPy7/fNF2lA3xGKAc4fgTVPQJnnKXNTDGjKZmUxpPlCIPpCvlqzwh4MvZNRuhKaZmTbz49WQT2TczMxDufdjy0iCqvBCUt63uMLEX/bs8YJeFyeCT6DbELxrPqfD5hQdehJzjmC86T5mrOw4FW7U63DHMGdCduJe3nxTrITiooDK32zPDySMKBWoD8H4yQDDjpVEtnTvJ0i5kCyla+M2J4o31uRofZyw4QIqSY2+OWdYX73Sw4vywfyxVCUovtsCi70KKzfQ/cP3cqcd/ypkiUdw1OT4eSdeXle1ggae60dED2yNNVEfNc+r+6ZBJAhtkiYEseEn8QUZITiEk/eyWd2kVqBMpEq4LVbdeZ+YlD93V1ohs64l/f3UIHfb1U89ByNZNOzObyQAIRAybHx0k2ueAAETTS3LAzTz7UGlFg9zXAw6NkrSsmE55L2feRxpOy+DmS2twVSv2TywjMMB6QaAtbk4gsrK29O3gpaETV34MYorH31B7jfXvEzxIZjUm1zTByZ6MLY6vFgJxEI7OYGtHdydvf1+fHig1KkETEnTmR1L2QIyeWg+yxxVRMmN2taGIGipD6AhmhDTrPAocVLWakOF2Cr9m4aHNeI2UwAfXBfMDn9yXDklCR1joMkCgu00Ys1mu+GO8YM9NzkiWR9YS3xteaNacmxrhlh7t20RSWONV2mLCbECwUKzaxqh0t+EmMMepgvGD1fMtFd3yDRQnIwYtZkIbgk51E+sOcWrXJaTbyb2l/Qvn6hdlr2DWU6Dm6o4RvuwJ/w7cfpoMqcslBeQAVyh/cxFsBnGnSvQbN10AE3x6Yt6lD+hOCNZoUOKbNCpJlZ7oyHYWLrJA+s+UEy0ImjDgNt7U6cxiyZld2moiTX2LDnqJE6MWN9moLA8CeyBzNZZuYUaFmDaEeFtZIDiu3V+ztXX18zI1YoQJsKkfnHjRlWGlPCRG5PUYuDdtlvjR0jWqYW6MPGeLoTrf8/qW+EzaE9raBTk0bV6b1GPNd84JuJQy6ZzIsdHhuJmeYJTRyqvlHGm+IdvW2VOQRlY1RqM0qn9OHS/N7cTlIZG6+F0+fMUYwdp7GExOYO63jLnTh9uP9gNGWsN3Bu9poE77RtYB2fojRy1seFgQfkrYPmzmNsHflQ870RsLktQq/0NPZMnb6+uqt+BkSgxWkraPzYMz2T4+xBD1h9vv/EtrdJ/6KFtrjZfnNgV9GIUWlJkamj29fhUyVnA1pisp54NaC5aTeEK7RStk05aJCEHFZlBF7JAsZsDHGPTRDKlAgc0IpS/VafNn+/WMtsFsobfznG06Yncwbatyb2po0HtXnWuznbLdXPQGddEXBEPHWr3ZkNB/HF4pYmq48YzzDa0uFrjmb1+fd6fAUqmIcsU9KWLin7d67dmY0i78XiFs9KE/3gjG5RT/5gIBqyLeAjiHPO37laSop0i1qfuZc12AAHnVv+64brsmg8yS8xtPUsWThozjjts3Aln/471bFeBD3HRZhY9R4+Za3ZDAPWamr/SC1A5C/cnTRjaMPTBzaehumkniUL0yYRBkxER8IUQC5M50iK37C+eKrmwTZFNYy761nD+bycZwnXKxLUqY0MpdM2AR42QS/Ykf6BlVe5ugM+0SRgcsz7avauqckL7ShVa36UaTbT4s/VtrWm38KK78yYpa8c5UjlmLT0K3FpisFV4nWgd5xmdaslrZouorYL17SXor77FWbmseq8FQM9s8T4VL2OAi8o6oUbW5mVqcgX41xtHD6nJlVM5HEU1Hhi8ceSxVLWTKax4onSlrkhBx1ZoFMu8FL5Sm5eGFh6ZaR/Bbe6oA0/sDCoCe6WPLF8nWJdi3iWIZErpjagcwt0wTSsC7fIDekjfS8OegZcs3KJ8981rdPmE9ghsmtu1WvR1wNLKevPqj2ZWfbU1Gu64ZXLtHqqz3HOQC8QboCkO1ozc9Y0X6Tz7FOnxQuYNJVPrznQbzqwQAeK/pcxgfaY/WRaTgQDjeuawx1Df22v/TVDrwfmnwKdtxjOkaWVffWyDvSnus6XLSHOIGzLQc8UaM1z5+pXhvA+FpxETb/aWR+J1IN5xWayYOMyyYoJB83cbyLXnECTfxLoEEwVMLNE26Lwkxe6kA9+AOYn23bwCsVsuDGVODdWwk/9V+WwEkArWqRAnxLBCTT+M0/gG/Ak+4FopDvHSozoE/cEL2ew3RaHIssuN+c/Fzy0xQP5hSU+mqDpg/Spn6TxkAoDC/SCPX8MvmUfuREuKGmYk4ctkVFZEqdBR2Z9QRP0jINec4KX9CmqRDjDb0i8q4g5CCkhQT6E5ejSqBh/LrFldK9tspAFOjWCwm2msOfcdyqb0nFqSXik7gRAz1P2oYhuCSteAT6tT12NkirG4ehk1sMlGWid6cmZFVLY/oUNumo8YgITVMYCyVTxifqb9mfA6QDLqfThV9XrV8/fPOb0VyPnZdAFs3WyRoDPAq1zWkxtcboXhhtmuYnUoB33gwLQKGn0FwOjwiLW+jdznJfZg5tJyVtAz2zQxywZc2vUB6k+6l2Tz6SRMIl9yr6ml8ujyOPXgZ7z1W4E7TdOOQNd+cy0PkZ2QhqEGY9d4a+SdFka0JE5ue2V1Ua5LHitw2bQogV0ZXvsy4Hqv6+vPV6ZMWc6f47KW4cH+4o9XCYji9acbV+r8deB9kQLe8xt0LOB+UjVt87LkO2Oh/uhiu77pvdFS5sNT3HItcH0G9BLy7OxQdvlWWIUIfVBTA+IVfB+s8ScXZ/UIynRHt3piFnzPfFjOBy2tAQo45M3GrSAXnHQlR12Cm0DERZAnh8Oe57o1e4ZRAGdBvzm3Mf2n69ctSCIctxMbk1MBtB/Bei+0oh+wyuLmPzLTCHoRGtu4rIjYRkN2mCfr1lrpTndt+stAanJuW0GXRP35k5F2FcWpaeOFWWaUUcf1jjnaitI78dXqkRWMbGy11rM4ufnXxgQja1gzVgLhOnLPC0+ySahoVYmPc4dXmhljuAbJ4Xl+ClPfuGcPT9/VwUVpZYW0zVjfsKarrihB4Mj3qvPuNxVihpqfIOZjf8ziNn/h+xQ4qbXPxnrO8Y8HjLXfic3SleNyIlvWXomVgMloS2gx62ZmCUHPYNnofuMFc03JiTXHJ0ZN0RTjZQOnVVzx4/NREfC3ERPF1zhwjh79DRdotb0RZ+pQ9ccCB7O0y7fBIcoJ4zUPjJUrSRC1cml7/AjUVVmpyf1JTsKisoqJvSMgLFAB3opUWv6gj3WAqpmPXYs+0an+SoLsdSklkQ7KEZQeFCvhHbYlGpRuGyqCrCqW6tIktWassjy7PegefoIhv2war2YhVEnqqxrwCQyZt4AtOSsOT1BXd9yhGwap2wvWacCB71gqXsD2g6Z89RJwKJQ3DYtmTFOvgLOMFoyAQJiy8ciipLatUmUV+cIqfJ4Zo7p856uNeVhjwmzD1dOa0qORSor+IBpreBPe5zg2mRCdyVYi1cMzcAu1U/Wrx+cq6jh04i2dtG3fs+cxIA1F4y0xAiZOTdvzRMt2auQ/Msry8E0gQYaJtmX6nypxWuI0yZOYyAuwTmE+KzeJ2mlgKtZQemdCfe6Jp5caYkht+vik5aebXnEKaO0zM5VA6oWgsX7I7R68Jnu8E8qYnpU80eMwKiHzPrSFaZarh9WNmxU71xYrC6O8Yk4+dKKmSYmj+JqT39FlAt5VPL2gEW4fL1zgbTQxqZASU78c949P4aqCAqmk6hC6727oWMeRZaIKcU1Uq1AcPVyD8bFwnXluPwJTaInxUqpq9Lk3uBgUcHXEqY5RpopDo16MPIrEmNPO1wLa8rZodIN0HVk+LI+g6pfTEryp/N9EG/nRq0tETTZ4xMT7o2ws5TK7kyNcKALo+v/ZtocDakmSv7xSdF/hNkEvTUjPryaWvZoSlfPWGupDOfchkMo4Ce7bym9x+cfZDZATGKSVT8dWS9sQJvHlexpdXN2A4L5GmoIZW4J6rqgBRc3z7uRs1W9palbC5C6mAYhS+pWpW9K/GehQuyfVZN2eIThDR1LfQoDbraNatAXY3cV+rKFyYDub8h4umCbhcpAmHMOVXtUEmHBJZlQZDOAHUsEFbbCiO1yeKC7A2Xd0VPtiVwJPX4OqfbuGVLzsm5cudnQITH6lE1TGWkwoNMNzUcyD6MrKXvMcPE+mSSGo0cDkNRe0qGrlyzPygqasR9sI1O3JkmJIuu8v7XkOQd0bArh1jw9uYrPMgYa9u4Mgbs3oWUHwigRdwiYfhp/8lYf4IkqEKD9yhUF5JJVWvoWNc4ta8pFzLGdNLMqfVQtc7HqTX4dO0MXrK20NEVXERld1Hd4ChMxlrggN6cM8MgkEeWj0/cz0vqnyJBj5DUdaBlRU0MpN+byy53VRn5Z8/n1i02dqlWgWAwmTxcZ7JcG3ScLesH62fFxuvQAxkgZ+zDUYI9si2f5iR+a59UzwKhzRD/Y3aq9eFMnakJ2QibySSGer485TyfUtVGRaNTx6U80U7cA/CDvyhvJnY8+OTGf6y8sFMsQ8x9KPr7I/2wqbEqxAbLeJrVyuRj1OOiKrwqomigJH6kQ0pQVKy1U7eonOIojVl/LM8jOH4JOhe6HnxSrPkRxNOhUZbVV3FxCAD8Bd0EVaBcreAgvFb27Jyd0++pDKB9yrO1cHHL56PwRaJwPWZHxMJagp1xO5wtTrqVtL+LDVDl6K5jk7u5fHDc4VEqQStjPkXj3/OsPh47L31WWYiHrD8va7uOgCxUmVaBHZmiwrriR4Ns7q3w75//vXPJ3VXa7gDDx6eV1zkCLJmgZqKJThMJd1RK2/4AUJ4//LmZFrJokdsZ7M6U56LmpIou28rAeOswrcjiTDaDFq0CHWwWdljQrSPyO0mpkZ2x4eleUltIjgQCSarEMbNC54lvl3LKh6bsCLX/LDVFeF8wn16Czpc5V9zU+FS6bmpaJSGwNs2pb8NE0FVe/rl3wES2NSGIt1zE4BXpmUrNJuT3QPloHKYGuib5/PYIHOjHbI7LjArnCp9ljRY8J2dZVqCmRME1VjvvK5z4DPdApIpMeXTYLZ5dv7ET/c6auzs8KAj3rL48W/Yr7iDxSo0KbOu+mDunsH4yj+pMLAZXyINZGbj7tl2DSaNCuNQbCbjovdIGf/cCL7i+cxJIIbF2s13DrWiGEwqrBn1MfqG0wvbV9/s+vg/ubEZw3aTBlVI1hQCf49CATNSoE99X6qqEvdrZ+EaULcXccWuyB1bKBKS/2TUhB0txDYzyvnN2AlmCdEOa1WMEaiWdfV2WxycxQsZBgmfHS2RmlxTMFfFlYLMWg6M393UgFM/QhXqFv3s0k/1eBLliUmoHuWRmklCfPdXV4vguW1pQWi+D+LrdAq15V5U0zw2igc1y74A4AnYrViYpnjVk5cmACU4H9oBxPN+tMdgF6ABnUpXN6//zr+4EkJ2uWk33IcqaS97Hp7iW1tz08zUW5C8ww4yjakHPB/klqbLeDLJ7VcLp90BNuFy3tsTaq65ONXjM8LtbDmlu6PHuMyLjxnB6qvl+ueyd7BZu4se2r4JV/PyFFYn/g4vI6dP6yC0PNMFLwcuRwC+MvvhpZil53Q+7/zcsSAW6xI4HwZv4wRaburiTv2+WHEE/A0xdXO5O8b3cGmq0B/4nr0Mjp785/5vJOYQzN3Ydj53/X/67/n9f/AbKRHIbAlBt/AAAAAElFTkSuQmCC';
+
     const DEFAULT_SETTINGS = {
       shopName: 'អាហារដ្ឋាន វូកុង · WuKong',
+      showReceiptLogo: true,
+      receiptLogo: '', 
       address: 'ភ្នំពេញ / Phnom Penh',
       phone: '012 345 678',
       exchangeRate: 4000,
@@ -1716,7 +1816,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=31', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=35', { updateViaCache: 'none' })
           .then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
           })
@@ -2362,6 +2462,8 @@
           if (typeof sSet.enableKitchenTimer === 'boolean') state.settings.enableKitchenTimer = sSet.enableKitchenTimer;
           if (typeof sSet.enableItemSplitBill === 'boolean') state.settings.enableItemSplitBill = sSet.enableItemSplitBill;
           if (typeof sSet.browserPrintKotFallback === 'boolean') state.settings.browserPrintKotFallback = sSet.browserPrintKotFallback;
+          if (typeof sSet.showReceiptLogo === 'boolean') state.settings.showReceiptLogo = sSet.showReceiptLogo;
+          if (typeof sSet.receiptLogo2in1 === 'string') state.settings.receiptLogo = sSet.receiptLogo2in1;
           if (sSet.bridgeUrl2in1) state.settings.bridgeUrl = String(sSet.bridgeUrl2in1);
           if (sSet.printers2in1 && typeof sSet.printers2in1 === 'object') {
             state.settings.printers = Object.assign({}, state.settings.printers, sSet.printers2in1);
@@ -2774,6 +2876,14 @@
       renderInlineTableStrip();
     }
 
+    function getTableShortLabel(t) {
+      if (!t) return '';
+      const rawName = String(t.name || '').trim();
+      if (t.id === 'TAKEAWAY' && (!rawName || /^ខ្ចប់\s*\(Takeaway\)$/i.test(rawName))) return 'ខ្ចប់';
+      const cleaned = rawName.replace(/^តុ\s+/i, '').trim();
+      return cleaned || String(t.id || '');
+    }
+
     function renderInlineTableStrip() {
       document.querySelectorAll('.tz-btn').forEach(b => {
         const act = b.dataset.tz === ui.tableZone;
@@ -2788,12 +2898,13 @@
         const occ = t.items.length > 0;
         const act = t.id === ui.activeTableId;
         const tot = occ ? calcCartTotals(t.items, false).total : 0;
+        const shortLbl = getTableShortLabel(t);
         return `
-          <button onclick="selectTable('${escJs(t.id)}', true)"
+          <button onclick="selectTable('${escJs(t.id)}', true)" title="${escHtml(t.name || t.id)}"
             class="px-2 py-1.5 rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center
             ${occ ? 'bg-noodle/15 border-noodle/60 text-cream' : 'bg-bgPanel/80 border-white/10 text-cream/75 hover:border-gold/40'}
             ${act ? 'ring-2 ring-goldBright bg-goldBright/15' : ''}">
-            <span class="text-[11px] font-bold truncate w-full">${t.id === 'TAKEAWAY' ? 'ខ្ចប់' : t.id}</span>
+            <span class="text-[11px] font-bold truncate w-full">${escHtml(shortLbl)}</span>
             <span class="text-[10px] font-semibold ${occ ? 'text-goldBright' : 'text-cream/35'}">${occ ? fmtUSD(tot) : 'ទំនេរ'}</span>
           </button>`;
       }).join('');
@@ -3239,10 +3350,10 @@
 
       let chips = [];
       if (kind === 'NOODLE') {
-        document.getElementById('note-item-sub').textContent = 'មីហឹរ — ជ្រើសកម្រិតហឹរ ឬ ថែម / ថយ';
+        document.getElementById('note-item-sub').textContent = 'មីហឹរ — ជ្រើសកម្រិតហឹរ ឬកំណត់សម្គាល់បន្ថែម';
         chips = ['ហឹរ 0', 'ហឹរ 0.5', 'ហឹរ 1', 'ហឹរ 2', 'ហឹរ 3', 'ហឹរ 5', 'ហឹរ 7', ...presets.noodle];
       } else if (kind === 'HOTPOT') {
-        document.getElementById('note-item-sub').textContent = 'Hot Pot — ជ្រើសទឹកស៊ុប ឬ ថែម / ថយ';
+        document.getElementById('note-item-sub').textContent = 'Hot Pot — ជ្រើសទឹកស៊ុប ឬកំណត់សម្គាល់បន្ថែម';
         chips = ['ម៉ាឡា', 'ស៊ុបថ្លា', 'ផ្សិត', 'ប៉េងប៉ោះ', 'ឆ្នាំងភ្លោះ', ...presets.hotpot];
       } else if (kind === 'ADDON') {
         document.getElementById('note-item-sub').textContent = 'គ្រឿងថែម — ជ្រើសរបៀបរៀបចំ (គ្មានកម្រិតហឹរ)';
@@ -3345,7 +3456,7 @@
         discTypeEl.value = table.discountType || 'USD';
       }
       document.getElementById('pos-active-table-label').textContent = table.name;
-      document.getElementById('cart-table-badge').textContent = table.id;
+      document.getElementById('cart-table-badge').textContent = getTableShortLabel(table);
       document.getElementById('pos-rate-display').textContent = `${(state.settings.exchangeRate || 4000).toLocaleString()}៛/$1`;
 
       const qSel = document.getElementById('pos-quick-table-select');
@@ -4357,10 +4468,23 @@
         ? 'បុងពិនិត្យតម្លៃ / CHECK BILL'
         : (isDuplicateCopy ? 'វិក្កយបត្រ (ច្បាប់ចម្លង / COPY)' : 'វិក្កយបត្រ / RECEIPT');
       const seqBadge = inv.dailyNo ? `<span style="font-size:14px; font-weight:800;">${escHtml(inv.dailyNo)}</span> ` : '';
+      const showLogo = state.settings.showReceiptLogo !== false;
+      const customLogo = String(state.settings.receiptLogo || '').trim();
+      const logoSrc = customLogo || DEFAULT_RECEIPT_LOGO;
+      const isDefaultWuKongLogo = !customLogo;
+      const shopNameStr = String(state.settings.shopName || '').trim();
+      const hideDupWuKongName = showLogo && isDefaultWuKongLogo && /wukong|វូកុង|អ៊ូខុង/i.test(shopNameStr);
+      const logoBlockHtml = (showLogo && logoSrc)
+        ? `<img src="${escHtml(logoSrc)}" alt="WuKong Logo" style="display:block; width:146px; max-width:68%; height:auto; margin:0 auto 4px auto; object-fit:contain;" />`
+        : '';
+      const shopTitleHtml = hideDupWuKongName
+        ? ''
+        : `<div style="font-weight:800; font-size:15px;">${escHtml(shopNameStr)}</div>`;
       return `
         <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
           <div style="text-align:center; border-bottom:1.5px dashed #000; padding-bottom:6px; margin-bottom:6px;">
-            <div style="font-weight:800; font-size:15px;">${escHtml(state.settings.shopName)}</div>
+            ${logoBlockHtml}
+            ${shopTitleHtml}
             <div style="font-size:11px;">${escHtml(state.settings.address)} • Tel: ${escHtml(state.settings.phone)}</div>
             <div style="font-weight:800; font-size:12.5px; margin-top:3px;">${titleText}</div>
           </div>
@@ -5352,7 +5476,10 @@
               ${m.businessUnit === 'HOTPOT' ? '🍲 Hot Pot' : '🌶️ មីហឹរ'}
             </td>
             <td class="p-3 text-xs text-cream/70">${m.printerStation}</td>
-            <td class="p-3 font-bold text-goldBright">${fmtUSD(m.price)}</td>
+            <td class="p-3 whitespace-nowrap cursor-pointer" onclick="openMenuModal('${escJs(m.id)}')" title="ចុចដើម្បីកែតម្លៃ">
+              <div class="font-bold text-goldBright leading-tight">${fmtUSD(m.price)}</div>
+              <div class="text-[11px] text-cream/65 font-medium">${fmtKHR(m.price)}</div>
+            </td>
             <td class="p-3 whitespace-nowrap">${statusCell}</td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
               ${isDrink ? `<button onclick="restockItem('${escJs(m.id)}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs font-bold">+10</button>` : ''}
@@ -5626,7 +5753,10 @@
       document.getElementById('mi-id').value = m ? m.id : '';
       document.getElementById('mi-emoji').value = m ? m.emoji : '🍜';
       document.getElementById('mi-name').value = m ? m.name : '';
-      document.getElementById('mi-price').value = m ? m.price : '';
+      const rate = state.settings.exchangeRate || 4000;
+      document.getElementById('mi-price').value = m ? Number(m.price || 0).toFixed(2) : '';
+      const khrInp = document.getElementById('mi-price-khr');
+      if (khrInp) khrInp.value = m ? Math.round(((Number(m.price) || 0) * rate) / 100) * 100 : '';
       document.getElementById('mi-stock').value = m ? m.stock : 30;
       const catDl = document.getElementById('mi-category-list');
       if (catDl) {
@@ -5641,6 +5771,208 @@
       refreshMenuImagePreview();
       updateMenuStockInputVisibility();
       openModal('modal-menu');
+    }
+
+    function getItemPriceKhr(m) {
+      const rate = state.settings.exchangeRate || 4000;
+      return Math.round(((Number(m && m.price) || 0) * rate) / 100) * 100;
+    }
+
+    function onMenuUsdPriceInput() {
+      const rate = state.settings.exchangeRate || 4000;
+      const usd = parseFloat(document.getElementById('mi-price')?.value);
+      const khrEl = document.getElementById('mi-price-khr');
+      if (!khrEl) return;
+      khrEl.value = isNaN(usd) ? '' : Math.round((usd * rate) / 100) * 100;
+    }
+
+    function onMenuKhrPriceInput() {
+      const rate = state.settings.exchangeRate || 4000;
+      const khr = parseFloat(document.getElementById('mi-price-khr')?.value);
+      const usdEl = document.getElementById('mi-price');
+      if (!usdEl) return;
+      usdEl.value = isNaN(khr) ? '' : Number((khr / rate).toFixed(2)).toFixed(2);
+    }
+
+    function nudgeMenuModalKhr(deltaKhr) {
+      const rate = state.settings.exchangeRate || 4000;
+      const khrEl = document.getElementById('mi-price-khr');
+      const usdEl = document.getElementById('mi-price');
+      if (!khrEl || !usdEl) return;
+      const curKhr = parseFloat(khrEl.value);
+      const baseKhr = isNaN(curKhr) ? Math.round(((parseFloat(usdEl.value) || 0) * rate) / 100) * 100 : curKhr;
+      const nextKhr = Math.max(0, Math.round((baseKhr + deltaKhr) / 100) * 100);
+      khrEl.value = nextKhr;
+      usdEl.value = Number((nextKhr / rate).toFixed(2)).toFixed(2);
+    }
+
+    let bpSelectedIds = new Set();
+
+    function isNoodleBowlItem(m) {
+      if (!m) return false;
+      const cat = String(m.category || '').trim();
+      const name = String(m.name || '').trim();
+      if (/គ្រឿងថែម|addon|topping|hotpot|ហតផត|ភេសជ្ជ|drink|នំ|snack/i.test(cat)) return false;
+      if (/មីហឹរ|សាច់គោ|មាន់ខ្មៅ|គ្រឿងសមុទ្រ|ពិសេស/i.test(cat)) return true;
+      return /មី|ស៊ីឈ័ន/i.test(name);
+    }
+
+    function getBulkPriceFilteredItems() {
+      const mode = document.getElementById('bp-filter')?.value || 'NOODLE_10000';
+      if (mode === 'NOODLE_10000') return state.menu.filter(m => isNoodleBowlItem(m) && getItemPriceKhr(m) === 10000);
+      if (mode === 'NOODLE_11000') return state.menu.filter(m => isNoodleBowlItem(m) && getItemPriceKhr(m) === 11000);
+      if (mode === 'NOODLE_ALL') return state.menu.filter(m => isNoodleBowlItem(m));
+      if (mode === 'ALL') return state.menu.slice();
+      if (mode.startsWith('CAT:')) {
+        const targetCat = mode.slice(4);
+        return state.menu.filter(m => String(m.category || '').trim() === targetCat);
+      }
+      return state.menu.slice();
+    }
+
+    function openBulkPriceModal() {
+      const sel = document.getElementById('bp-filter');
+      if (!sel) return;
+      const n10 = state.menu.filter(m => isNoodleBowlItem(m) && getItemPriceKhr(m) === 10000).length;
+      const n11 = state.menu.filter(m => isNoodleBowlItem(m) && getItemPriceKhr(m) === 11000).length;
+      const nAll = state.menu.filter(m => isNoodleBowlItem(m)).length;
+      const cats = [...new Set(state.menu.map(m => String(m.category || '').trim()).filter(Boolean))];
+      sel.innerHTML = [
+        `<option value="NOODLE_10000">🍜 មុខមីតម្លៃ 10,000 ៛ (${n10} មុខ)</option>`,
+        `<option value="NOODLE_11000">🍜 មុខមីតម្លៃ 11,000 ៛ (${n11} មុខ — សម្រាប់បន្ថយវិញ)</option>`,
+        `<option value="NOODLE_ALL">🍜 មុខមីទាំងអស់ (${nAll} មុខ)</option>`,
+        `<option value="ALL">📋 មុខម្ហូបទាំងអស់ (${state.menu.length} មុខ)</option>`,
+        ...cats.map(c => `<option value="CAT:${escHtml(c)}">📂 ប្រភេទ៖ ${escHtml(c)}</option>`)
+      ].join('');
+
+      if (n10 > 0) {
+        sel.value = 'NOODLE_10000';
+        document.getElementById('bp-delta-khr').value = '1000';
+      } else if (n11 > 0) {
+        sel.value = 'NOODLE_11000';
+        document.getElementById('bp-delta-khr').value = '-1000';
+      } else {
+        sel.value = 'NOODLE_ALL';
+        document.getElementById('bp-delta-khr').value = '1000';
+      }
+      onBulkPriceFilterChange();
+      openModal('modal-bulk-price');
+    }
+
+    function onBulkPriceFilterChange() {
+      const mode = document.getElementById('bp-filter')?.value || '';
+      if (mode === 'NOODLE_10000') document.getElementById('bp-delta-khr').value = '1000';
+      else if (mode === 'NOODLE_11000') document.getElementById('bp-delta-khr').value = '-1000';
+      const items = getBulkPriceFilteredItems();
+      bpSelectedIds = new Set(items.map(m => String(m.id)));
+      renderBulkPricePreview();
+    }
+
+    function setBulkPriceDelta(val) {
+      const inp = document.getElementById('bp-delta-khr');
+      if (inp) inp.value = String(val);
+      renderBulkPricePreview();
+    }
+
+    function toggleBulkPriceItem(id, checked) {
+      const sid = String(id);
+      if (checked) bpSelectedIds.add(sid);
+      else bpSelectedIds.delete(sid);
+      renderBulkPricePreview();
+    }
+
+    function toggleAllBulkPriceItems(selectAll) {
+      const items = getBulkPriceFilteredItems();
+      bpSelectedIds = selectAll ? new Set(items.map(m => String(m.id))) : new Set();
+      renderBulkPricePreview();
+    }
+
+    function renderBulkPricePreview() {
+      const listEl = document.getElementById('bp-items-list');
+      const sumEl = document.getElementById('bp-selected-summary');
+      const applyBtn = document.getElementById('bp-apply-btn');
+      if (!listEl) return;
+
+      const rate = state.settings.exchangeRate || 4000;
+      const deltaKhr = parseInt(document.getElementById('bp-delta-khr')?.value, 10) || 0;
+      const items = getBulkPriceFilteredItems();
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-cream/45">គ្មានមុខម្ហូបក្នុងក្រុមនេះទេ — សូមជ្រើសក្រុមផ្សេងខាងលើ</div>`;
+        if (sumEl) sumEl.textContent = 'បានជ្រើស 0 មុខ';
+        if (applyBtn) applyBtn.disabled = true;
+        return;
+      }
+
+      let selectedCount = 0;
+      listEl.innerHTML = items.map(m => {
+        const sid = String(m.id);
+        const checked = bpSelectedIds.has(sid);
+        if (checked) selectedCount++;
+        const oldKhr = getItemPriceKhr(m);
+        const newKhr = Math.max(0, Math.round((oldKhr + deltaKhr) / 100) * 100);
+        const newUsd = Number((newKhr / rate).toFixed(2));
+        const deltaCls = deltaKhr > 0 ? 'text-emerald-300' : (deltaKhr < 0 ? 'text-sky-300' : 'text-cream/60');
+        return `
+          <label class="flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer transition ${checked ? 'bg-bgPanel border-gold/30' : 'bg-bgCard/50 border-white/5 opacity-60'}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBulkPriceItem('${escJs(m.id)}', this.checked)" class="w-4 h-4 accent-amber-400 shrink-0" />
+              <span class="min-w-0">
+                <div class="text-xs font-bold text-cream truncate">${escHtml(m.name)}</div>
+                <div class="text-[10px] text-cream/50">${escHtml(m.category)}</div>
+              </span>
+            </span>
+            <span class="text-right shrink-0 text-[11px] font-bold">
+              <span class="text-cream/60">${oldKhr.toLocaleString('en-US')}៛</span>
+              <span class="mx-1 text-gold">➔</span>
+              <span class="${deltaCls}">${newKhr.toLocaleString('en-US')}៛</span>
+              <div class="text-[10px] text-cream/55">${fmtUSD(m.price)} ➔ ${fmtUSD(newUsd)}</div>
+            </span>
+          </label>`;
+      }).join('');
+
+      const signStr = deltaKhr > 0 ? `+${deltaKhr.toLocaleString('en-US')} ៛` : `${deltaKhr.toLocaleString('en-US')} ៛`;
+      if (sumEl) sumEl.textContent = `បានជ្រើស ${selectedCount} មុខ (${signStr})`;
+      if (applyBtn) applyBtn.disabled = selectedCount === 0 || deltaKhr === 0;
+    }
+
+    async function applyBulkPriceChange() {
+      const rate = state.settings.exchangeRate || 4000;
+      const deltaKhr = parseInt(document.getElementById('bp-delta-khr')?.value, 10) || 0;
+      if (deltaKhr === 0) return showToast('⚠️ សូមបញ្ចូលចំនួនប្រាក់រៀលដែលត្រូវដំឡើង ឬបន្ថយ!', 'error');
+      const items = getBulkPriceFilteredItems().filter(m => bpSelectedIds.has(String(m.id)));
+      if (!items.length) return showToast('⚠️ សូមជ្រើសមុខម្ហូបយ៉ាងតិច ១ មុខ!', 'error');
+
+      const btn = document.getElementById('bp-apply-btn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ កំពុងកែតម្លៃ & Sync...'; }
+
+      const updatedRows = [];
+      items.forEach(m => {
+        const oldKhr = getItemPriceKhr(m);
+        const newKhr = Math.max(0, Math.round((oldKhr + deltaKhr) / 100) * 100);
+        const newUsd = Number((newKhr / rate).toFixed(2));
+        m.price = newUsd;
+        updatedRows.push({ id: String(m.id), price: newUsd, riel: newKhr });
+      });
+
+      saveState(false);
+      renderAll();
+
+      if (sb && navigator.onLine) {
+        const nowIso = new Date().toISOString();
+        for (const r of updatedRows) {
+          await sbSafe(sb.from('pos_products').update({
+            price: r.price,
+            riel: r.riel,
+            updated_at: nowIso
+          }).eq('id', r.id).eq('branch_id', BRANCH_ID));
+        }
+      }
+
+      if (btn) { btn.disabled = false; btn.textContent = '💾 អនុវត្តតម្លៃថ្មី & Sync'; }
+      closeModal('modal-bulk-price');
+      const signStr = deltaKhr > 0 ? `+${deltaKhr.toLocaleString('en-US')} ៛` : `${deltaKhr.toLocaleString('en-US')} ៛`;
+      showToast(`✅ បានកែតម្លៃ ${updatedRows.length} មុខ (${signStr}) និង Sync ឡើង Cloud ជោគជ័យ!`, 'success');
     }
 
     function updateMenuStockInputVisibility() {
@@ -5701,7 +6033,7 @@
           name: data.name,
           category: data.category,
           price: data.price,
-          riel: Math.round(data.price * rate),
+          riel: (parseInt(document.getElementById('mi-price-khr')?.value, 10) || Math.round(data.price * rate)),
           qty: data.stock,
           image: data.image,
           business_unit: data.businessUnit,
@@ -5880,6 +6212,8 @@
           curSys.enableKitchenTimer = state.settings.enableKitchenTimer !== false;
           curSys.enableItemSplitBill = state.settings.enableItemSplitBill !== false;
           curSys.browserPrintKotFallback = Boolean(state.settings.browserPrintKotFallback);
+          curSys.showReceiptLogo = state.settings.showReceiptLogo !== false;
+          curSys.receiptLogo2in1 = String(state.settings.receiptLogo || '');
           curSys.bridgeUrl2in1 = state.settings.bridgeUrl;
           curSys.printers2in1 = state.settings.printers;
 
@@ -5920,6 +6254,10 @@
       document.getElementById('tog-kitchen-timer').checked = s.enableKitchenTimer !== false;
       document.getElementById('tog-item-split').checked = s.enableItemSplitBill !== false;
       document.getElementById('tog-browser-kot').checked = Boolean(s.browserPrintKotFallback);
+      const logoTog = document.getElementById('tog-receipt-logo');
+      if (logoTog) logoTog.checked = s.showReceiptLogo !== false;
+      const logoPrev = document.getElementById('set-receipt-logo-preview');
+      if (logoPrev) logoPrev.src = (s.receiptLogo || '').trim() || DEFAULT_RECEIPT_LOGO;
       const devPrefs = getLocalDevicePrefs();
       document.getElementById('tog-print-host').checked = Boolean(devPrefs.isPrintHost);
       document.getElementById('tog-auto-bridge').checked = Boolean(devPrefs.autoConnectBridge);
@@ -5931,12 +6269,78 @@
       document.getElementById('set-np-drink').value = np.drink.join(', ');
     }
 
+    async function handleReceiptLogoUpload(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      showToast('⏳ កំពុងបម្លែង Logo វិក្កយបត្រ (ខ្មៅ-ស)...', 'info');
+      try {
+        const srcUrl = await readBlobAsDataURL(file);
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('Invalid image'));
+          el.src = srcUrl;
+        });
+        const maxW = 360;
+        const scale = Math.min(1, maxW / img.width);
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        // Convert to crisp high-contrast grayscale for 80mm thermal printer
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const v = gray >= 225 ? 255 : (gray <= 95 ? 0 : Math.round((gray - 95) * (255 / 130)));
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        const dataUrl = canvas.toDataURL('image/png');
+        let finalUrl = dataUrl;
+        if (sb && navigator.onLine) {
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (blob) {
+            const path = `products/${BRANCH_ID}_receipt_logo_${Date.now()}.png`;
+            const { error: upErr } = await sb.storage.from('shop_assets').upload(path, blob, { upsert: true, contentType: 'image/png', cacheControl: '31536000' });
+            if (!upErr) {
+              const { data: pub } = sb.storage.from('shop_assets').getPublicUrl(path);
+              if (pub && pub.publicUrl) finalUrl = pub.publicUrl;
+            }
+          }
+        }
+        state.settings.receiptLogo = finalUrl;
+        state.settings.showReceiptLogo = true;
+        saveState(false);
+        pushAllSettingsToCloud();
+        renderSettings();
+        showToast('✅ បានប្តូរ Logo ក្បាលវិក្កយបត្ររួចរាល់!', 'success');
+      } catch (_) {
+        showToast('⚠️ មិនអាចអានរូប Logo នេះបានទេ!', 'error');
+      }
+    }
+
+    function resetDefaultReceiptLogo() {
+      state.settings.receiptLogo = '';
+      state.settings.showReceiptLogo = true;
+      saveState(false);
+      pushAllSettingsToCloud();
+      renderSettings();
+      showToast('🔄 បានកំណត់ Logo វូកុងដើមឡើងវិញ!', 'success');
+    }
+
     function resetQuickNotePresets() {
       state.settings.quickNotePresets = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.quickNotePresets));
       saveState(false);
       renderSettings();
       if (ui.activeTab === 'pos') renderCart();
-      showToast('🔄 បានកំណត់បញ្ជី «ថែមអី / ថយអី» ឡើងវិញ!', 'info');
+      showToast('🔄 បានកំណត់បញ្ជីកំណត់សម្គាល់រហ័សឡើងវិញ!', 'info');
     }
 
     function saveSettings() {
@@ -5969,7 +6373,7 @@
       saveState(false);
       updateShopBranding();
       pushAllSettingsToCloud();
-      showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជី «ថែមអី / ថយអី» ជោគជ័យ!', 'success');
+      showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជីកំណត់សម្គាល់រហ័សជោគជ័យ!', 'success');
     }
 
     async function testTelegram() {
