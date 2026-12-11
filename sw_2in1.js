@@ -1,7 +1,8 @@
 const CACHE_PREFIX = 'wukong-pos-2in1-';
-const CACHE_NAME = 'wukong-pos-2in1-v35';
+const CACHE_NAME = 'wukong-pos-2in1-v37';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
+  './print_2in1.js',
   './manifest_2in1.json',
   './icon-192.png',
   './icon-512.png'
@@ -75,7 +76,7 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle WuKong assets & external CDN scripts/fonts
   const isSameOrigin = url.origin === self.location.origin;
-  const isWuKongAsset = /\/(manifest_2in1\.json|icon-192\.png|icon-512\.png)$/i.test(url.pathname);
+  const isWuKongAsset = /\/(print_2in1\.js|manifest_2in1\.json|icon-192\.png|icon-512\.png)$/i.test(url.pathname);
   if (isSameOrigin && !isWuKongAsset) return;
 
   event.respondWith(
