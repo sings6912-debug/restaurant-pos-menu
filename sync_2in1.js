@@ -1,5 +1,5 @@
 /* ==========================================================================
- * SKM POS 2-in-1 (WuKong) — Cloud Sync, Realtime & Low-Egress Module (sync_2in1.js v39)
+ * SKM POS 2-in-1 (WuKong) — Cloud Sync, Realtime & Low-Egress Module (sync_2in1.js v42)
  * --------------------------------------------------------------------------
  *  1. Serialized Branch Store Write Queue + Atomic RPC (merge_branch_sys_settings_2in1)
  *     + Per-Table Last-Write-Wins (LWW) Fallback (ការពារ Race Condition ជាន់ទិន្នន័យ)
@@ -11,6 +11,7 @@
 let tableCloudSyncTimer = null;
 const dirtyTableIds = new Set();
 let tableLayoutDirty = false;
+let tableLayoutVersion = 0;
 let localEditLockUntil = 0;
 let realtimeChannel = null;
 let realtimeConnected = false;
@@ -42,7 +43,8 @@ function enqueueBranchStoreSysUpdate({ rpcParams = null, fallbackMutate = null }
         p_table_layout: rpcParams.tableLayout || null,
         p_print_job: rpcParams.printJob || null,
         p_settings_patch: rpcParams.settingsPatch || null,
-        p_shop_info_patch: rpcParams.shopInfoPatch || null
+        p_shop_info_patch: rpcParams.shopInfoPatch || null,
+        p_admin_pin_hash: rpcParams.adminPinHash || null
       }));
       if (!error) {
         atomicMergeRpcState = 'available';
@@ -50,6 +52,13 @@ function enqueueBranchStoreSysUpdate({ rpcParams = null, fallbackMutate = null }
       }
       if (isRpcMissingError(error)) {
         atomicMergeRpcState = 'missing';
+      } else {
+        // Real server error (e.g., Admin PIN verification failed or network error) — NEVER bypass via fallback!
+        const errMsg = String(error.message || error.details || '');
+        if (/Admin PIN verification failed/i.test(errMsg) && typeof showToast === 'function') {
+          showToast('🔒 PIN ម្ចាស់ហាងមិនត្រូវនឹង Server ទេ — សូម Sync ទិន្នន័យ ឬចូល PIN ម្តងទៀត!', 'error');
+        }
+        return { ok: false, error, mode: 'rpc' };
       }
     }
 
@@ -104,67 +113,98 @@ async function adjustDrinkStockCloud(prodId, deltaQty, fallbackNewQty) {
 }
 
 // ==================== CONFLICT-FREE MULTI-DEVICE TABLE SYNC + REALTIME ====================
+async function flushDirtyOpenTablesNow() {
+  if (!sb || !navigator.onLine) return false;
+  clearTimeout(tableCloudSyncTimer);
+  const toPushIds = new Set(dirtyTableIds);
+  const pushLayout = tableLayoutDirty;
+  const pushedLayoutVer = tableLayoutVersion;
+  if (!toPushIds.size && !pushLayout) return true;
+
+  const openTablesPatch = {};
+  const deletedTableIds = [];
+  const pushedTsById = new Map();
+
+  toPushIds.forEach(tid => {
+    const localTbl = state.tables.find(x => String(x.id) === String(tid));
+    const snapTs = (localTbl && Number(localTbl.updatedAt)) || Date.now();
+    pushedTsById.set(String(tid), snapTs);
+    if (localTbl && Array.isArray(localTbl.items) && localTbl.items.length > 0) {
+      openTablesPatch[tid] = {
+        items: localTbl.items,
+        discountVal: parseFloat(localTbl.discountVal) || 0,
+        discountType: localTbl.discountType || 'USD',
+        updatedAt: snapTs
+      };
+    } else {
+      deletedTableIds.push(String(tid));
+    }
+  });
+
+  const tableLayout = pushLayout
+    ? state.tables.map(t => ({ id: String(t.id), name: String(t.name), zone: String(t.zone || 'FLOOR1') }))
+    : null;
+
+  const res = await enqueueBranchStoreSysUpdate({
+    rpcParams: {
+      openTablesPatch: Object.keys(openTablesPatch).length ? openTablesPatch : null,
+      deletedTableIds,
+      tableLayout,
+      adminPinHash: pushLayout ? (state.settings && state.settings.adminPinHash ? state.settings.adminPinHash : null) : null
+    },
+    fallbackMutate: (curSys) => {
+      const mergedOpenMap = (curSys.openTables2in1 && typeof curSys.openTables2in1 === 'object')
+        ? { ...curSys.openTables2in1 }
+        : {};
+
+      // Per-table Last-Write-Wins (LWW) merge so slower devices never overwrite newer orders
+      Object.entries(openTablesPatch).forEach(([tid, entry]) => {
+        const remoteTs = (mergedOpenMap[tid] && Number(mergedOpenMap[tid].updatedAt)) || 0;
+        if ((Number(entry.updatedAt) || 0) >= remoteTs) {
+          mergedOpenMap[tid] = entry;
+        }
+      });
+      deletedTableIds.forEach(tid => {
+        delete mergedOpenMap[tid];
+      });
+
+      if (tableLayout) curSys.tableLayout2in1 = tableLayout;
+      curSys.openTables2in1 = mergedOpenMap;
+      curSys.openTables2in1Ts = Date.now();
+      return true;
+    }
+  });
+
+  if (res && res.ok) {
+    let hasNewerInFlightEdit = false;
+    toPushIds.forEach(id => {
+      const curTbl = state.tables.find(x => String(x.id) === String(id));
+      const curTs = (curTbl && Number(curTbl.updatedAt)) || 0;
+      const snapTs = pushedTsById.get(String(id)) || 0;
+      // Only clear dirty flag if no newer edit happened while this network request was in flight!
+      if (curTs <= snapTs) {
+        dirtyTableIds.delete(id);
+      } else {
+        hasNewerInFlightEdit = true;
+      }
+    });
+    if (pushLayout) {
+      if (tableLayoutVersion <= pushedLayoutVer) tableLayoutDirty = false;
+      else hasNewerInFlightEdit = true;
+    }
+    if (hasNewerInFlightEdit) {
+      schedulePushOpenTables();
+    }
+    return true;
+  }
+  return false;
+}
+
 function schedulePushOpenTables() {
   if (!sb || !navigator.onLine) return;
   clearTimeout(tableCloudSyncTimer);
-  tableCloudSyncTimer = setTimeout(async () => {
-    const toPushIds = new Set(dirtyTableIds);
-    const pushLayout = tableLayoutDirty;
-    if (!toPushIds.size && !pushLayout) return;
-
-    const openTablesPatch = {};
-    const deletedTableIds = [];
-    toPushIds.forEach(tid => {
-      const localTbl = state.tables.find(x => String(x.id) === String(tid));
-      if (localTbl && Array.isArray(localTbl.items) && localTbl.items.length > 0) {
-        openTablesPatch[tid] = {
-          items: localTbl.items,
-          discountVal: parseFloat(localTbl.discountVal) || 0,
-          discountType: localTbl.discountType || 'USD',
-          updatedAt: localTbl.updatedAt || Date.now()
-        };
-      } else {
-        deletedTableIds.push(String(tid));
-      }
-    });
-
-    const tableLayout = pushLayout
-      ? state.tables.map(t => ({ id: String(t.id), name: String(t.name), zone: String(t.zone || 'FLOOR1') }))
-      : null;
-
-    const res = await enqueueBranchStoreSysUpdate({
-      rpcParams: {
-        openTablesPatch: Object.keys(openTablesPatch).length ? openTablesPatch : null,
-        deletedTableIds,
-        tableLayout
-      },
-      fallbackMutate: (curSys) => {
-        const mergedOpenMap = (curSys.openTables2in1 && typeof curSys.openTables2in1 === 'object')
-          ? { ...curSys.openTables2in1 }
-          : {};
-
-        // Per-table Last-Write-Wins (LWW) merge so slower devices never overwrite newer orders
-        Object.entries(openTablesPatch).forEach(([tid, entry]) => {
-          const remoteTs = (mergedOpenMap[tid] && Number(mergedOpenMap[tid].updatedAt)) || 0;
-          if ((Number(entry.updatedAt) || 0) >= remoteTs) {
-            mergedOpenMap[tid] = entry;
-          }
-        });
-        deletedTableIds.forEach(tid => {
-          delete mergedOpenMap[tid];
-        });
-
-        if (tableLayout) curSys.tableLayout2in1 = tableLayout;
-        curSys.openTables2in1 = mergedOpenMap;
-        curSys.openTables2in1Ts = Date.now();
-        return true;
-      }
-    });
-
-    if (res && res.ok) {
-      toPushIds.forEach(id => dirtyTableIds.delete(id));
-      if (pushLayout) tableLayoutDirty = false;
-    }
+  tableCloudSyncTimer = setTimeout(() => {
+    flushDirtyOpenTablesNow();
   }, 550);
 }
 
@@ -303,13 +343,7 @@ function startAdaptiveCloudPolling() {
   }, intervalMs);
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && navigator.onLine) {
-    pullOpenTablesFromCloud();
-    fetchOnlineOrders(false);
-    flushOfflineSyncQueue(false);
-  }
-});
+// (Unified visibilitychange handler lives in pos_2in1_wukong.html)
 
 // ==================== DYNAMIC ABA / BAKONG KHQR (EMVCo + CRC16) ====================
 function generateDynamicKHQR(bakongId, merchantName, amountUsd) {
@@ -417,6 +451,12 @@ async function flushOfflineSyncQueue(notify = false) {
   }
   state.pendingSync.deletedExpenseIds = remainDelExp;
 
+  // Flush any offline-edited open tables so dirtyTableIds never deadlocks after reconnect!
+  if (dirtyTableIds.size > 0 || tableLayoutDirty) {
+    const pushedTables = await flushDirtyOpenTablesNow();
+    if (pushedTables) syncedCount++;
+  }
+
   if (syncedCount > 0) {
     saveState(false);
     if (notify) showToast(`☁️ បានបញ្ជូនទិន្នន័យ Offline (${syncedCount}) ឡើង Cloud ជោគជ័យ!`, 'success');
@@ -437,11 +477,25 @@ async function syncWuKongCloudData(notify = false) {
     return;
   }
   try {
+    const nowDt = new Date();
+    const monthStartMs = new Date(nowDt.getFullYear(), nowDt.getMonth(), 1).getTime();
+    const syncWindowStartMs = Math.min(monthStartMs, Date.now() - 35 * 24 * 60 * 60 * 1000);
     const [storeRes, prodRes, ordRes, expRes] = await Promise.all([
       sb.from('branch_store').select('shop_info, sys_settings').eq('branch_id', BRANCH_ID).maybeSingle(),
       sb.from('pos_products').select('*').eq('branch_id', BRANCH_ID),
-      sb.from('pos_orders').select('*').eq('branch_id', BRANCH_ID).eq('status', 'paid').order('timestamp', { ascending: false }).limit(250),
-      sb.from('pos_expenses').select('*').eq('branch_id', BRANCH_ID).order('timestamp', { ascending: false }).limit(250)
+      sb.from('pos_orders')
+        .select('id, customer_name, total_amount, status, order_data, note, timestamp')
+        .eq('branch_id', BRANCH_ID)
+        .eq('status', 'paid')
+        .gte('timestamp', syncWindowStartMs)
+        .order('timestamp', { ascending: false })
+        .limit(2000),
+      sb.from('pos_expenses')
+        .select('id, category, amount, note, timestamp, date')
+        .eq('branch_id', BRANCH_ID)
+        .gte('timestamp', syncWindowStartMs)
+        .order('timestamp', { ascending: false })
+        .limit(1000)
     ]);
 
     if (storeRes && storeRes.data) {
@@ -525,8 +579,23 @@ async function syncWuKongCloudData(notify = false) {
       if (typeof normalizeStatePrinterStations === 'function') normalizeStatePrinterStations();
     }
 
-    if (ordRes && Array.isArray(ordRes.data)) {
-      const byId = new Map(state.invoices.filter(i => !deletedOrderIds.has(String(i.id))).map(i => [String(i.id), i]));
+    if (ordRes && !ordRes.error && Array.isArray(ordRes.data)) {
+      const cloudOrderIds = new Set(ordRes.data.map(r => String(r.id)));
+      const pendingOrderIds = new Set((state.pendingSync && Array.isArray(state.pendingSync.orders) ? state.pendingSync.orders : []).map(o => String(o.id)));
+      const hitOrderCap = ordRes.data.length >= 2000;
+      const byId = new Map();
+
+      // Keep local invoices ONLY if they are outside the fetched window, pending offline upload, or still present on Cloud (removes Voided invoices!)
+      state.invoices.forEach(inv => {
+        const oid = String(inv.id);
+        if (deletedOrderIds.has(oid)) return;
+        const invTs = new Date(inv.date).getTime() || 0;
+        const inWindow = invTs >= syncWindowStartMs;
+        if (!inWindow || hitOrderCap || pendingOrderIds.has(oid) || cloudOrderIds.has(oid)) {
+          byId.set(oid, inv);
+        }
+      });
+
       ordRes.data.forEach(row => {
         const oid = String(row.id);
         if (deletedOrderIds.has(oid)) return;
@@ -574,30 +643,47 @@ async function syncWuKongCloudData(notify = false) {
           });
         }
       });
-      state.invoices = Array.from(byId.values()).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 300);
+      state.invoices = Array.from(byId.values()).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 1500);
     }
 
-    if (expRes && Array.isArray(expRes.data)) {
-      const expById = new Map(state.expenses.filter(e => !deletedExpenseIds.has(String(e.id))).map(e => [String(e.id), e]));
+    if (expRes && !expRes.error && Array.isArray(expRes.data)) {
+      const cloudExpIds = new Set(expRes.data.map(r => String(r.id)));
+      const pendingExpIds = new Set((state.pendingSync && Array.isArray(state.pendingSync.expenses) ? state.pendingSync.expenses : []).map(e => String(e.id)));
+      const hitExpCap = expRes.data.length >= 1000;
+      const expById = new Map();
+
+      state.expenses.forEach(exp => {
+        const eid = String(exp.id);
+        if (deletedExpenseIds.has(eid)) return;
+        const normExpDate = getLocalIsoDate(exp.date);
+        const expTs = normExpDate ? (new Date(normExpDate + 'T00:00:00').getTime() || 0) : 0;
+        const inWindow = expTs >= syncWindowStartMs;
+        if (!inWindow || hitExpCap || pendingExpIds.has(eid) || cloudExpIds.has(eid)) {
+          expById.set(eid, exp);
+        }
+      });
+
       expRes.data.forEach(row => {
         const eid = String(row.id);
         if (deletedExpenseIds.has(eid)) return;
         if (!expById.has(eid)) {
           const noteStr = String(row.note || '');
           let unit = String(row.category || 'SHARED').toUpperCase();
-          if (/\[HOTPOT\]|hotpot|ហតផត/i.test(noteStr)) unit = 'HOTPOT';
-          else if (/\[NOODLES\]|មីហឹរ/i.test(noteStr)) unit = 'NOODLES';
+          if (/\[HOTPOT(?:\|(?:CASH|ABA))?\]|hotpot|ហតផត/i.test(noteStr)) unit = 'HOTPOT';
+          else if (/\[NOODLES(?:\|(?:CASH|ABA))?\]|មីហឹរ/i.test(noteStr)) unit = 'NOODLES';
           else if (unit !== 'NOODLES' && unit !== 'HOTPOT') unit = 'SHARED';
+          const payMethod = /\|ABA\]|\[ABA\]/i.test(noteStr) ? 'ABA' : 'CASH';
           expById.set(eid, {
             id: eid,
             date: row.date || (row.timestamp ? getLocalIsoDate(new Date(Number(row.timestamp))) : getLocalIsoDate()),
-            desc: noteStr.replace(/\s*\[(NOODLES|HOTPOT|SHARED)\]\s*$/i, '').trim() || row.category || 'ចំណាយ',
+            desc: noteStr.replace(/\s*\[(NOODLES|HOTPOT|SHARED)(?:\|(?:CASH|ABA))?\]\s*$/i, '').trim() || row.category || 'ចំណាយ',
             amount: Number(row.amount) || 0,
-            unit
+            unit,
+            payMethod
           });
         }
       });
-      state.expenses = Array.from(expById.values()).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 300);
+      state.expenses = Array.from(expById.values()).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 1000);
     }
 
     saveState(false);
@@ -669,7 +755,7 @@ function openOnlineOrdersModal() {
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
               <select id="onl-tbl-${idx}" class="bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-cream">
-                ${state.tables.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
+                ${state.tables.map(t => `<option value="${escHtml(t.id)}">${escHtml(t.name)}</option>`).join('')}
               </select>
               <button onclick="acceptOnlineOrder(${idx})" class="px-3.5 py-1.5 rounded-lg bg-sky-500 text-bgMain font-bold text-xs hover:bg-sky-400">
                 ✅ ទទួលចូលតុ
@@ -689,6 +775,35 @@ async function acceptOnlineOrder(idx) {
   if (ui.acceptingOnlineIds.has(oid)) return;
   ui.acceptingOnlineIds.add(oid);
 
+  // Atomic server-side claim: only ONE cashier can claim an 'unpaid' online order!
+  if (sb && navigator.onLine) {
+    const { data: claimedRows, error: claimErr } = await sbSafe(
+      sb.from('pos_orders')
+        .update({ status: 'accepted' })
+        .eq('id', oid)
+        .eq('branch_id', BRANCH_ID)
+        .eq('status', 'unpaid')
+        .select('id')
+    );
+    if (claimErr) {
+      ui.acceptingOnlineIds.delete(oid);
+      showToast('⚠️ មិនអាចទទួលបុង Online បានទេ — សូមពិនិត្យអ៊ីនធឺណិត!', 'error');
+      return;
+    }
+    if (!Array.isArray(claimedRows) || claimedRows.length === 0) {
+      ui.onlineOrders = ui.onlineOrders.filter(o => String(o.id) !== oid);
+      const cntNow = ui.onlineOrders.length;
+      const b1 = document.getElementById('mob-online-badge');
+      const b2 = document.getElementById('desk-online-badge');
+      if (b1) b1.textContent = cntNow;
+      if (b2) b2.textContent = cntNow;
+      closeModal('modal-online-orders');
+      ui.acceptingOnlineIds.delete(oid);
+      showToast('⚠️ បុង Online នេះត្រូវបានបុគ្គលិកផ្សេងទទួលចូលតុរួចហើយ!', 'info');
+      return;
+    }
+  }
+
   const targetTblId = document.getElementById(`onl-tbl-${idx}`)?.value || ui.activeTableId;
   const tbl = state.tables.find(t => t.id === targetTblId) || getActiveTable();
   const items = Array.isArray(ord.order_data) ? ord.order_data : [];
@@ -702,7 +817,7 @@ async function acceptOnlineOrder(idx) {
       price: parseFloat(it.price) || (matched ? matched.price : 0),
       category: matched ? matched.category : (it.category || 'មីហឹរ'),
       businessUnit: matched ? matched.businessUnit : (isHp ? 'HOTPOT' : 'NOODLES'),
-      printerStation: matched ? getItemPrinterStation(matched) : resolvePrinterStation(it.category, it.name, isHp ? 'HOTPOT' : 'NOODLES', '', it.id),
+      printerStation: matched ? (typeof getItemPrinterStation === 'function' ? getItemPrinterStation(matched) : matched.printerStation) : (typeof resolvePrinterStation === 'function' ? resolvePrinterStation(it.category, it.name, isHp ? 'HOTPOT' : 'NOODLES', '', it.id) : (isHp ? 'HOTPOT' : 'NOODLES')),
       qty: parseInt(it.qty || it.cartQty || 1, 10) || 1,
       sentQty: 0,
       note: String(it.note || ''),
@@ -711,9 +826,6 @@ async function acceptOnlineOrder(idx) {
   });
 
   mergeDuplicateCartRows(tbl);
-  if (sb && navigator.onLine) {
-    await sbSafe(sb.from('pos_orders').update({ status: 'accepted' }).eq('id', oid).eq('branch_id', BRANCH_ID));
-  }
   ui.onlineOrders = ui.onlineOrders.filter(o => String(o.id) !== oid);
   const cnt = ui.onlineOrders.length;
   const b1 = document.getElementById('mob-online-badge');

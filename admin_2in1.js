@@ -1,5 +1,5 @@
 /* ==========================================================================
- * SKM POS 2-in-1 (WuKong) — Admin, Dashboard, Menu & Settings Module (admin_2in1.js v39)
+ * SKM POS 2-in-1 (WuKong) — Admin, Dashboard, Menu & Settings Module (admin_2in1.js v42)
  * --------------------------------------------------------------------------
  *  1. Owner Dashboard (2-in-1 Split), Top 5 Best Sellers, Sales CSV Export, Void Invoice
  *  2. Staff Shift Close & Telegram Bot Integration
@@ -155,14 +155,16 @@ function exportSalesReportCSV() {
     ];
   });
   const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.href = url;
   a.download = `WuKong_Sales_${ui.dashFilter}_${getLocalIsoDate()}.csv`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast(`📥 បាន Export របាយការណ៍លក់ (${s.invs.length} បុង) ជោគជ័យ!`, 'success');
 }
 function voidInvoice(id) {
-  if (!isAdminUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបវិក្កយបត្រ!', 'error');
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបវិក្កយបត្រ!', 'error');
   const targetInv = state.invoices.find(x => String(x.id) === String(id));
   showConfirm('លុបវិក្កយបត្រ?', `តើអ្នកពិតជាចង់លុបវិក្កយបត្រ ${id} ទាំងក្នុងម៉ាស៊ីន និងលើ Cloud មែនទេ?`, async () => {
     deletedOrderIds.add(String(id));
@@ -226,22 +228,25 @@ function computeTodayShiftStats() {
     if (i.paymentMethod === 'ABA') abaRev += Number(i.total) || 0;
     else cashRev += Number(i.total) || 0;
   });
-  let nExp = 0, hExp = 0;
+  let nExp = 0, hExp = 0, cashExp = 0, abaExp = 0;
   exps.forEach(e => {
     const amt = Number(e.amount) || 0;
     if (e.unit === 'NOODLES') nExp += amt;
     else if (e.unit === 'HOTPOT') hExp += amt;
     else { nExp += amt / 2; hExp += amt / 2; }
+    if (String(e.payMethod || 'CASH').toUpperCase() === 'ABA') abaExp += amt;
+    else cashExp += amt;
   });
   const totalExp = nExp + hExp;
   const rate = state.settings.exchangeRate || 4000;
   const floatUsd = parseFloat(document.getElementById('shift-float-usd')?.value) || 0;
   const floatKhr = parseFloat(document.getElementById('shift-float-khr')?.value) || 0;
   const openingFloatUsd = Number((floatUsd + floatKhr / rate).toFixed(2));
-  const expectedDrawerCash = Math.max(0, Number((openingFloatUsd + cashRev - totalExp).toFixed(2)));
+  // Only deduct CASH expenses from the physical cash drawer (ABA expenses don't leave the cash drawer!)
+  const expectedDrawerCash = Math.max(0, Number((openingFloatUsd + cashRev - cashExp).toFixed(2)));
   return {
     nRev, hRev, totalRev: nRev + hRev, cashRev, abaRev, nOrders, hOrders, totalOrders: invs.length,
-    nExp, hExp, totalExp, nProfit: nRev - nExp, hProfit: hRev - hExp,
+    nExp, hExp, totalExp, cashExp, abaExp, nProfit: nRev - nExp, hProfit: hRev - hExp,
     totalProfit: (nRev + hRev) - totalExp, openingFloatUsd, expectedDrawerCash
   };
 }
@@ -295,7 +300,7 @@ function rebuildShiftReportText() {
     `🏆 សរុបទាំង ២ ហាង (${s.totalOrders} បុង):`,
     `  • ចំណូលសរុប: ${fmtUSD(s.totalRev)} (${fmtKHR(s.totalRev)})`,
     `  • សាច់ប្រាក់: ${fmtUSD(s.cashRev)} | ABA: ${fmtUSD(s.abaRev)}`,
-    `  • ចំណាយសរុប: ${fmtUSD(s.totalExp)}`,
+    `  • ចំណាយសរុប: ${fmtUSD(s.totalExp)} (សាច់ប្រាក់ ${fmtUSD(s.cashExp)} | ABA ${fmtUSD(s.abaExp)})`,
     s.openingFloatUsd > 0 ? `  • លុយអាប់ដើមថត: ${fmtUSD(s.openingFloatUsd)}` : '',
     `  • សាច់ប្រាក់ត្រូវសល់ក្នុងថត: ${fmtUSD(s.expectedDrawerCash)}`,
     hasCounted ? `  • លុយរាប់ជាក់ស្តែង: ${fmtUSD(countedTotalUsd)} (${Math.abs(diffUsd) < 0.01 ? 'គ្រប់ល្មម ✓' : (diffUsd > 0 ? 'លើស +' + fmtUSD(diffUsd) : 'ខ្វះ -' + fmtUSD(Math.abs(diffUsd)))})` : ''
@@ -358,15 +363,16 @@ function addExpense(e) {
   e.preventDefault();
   const desc = document.getElementById('exp-desc').value.trim();
   const amount = parseFloat(document.getElementById('exp-amount').value);
-  const date = document.getElementById('exp-date').value;
+  const date = document.getElementById('exp-date').value || getLocalIsoDate();
   const unit = document.getElementById('exp-unit').value;
+  const payMethod = (document.getElementById('exp-pay-method')?.value || 'CASH').toUpperCase();
   if (!desc || !amount) return;
-  const exp = { id: 'EXP-' + Date.now(), date, desc, amount, unit };
+  const exp = { id: 'EXP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(), date, desc, amount, unit, payMethod };
   state.expenses.unshift(exp);
   saveState(false);
   const cloudExpPayload = {
     id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
-    note: `${exp.desc} [${exp.unit}]`, timestamp: Date.now(), date: exp.date
+    note: `${exp.desc} [${exp.unit}|${payMethod}]`, timestamp: Date.now(), date: exp.date
   };
   if (sb && navigator.onLine) {
     sbSafe(sb.from('pos_expenses').upsert(cloudExpPayload, { onConflict: 'id' })).then(({ error }) => {
@@ -400,25 +406,31 @@ function renderExpenses() {
     HOTPOT: '<span class="text-hotpot">🍲 Hot Pot</span>',
     SHARED: '<span class="text-gold">⚖️ រួម 50/50</span>'
   };
-  tbody.innerHTML = list.map(e => `
+  tbody.innerHTML = list.map(e => {
+    const pm = String(e.payMethod || 'CASH').toUpperCase();
+    const pmBadge = pm === 'ABA'
+      ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">ABA</span>'
+      : '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">សាច់ប្រាក់</span>';
+    return `
     <tr class="hover:bg-white/5">
-      <td class="p-3 text-cream/60">${e.date}</td>
+      <td class="p-3 text-cream/60">${escHtml(e.date)}</td>
       <td class="p-3 text-cream font-medium">${escHtml(e.desc)}</td>
-      <td class="p-3 text-xs">${labels[e.unit] || e.unit}</td>
+      <td class="p-3 text-xs">${labels[e.unit] || escHtml(e.unit)} ${pmBadge}</td>
       <td class="p-3 font-bold text-red-400">${fmtUSD(e.amount)}</td>
       <td class="p-3 text-right">
-        ${(isAdminUnlocked() || getLocalIsoDate(e.date) >= getLocalIsoDate())
+        ${(AdminAuth.isUnlocked() || getLocalIsoDate(e.date) >= getLocalIsoDate())
           ? `<button onclick="deleteExpense('${escJs(e.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>`
           : `<span class="text-[11px] text-cream/35" title="ត្រូវការ PIN ម្ចាស់ហាង">🔒</span>`}
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 }
 
 function deleteExpense(id) {
   const exp = state.expenses.find(e => String(e.id) === String(id));
   if (!exp) return;
   const isPastDay = getLocalIsoDate(exp.date) < getLocalIsoDate();
-  if (isPastDay && !isAdminUnlocked()) {
+  if (isPastDay && !AdminAuth.isUnlocked()) {
     showToast('🔒 ចំណាយថ្ងៃចាស់ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុប!', 'error');
     return;
   }
@@ -489,7 +501,7 @@ function renderMenuAdmin() {
             class="relative w-9 h-9 rounded-lg bg-bgPanel border border-white/15 hover:border-goldBright flex items-center justify-center overflow-hidden shrink-0 group transition">
             ${m.image
               ? `<img src="${escHtml(m.image)}" class="w-full h-full object-cover" onerror="this.style.display='none'">`
-              : `<span class="text-base">${m.emoji || '🍽️'}</span>`}
+              : `<span class="text-base">${escHtml(m.emoji || '🍽️')}</span>`}
             <span class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center text-[11px] transition">📸</span>
           </button>
           <div class="min-w-0">
@@ -501,7 +513,7 @@ function renderMenuAdmin() {
         <td class="p-3 text-xs font-semibold ${m.businessUnit === 'HOTPOT' ? 'text-hotpot' : 'text-noodle'}">
           ${m.businessUnit === 'HOTPOT' ? '🍲 Hot Pot' : '🌶️ មីហឹរ'}
         </td>
-        <td class="p-3 text-xs text-cream/70">${m.printerStation}</td>
+        <td class="p-3 text-xs text-cream/70">${escHtml(m.printerStation)}</td>
         <td class="p-3 whitespace-nowrap cursor-pointer" onclick="openMenuModal('${escJs(m.id)}')" title="ចុចដើម្បីកែតម្លៃ">
           <div class="font-bold text-goldBright leading-tight">${fmtUSD(m.price)}</div>
           <div class="text-[11px] text-cream/65 font-medium">${fmtKHR(m.price)}</div>
@@ -637,6 +649,20 @@ async function uploadCompressedImageToCloud(compressed) {
   return { url: compressed.dataUrl, uploaded: false };
 }
 
+function deleteOrphanStorageImage(imageUrl, excludeMenuId = null) {
+  const url = String(imageUrl || '').trim();
+  if (!url || !sb || !navigator.onLine) return;
+  const marker = '/storage/v1/object/public/shop_assets/';
+  const idx = url.indexOf(marker);
+  if (idx === -1) return;
+  const relPath = decodeURIComponent(url.slice(idx + marker.length).split('?')[0]);
+  // Safety: ONLY remove product images belonging to this branch
+  if (!relPath.startsWith(`products/${BRANCH_ID}_p_`)) return;
+  const stillReferenced = state.menu.some(m => String(m.id) !== String(excludeMenuId) && String(m.image || '').trim() === url);
+  if (stillReferenced) return;
+  sbSafe(sb.storage.from('shop_assets').remove([relPath]));
+}
+
 async function optimizeImageStringForCloud(imgStr, dedupCache = null) {
   const clean = String(imgStr || '').trim();
   if (!clean || !clean.startsWith('data:image/')) {
@@ -701,9 +727,11 @@ async function handleQuickRowImageSelect(ev) {
 
   showToast(`⏳ កំពុងបម្លែង WebP សម្រាប់ "${item.name}"...`, 'info');
   try {
+    const prevImg = item.image;
     const compressed = await compressImageSourceToWebp(file, 280, 0.75);
     const up = await uploadCompressedImageToCloud(compressed);
     item.image = up.url;
+    if (prevImg && prevImg !== up.url) deleteOrphanStorageImage(prevImg, item.id);
     saveState(false);
     renderMenuAdmin();
     if (ui.activeTab === 'pos') renderPosMenu();
@@ -1055,12 +1083,14 @@ async function saveMenuItem(e) {
     printerStation: document.getElementById('mi-printer').value,
     image: imgVal
   };
+  const prevImg = existing ? existing.image : '';
   if (id) {
     const idx = state.menu.findIndex(x => x.id === id);
     if (idx !== -1) state.menu[idx] = data;
   } else {
     state.menu.push(data);
   }
+  if (prevImg && prevImg !== data.image) deleteOrphanStorageImage(prevImg, data.id);
   saveState(false);
   closeModal('modal-menu');
   renderMenuAdmin();
@@ -1074,10 +1104,13 @@ async function saveMenuItem(e) {
       custom_id: data.customId || String(data.id),
       name: data.name,
       category: data.category,
+      cost: parseFloat(data.cost) || 0,
       price: data.price,
       riel: (parseInt(document.getElementById('mi-price-khr')?.value, 10) || Math.round(data.price * rate)),
       qty: data.stock,
+      unit: data.unit || '',
       image: data.image,
+      description: data.description || '',
       business_unit: data.businessUnit,
       printer_station: data.printerStation,
       updated_at: new Date().toISOString()
@@ -1091,9 +1124,11 @@ async function saveMenuItem(e) {
 }
 
 function deleteMenuItem(id) {
-  if (!isAdminUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបមុខម្ហូប!', 'error');
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបមុខម្ហូប!', 'error');
   showConfirm('លុបមុខម្ហូប?', 'តើអ្នកចង់លុបមុខម្ហូបនេះចេញពីបញ្ជីមែនទេ?', () => {
+    const target = state.menu.find(x => x.id === id);
     state.menu = state.menu.filter(x => x.id !== id);
+    if (target && target.image) deleteOrphanStorageImage(target.image, id);
     saveState(false);
     if (sb && navigator.onLine) {
       sbSafe(sb.from('pos_products').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID));
@@ -1182,7 +1217,11 @@ function importMenuCSV(ev) {
 
       const itemObj = {
         id: idx !== -1 ? state.menu[idx].id : code,
-        customId: code, name, price: Number(priceUsd.toFixed(2)), category: cat,
+        customId: code, name,
+        cost: parseFloat(cols[3]) || (idx !== -1 ? (parseFloat(state.menu[idx].cost) || 0) : 0),
+        price: Number(priceUsd.toFixed(2)), category: cat,
+        unit: cols[6] || (idx !== -1 ? (state.menu[idx].unit || '') : ''),
+        description: cols[11] || (idx !== -1 ? (state.menu[idx].description || '') : ''),
         businessUnit: bUnit, printerStation: pStation, stock: qty, image: finalImg, emoji: resolveEmoji(cat, bUnit)
       };
       if (idx !== -1) state.menu[idx] = itemObj;
@@ -1219,18 +1258,32 @@ function exportMenuCSV() {
   const rate = state.settings.exchangeRate || 4000;
   const header = ['លេខកូដ', 'ឈ្មោះទំនិញ', 'ប្រភេទ', 'តម្លៃដើម($)', 'តម្លៃលក់($)', 'តម្លៃរៀល(៛)', 'ខ្នាត', 'ស្តុក', 'ស្ថានភាព', 'ផុតកំណត់', 'រូបភាព(URL)', 'ការពណ៌នា'];
   const rows = state.menu.map(m => [
-    m.customId || m.id, m.name, m.category, 0, m.price.toFixed(2), Math.round(m.price * rate), '', m.stock, '', '', m.image || '', ''
+    m.customId || m.id,
+    m.name,
+    m.category,
+    (parseFloat(m.cost) || 0).toFixed(2),
+    (parseFloat(m.price) || 0).toFixed(2),
+    Math.round((parseFloat(m.price) || 0) * rate),
+    m.unit || '',
+    parseInt(m.stock, 10) || 0,
+    isItemSoldOut(m.id) ? 'SOLD_OUT' : 'ACTIVE',
+    '',
+    m.image || '',
+    m.description || ''
   ]);
   const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.href = url;
   a.download = `WuKong_2in1_Menu_${getLocalIsoDate()}.csv`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ==================== SETTINGS & FEATURE TOGGLES ====================
-function pushAllSettingsToCloud() {
+function pushAllSettingsToCloud(verifyPinHashOverride = null) {
   if (!sb || !navigator.onLine) return;
+  const authHash = verifyPinHashOverride || state.settings.adminPinHash || '';
   const shopInfoPatch = {
     shopName: state.settings.shopName,
     shopAddress: state.settings.address,
@@ -1260,7 +1313,7 @@ function pushAllSettingsToCloud() {
   };
   if (typeof enqueueBranchStoreSysUpdate === 'function') {
     enqueueBranchStoreSysUpdate({
-      rpcParams: { settingsPatch, shopInfoPatch },
+      rpcParams: { settingsPatch, shopInfoPatch, adminPinHash: authHash },
       fallbackMutate: (curSys, curInfo) => {
         Object.assign(curInfo, shopInfoPatch);
         Object.assign(curSys, settingsPatch);
@@ -1332,6 +1385,7 @@ async function saveSettings() {
   state.settings.bakongId = document.getElementById('set-bakong-id').value.trim();
   state.settings.bakongName = document.getElementById('set-bakong-name').value.trim();
   state.settings.exchangeRate = parseInt(document.getElementById('set-rate').value, 10) || 4000;
+  const prevPinHash = state.settings.adminPinHash || '';
   const newPinRaw = (document.getElementById('set-pin')?.value || '').trim();
   if (newPinRaw) {
     if (newPinRaw.length < 4) {
@@ -1363,7 +1417,7 @@ async function saveSettings() {
   };
   saveState(false);
   updateShopBranding();
-  pushAllSettingsToCloud();
+  pushAllSettingsToCloud(prevPinHash);
   showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជីកំណត់សម្គាល់រហ័សជោគជ័យ!', 'success');
 }
 
