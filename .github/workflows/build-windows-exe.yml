@@ -6,6 +6,7 @@ on:
     paths:
       - 'desktop-app/**'
       - 'pos_2in1_wukong.html'
+      - 'wukong_pro_suite_v50.js'
       - 'print_2in1.js'
       - 'sync_2in1.js'
       - 'admin_2in1.js'
@@ -28,12 +29,15 @@ jobs:
         with:
           node-version: 20
 
-      - name: Copy latest POS files into desktop-app/web
+      - name: Copy latest POS & Pro Suite files into desktop-app/web
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path desktop-app/web | Out-Null
-          foreach ($f in @('pos_2in1_wukong.html','index.html','print_2in1.js','sync_2in1.js','admin_2in1.js','sw_2in1.js','manifest_2in1.json','icon-192.png','icon-512.png')) {
+          foreach ($f in @('pos_2in1_wukong.html','index.html','wukong_pro_suite_v50.js','print_2in1.js','sync_2in1.js','admin_2in1.js','sw_2in1.js','manifest_2in1.json','icon-192.png','icon-512.png')) {
             if (Test-Path $f) { Copy-Item $f desktop-app/web/ -Force }
+          }
+          if (Test-Path 'wukong_pro_suite_v50.js') {
+            Copy-Item 'wukong_pro_suite_v50.js' desktop-app/wukong_pro_suite_v50.js -Force
           }
 
       - name: Bump patch version automatically for Auto-Update
@@ -41,7 +45,7 @@ jobs:
         run: |
           $pkgPath = "desktop-app/package.json"
           $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-          $pkg.version = "3.3.${{ github.run_number }}"
+          $pkg.version = "3.4.${{ github.run_number }}"
           $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
 
       - name: Install dependencies
@@ -61,6 +65,6 @@ jobs:
       - name: Publish GitHub Release (for App Auto-Update)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.3.${{ github.run_number }}
-          name: WuKong POS v3.3.${{ github.run_number }}
+          tag_name: v3.4.${{ github.run_number }}
+          name: WuKong POS v3.4.${{ github.run_number }}
           files: desktop-app/dist/*.exe
