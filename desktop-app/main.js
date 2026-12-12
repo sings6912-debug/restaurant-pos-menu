@@ -15,6 +15,7 @@ const { execFile, spawn } = require('child_process');
 const http = require('http');
 const https = require('https');
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const os = require('os');
 const net = require('net');
@@ -22,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.4.0';
+const APP_ENGINE_VERSION = '3.5.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -88,6 +89,9 @@ function detectGithubRepoFromPackage() {
     const pkgPath = path.join(__dirname, 'package.json');
     if (fs.existsSync(pkgPath)) {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      if (pkg && typeof pkg.githubRepo === 'string' && pkg.githubRepo.includes('/')) {
+        return pkg.githubRepo.trim();
+      }
       const raw = typeof pkg.repository === 'string'
         ? pkg.repository
         : (pkg.repository && pkg.repository.url) || '';
@@ -133,8 +137,8 @@ function loadConfig() {
       if (typeof data.beepEnabled !== 'boolean') data.beepEnabled = true;
       if (typeof data.receiptFontPx !== 'number') data.receiptFontPx = 15;
       if (typeof data.autoUpdateEnabled !== 'boolean') data.autoUpdateEnabled = true;
-      if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = false;
-      if (typeof data.githubRepo !== 'string') data.githubRepo = detectGithubRepoFromPackage();
+      if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = true;
+      if (typeof data.githubRepo !== 'string' || !data.githubRepo.trim()) data.githubRepo = detectGithubRepoFromPackage();
       if (typeof data.githubToken !== 'string') data.githubToken = '';
 
       if (!Array.isArray(data.printersList)) {
@@ -155,7 +159,7 @@ function loadConfig() {
     beepEnabled: true,
     receiptFontPx: 15,
     autoUpdateEnabled: true,
-    autoInstallExe: false,
+    autoInstallExe: true,
     githubRepo: detectGithubRepoFromPackage(),
     githubToken: '',
     printersList: [
@@ -311,26 +315,56 @@ function httpsDownloadFile(urlStr, destPath, token, onProgress) {
   });
 }
 
+function sha256Buffer(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
+
 async function syncPosHtmlFromGitHub(cfg) {
   const repo = String((cfg && cfg.githubRepo) || '').trim();
   if (!repo || !repo.includes('/')) return false;
-  const rawBase = `https://raw.githubusercontent.com/${repo}/main/`;
+  const branches = ['main', 'master'];
   const filesToSync = ['pos_2in1_wukong.html', 'wukong_pro_suite_v50.js', 'print_2in1.js', 'sync_2in1.js', 'admin_2in1.js'];
   const cacheDir = getPosCacheDir();
   let updatedAny = false;
+  let activeBranch = '';
 
   for (const fn of filesToSync) {
-    try {
+    const branchCandidates = activeBranch ? [activeBranch] : branches;
+    for (const br of branchCandidates) {
+      const url = `https://raw.githubusercontent.com/${repo}/${br}/${fn}?t=${Date.now()}`;
       const tmpDest = path.join(cacheDir, `${fn}.tmp`);
-      await httpsDownloadFile(rawBase + fn, tmpDest, cfg.githubToken || '');
-      const content = fs.readFileSync(tmpDest);
-      if (content.length > 200) {
-        fs.renameSync(tmpDest, path.join(cacheDir, fn));
-        updatedAny = true;
-      } else {
+      try {
+        await httpsDownloadFile(url, tmpDest, cfg.githubToken || '');
+        const newBuf = fs.readFileSync(tmpDest);
+        if (newBuf.length > 200) {
+          activeBranch = br;
+          const finalPath = path.join(cacheDir, fn);
+          let changed = true;
+          if (fs.existsSync(finalPath)) {
+            const oldBuf = fs.readFileSync(finalPath);
+            if (sha256Buffer(oldBuf) === sha256Buffer(newBuf)) changed = false;
+          }
+          if (changed) {
+            fs.renameSync(tmpDest, finalPath);
+            updatedAny = true;
+          } else {
+            try { fs.unlinkSync(tmpDest); } catch (_) {}
+          }
+          break;
+        } else {
+          try { fs.unlinkSync(tmpDest); } catch (_) {}
+        }
+      } catch (_) {
         try { fs.unlinkSync(tmpDest); } catch (_) {}
       }
-    } catch (_) {}
+    }
+  }
+
+  if (updatedAny && mainWindow && !mainWindow.isDestroyed()) {
+    const curUrl = mainWindow.webContents.getURL() || '';
+    if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
+      mainWindow.webContents.reloadIgnoringCache();
+    }
   }
   return updatedAny;
 }
@@ -1507,7 +1541,7 @@ function createRequestHandler() {
 
     return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
       ok: true,
-      service: 'WuKong POS Desktop Engine v3.4',
+      service: 'WuKong POS Desktop Engine v3.5 (Install-Once Live Auto-Sync)',
       version: getCurrentVersion(),
       port: activePort
     }));
@@ -1589,7 +1623,8 @@ function buildAppMenu() {
   const submenu = [
     { label: '🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (ថែម / ថយ / ប៊ីប)', click: () => openPrinterManagerWindow() },
     { label: '🔄 ពិនិត្យ Update App (Auto-Update)', click: () => openUpdaterWindow() },
-    { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && mainWindow.reload() }
+    { label: '⚡ ទាញកូដ POS ថ្មីពី GitHub ភ្លាម (មិនបាច់ដំឡើង .exe)', click: () => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}) },
+    { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && mainWindow.webContents.reloadIgnoringCache() }
   ];
   if (detectedWebRoot && detectedEntryFile) {
     submenu.push({
@@ -1648,6 +1683,7 @@ function createMainWindow() {
     if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
       mainWindow.webContents.executeJavaScript(buildInjectedPosPlugin(activePort)).catch(() => {});
       const proCandidates = [
+        path.join(getPosCacheDir(), 'wukong_pro_suite_v50.js'),
         path.join(__dirname, 'wukong_pro_suite_v50.js'),
         path.join(__dirname, 'web', 'wukong_pro_suite_v50.js'),
         path.join(process.resourcesPath || '', 'web', 'wukong_pro_suite_v50.js'),
@@ -1675,9 +1711,11 @@ function createMainWindow() {
 
   buildAppMenu();
 
-  // Schedule silent Auto-Update check 6 seconds after startup (and every 6 hours)
+  // Schedule live POS HTML auto-sync (2s after boot + every 30 min) and silent .exe update check
   if (cfg.autoUpdateEnabled !== false) {
-    setTimeout(() => checkForAppUpdate(false).catch(() => {}), 6000);
+    setTimeout(() => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}), 2000);
+    setInterval(() => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}), 30 * 60 * 1000);
+    setTimeout(() => checkForAppUpdate(false).catch(() => {}), 8000);
     setInterval(() => checkForAppUpdate(true).catch(() => {}), 6 * 60 * 60 * 1000);
   }
 }
