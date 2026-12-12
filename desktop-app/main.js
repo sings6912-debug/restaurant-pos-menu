@@ -22,7 +22,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.3.0';
+const APP_ENGINE_VERSION = '3.4.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -131,6 +131,7 @@ function loadConfig() {
     if (fs.existsSync(getConfigPath())) {
       const data = JSON.parse(fs.readFileSync(getConfigPath(), 'utf8'));
       if (typeof data.beepEnabled !== 'boolean') data.beepEnabled = true;
+      if (typeof data.receiptFontPx !== 'number') data.receiptFontPx = 15;
       if (typeof data.autoUpdateEnabled !== 'boolean') data.autoUpdateEnabled = true;
       if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = false;
       if (typeof data.githubRepo !== 'string') data.githubRepo = detectGithubRepoFromPackage();
@@ -152,6 +153,7 @@ function loadConfig() {
   const defaults = {
     posUrl: '',
     beepEnabled: true,
+    receiptFontPx: 15,
     autoUpdateEnabled: true,
     autoInstallExe: false,
     githubRepo: detectGithubRepoFromPackage(),
@@ -159,7 +161,8 @@ function loadConfig() {
     printersList: [
       { id: 'lan_87', label: 'មីហឹរ / ផ្ទះបាយ (LAN)', target: '192.168.1.87', station: '', enabled: true },
       { id: 'lan_89', label: 'នំ / Bakery (LAN)', target: '192.168.1.89', station: '', enabled: true },
-      { id: 'lan_92', label: 'ទឹក / Drinks (LAN)', target: '192.168.1.92', station: '', enabled: true }
+      { id: 'lan_92', label: 'ទឹក / Drinks (LAN)', target: '192.168.1.92', station: '', enabled: true },
+      { id: 'lan_90', label: 'Hot Pot / ស៊ុបល័រ (LAN)', target: '192.168.1.90', station: '', enabled: true }
     ],
     savedPrinters: ['192.168.1.87', '192.168.1.89', '192.168.1.92']
   };
@@ -312,7 +315,7 @@ async function syncPosHtmlFromGitHub(cfg) {
   const repo = String((cfg && cfg.githubRepo) || '').trim();
   if (!repo || !repo.includes('/')) return false;
   const rawBase = `https://raw.githubusercontent.com/${repo}/main/`;
-  const filesToSync = ['pos_2in1_wukong.html', 'print_2in1.js', 'sync_2in1.js', 'admin_2in1.js'];
+  const filesToSync = ['pos_2in1_wukong.html', 'wukong_pro_suite_v50.js', 'print_2in1.js', 'sync_2in1.js', 'admin_2in1.js'];
   const cacheDir = getPosCacheDir();
   let updatedAny = false;
 
@@ -604,7 +607,8 @@ function scanLanPrinters() {
   return Promise.all(tasks).then(() => found.sort());
 }
 
-function buildReceiptHtml(snippet) {
+function buildReceiptHtml(snippet, fontPx) {
+  const fPx = Math.max(12, Math.min(20, Number(fontPx) || 15));
   const clean = String(snippet || '').replace(GOOGLE_FONT_RE, '');
   if (/<html/i.test(clean)) return clean;
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><style>
@@ -613,7 +617,7 @@ function buildReceiptHtml(snippet) {
       margin: 0; padding: 0; width: 288px; overflow: hidden;
       background: #ffffff !important; color: #000000 !important;
       font-family: 'Kantumruy Pro', 'Khmer OS Battambang', 'Khmer OS Siemreap', 'Leelawadee UI', 'Segoe UI', sans-serif !important;
-      font-size: 13px; font-weight: 700; line-height: 1.45;
+      font-size: ${fPx}px; font-weight: 800; line-height: 1.45;
     }
     .sheet { width: 288px; padding: 6px 6px 10px 6px; background: #ffffff; color: #000000; }
     .sheet > div { max-width: 100% !important; }
@@ -624,7 +628,7 @@ function buildReceiptHtml(snippet) {
 }
 
 // Convert BGRA bitmap -> Universal ESC* 24-dot double-density bit-image + Hardware Buzzer Beep (ESC B 3 2)
-function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep) {
+function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   const safeH = Math.min(srcH, Math.floor(bgra.length / (srcW * 4)));
   if (safeH <= 0) return null;
 
@@ -659,7 +663,7 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep) {
 
   chunks.push(Buffer.from([0x1B, 0x40])); // ESC @ Init
   if (enableBeep) {
-    chunks.push(Buffer.from([0x1B, 0x42, 0x03, 0x02])); // ESC B 3 2 (3 loud hardware beeps)
+    chunks.push(Buffer.from([0x1B, 0x42, isVoid ? 0x05 : 0x03, 0x02])); // ESC B: 5 urgent beeps on VOID, 3 on normal
   }
   chunks.push(Buffer.from([0x1B, 0x61, 0x01, 0x1B, 0x33, 24])); // Center + 24-dot spacing
 
@@ -695,7 +699,7 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep) {
   return Buffer.concat(chunks);
 }
 
-async function captureWindowToEscPos(tmpHtml, enableBeep, useOffscreen) {
+async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) {
   const win = new BrowserWindow({
     show: false,
     width: 576,
@@ -730,24 +734,25 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, useOffscreen) {
     const normImg = rawImg.resize({ width: 576 });
     const size = normImg.getSize();
     const bgra = normImg.toBitmap({ scaleFactor: 1.0 });
-    return bgraToEscStar24(bgra, size.width, size.height, 576, enableBeep);
+    return bgraToEscStar24(bgra, size.width, size.height, 576, enableBeep, isVoid);
   } finally {
     try { win.destroy(); } catch (_) {}
   }
 }
 
-async function renderHtmlToEscPos(htmlContent, plainText, enableBeep) {
+async function renderHtmlToEscPos(htmlContent, plainText, enableBeep, fontPx, isVoid) {
   const htmlDoc = buildReceiptHtml(
     htmlContent && String(htmlContent).trim()
       ? htmlContent
-      : `<pre style="white-space:pre-wrap;font-size:13px;font-weight:700;margin:0;">${String(plainText || 'WuKong POS Receipt').replace(/</g, '&lt;')}</pre>`
+      : `<pre style="white-space:pre-wrap;font-size:${Number(fontPx) || 15}px;font-weight:800;margin:0;">${String(plainText || 'WuKong POS Receipt').replace(/</g, '&lt;')}</pre>`,
+    fontPx
   );
   const tmpHtml = path.join(os.tmpdir(), `wukong_receipt_${Date.now()}_${Math.random().toString(36).slice(2)}.html`);
   fs.writeFileSync(tmpHtml, htmlDoc, 'utf8');
 
   try {
-    let escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, true);
-    if (!escBuf) escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, false);
+    let escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, isVoid, true);
+    if (!escBuf) escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, isVoid, false);
     if (!escBuf) throw new Error('Rendered receipt image is blank');
     return escBuf;
   } finally {
@@ -804,10 +809,12 @@ function enqueuePrint(payload, cfg) {
     const html = (payload && (payload.html || payload.fullHtml)) || '';
     const text = (payload && payload.text) || '';
     const enableBeep = (payload && payload.beep !== undefined) ? Boolean(payload.beep) : Boolean(cfg.beepEnabled);
+    const isVoid = Boolean(payload && payload.isVoid);
+    const fontPx = (payload && payload.fontPx) || (cfg && cfg.receiptFontPx) || 15;
     const targets = collectPrintTargets(payload, cfg);
     if (!targets.length) throw new Error('គ្មានឈ្មោះម៉ាស៊ីនព្រីន ឬ IP ទេ');
 
-    const escBuf = await renderHtmlToEscPos(html, text, enableBeep);
+    const escBuf = await renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid);
     const okList = [];
     const errList = [];
 
@@ -886,7 +893,7 @@ function buildPrinterManagerHtml() {
     <div class="bar">
       <span>🔊 <b>បើកសំឡេងប៊ីប ៣ ដងគ្រប់ផ្នែកពេលព្រីនបុង</b></span>
       <div style="display:flex;gap:10px;align-items:center;">
-        <label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()"> បើក (ON)</label>
+        <select id="fontSizeSel" onchange="changeFont()" style="padding:6px 8px;font-size:12px;"><option value="13">អក្សរបុង៖ ធម្មតា</option><option value="15" selected>អក្សរបុង៖ ធំ (ណែនាំ)</option><option value="17">អក្សរបុង៖ ធំពិសេស</option></select><label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()"> ប៊ីប (ON)</label>
         <button class="btn-scan" onclick="scanLan()">🔍 ស្កេនរក IP LAN</button>
       </div>
     </div>
@@ -914,7 +921,7 @@ function buildPrinterManagerHtml() {
       listP=pr.items||[];
       const savedTargets=listP.map(x=>x.target.toLowerCase());
       winP=(pr.printers||[]).filter(p=>!savedTargets.includes(p.toLowerCase()));
-      document.getElementById('beepToggle').checked=cfg.beepEnabled!==false;
+      document.getElementById('beepToggle').checked=cfg.beepEnabled!==false; document.getElementById('fontSizeSel').value=String(cfg.receiptFontPx||15);
       render();
     }
     function render(){
@@ -925,6 +932,7 @@ function buildPrinterManagerHtml() {
       });
       document.getElementById('list').innerHTML=h||'<div style="font-size:13px;color:#aaa;">គ្មានម៉ាស៊ីនព្រីនទេ — ចុច ➕ ថែមម៉ាស៊ីន ឬ 🔍 ស្កេន LAN</div>';
     }
+    async function changeFont(){const px=Number(document.getElementById('fontSizeSel').value)||15; await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptFontPx:px})}); document.getElementById('log').textContent='🔤 បានប្តូរទំហំអក្សរបុងព្រីនទៅ '+px+'px';}
     async function toggleBeep(){
       const on=document.getElementById('beepToggle').checked;
       await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({beepEnabled:on})});
@@ -1322,6 +1330,7 @@ function createRequestHandler() {
         ok: true,
         posUrl: cfg.posUrl,
         beepEnabled: cfg.beepEnabled,
+        receiptFontPx: cfg.receiptFontPx || 15,
         githubRepo: cfg.githubRepo,
         githubToken: cfg.githubToken,
         autoUpdateEnabled: cfg.autoUpdateEnabled,
@@ -1335,6 +1344,7 @@ function createRequestHandler() {
       const cfg = loadConfig();
       if (body.posUrl !== undefined) cfg.posUrl = String(body.posUrl).trim();
       if (typeof body.beepEnabled === 'boolean') cfg.beepEnabled = body.beepEnabled;
+      if (body.receiptFontPx !== undefined) cfg.receiptFontPx = Math.max(12, Math.min(20, Number(body.receiptFontPx) || 15));
       if (body.githubRepo !== undefined) cfg.githubRepo = String(body.githubRepo).trim();
       if (body.githubToken !== undefined) cfg.githubToken = String(body.githubToken).trim();
       if (typeof body.autoUpdateEnabled === 'boolean') cfg.autoUpdateEnabled = body.autoUpdateEnabled;
@@ -1423,6 +1433,29 @@ function createRequestHandler() {
       }));
     }
 
+    if (req.method === 'GET' && lowerPath === '/health-check') {
+      const cfg = loadConfig();
+      const ips = (cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t));
+      const results = await Promise.all(ips.map((target) => new Promise((resolve) => {
+        const match = target.match(IP_REGEX);
+        const ip = match[1];
+        const port = match[2] ? parseInt(match[2], 10) : 9100;
+        const sock = new net.Socket();
+        let done = false;
+        const finish = (online) => {
+          if (done) return;
+          done = true;
+          try { sock.destroy(); } catch (_) {}
+          resolve({ target, online });
+        };
+        sock.setTimeout(900);
+        sock.on('timeout', () => finish(false));
+        sock.on('error', () => finish(false));
+        sock.connect(port, ip, () => finish(true));
+      })));
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, results }));
+    }
+
     if (req.method === 'GET' && lowerPath === '/scan-lan') {
       const found = await scanLanPrinters();
       const cfg = loadConfig();
@@ -1474,7 +1507,7 @@ function createRequestHandler() {
 
     return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
       ok: true,
-      service: 'WuKong POS Desktop Engine v3.3',
+      service: 'WuKong POS Desktop Engine v3.4',
       version: getCurrentVersion(),
       port: activePort
     }));
@@ -1614,6 +1647,20 @@ function createMainWindow() {
     }
     if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
       mainWindow.webContents.executeJavaScript(buildInjectedPosPlugin(activePort)).catch(() => {});
+      const proCandidates = [
+        path.join(__dirname, 'wukong_pro_suite_v50.js'),
+        path.join(__dirname, 'web', 'wukong_pro_suite_v50.js'),
+        path.join(process.resourcesPath || '', 'web', 'wukong_pro_suite_v50.js'),
+        path.join(__dirname, '..', 'wukong_pro_suite_v50.js')
+      ];
+      for (const pFile of proCandidates) {
+        try {
+          if (fs.existsSync(pFile)) {
+            mainWindow.webContents.executeJavaScript(fs.readFileSync(pFile, 'utf8')).catch(() => {});
+            break;
+          }
+        } catch (_) {}
+      }
     }
   });
 
