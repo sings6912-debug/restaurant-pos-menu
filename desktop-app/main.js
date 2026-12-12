@@ -1,28 +1,28 @@
 /**
- * WuKong POS Desktop App - Drop-in All-in-One main.js (v3.2)
- * Place this single file at: desktop-app/main.js (Zero extra npm packages needed!)
+ * WuKong POS Desktop App - All-in-One main.js (v3.3)
+ * Drop directly into: desktop-app/main.js (Zero extra npm packages required!)
  *
- * Features built right inside the .exe (NO .bat, NO black/green console windows):
- * 1. Serves local pos_2in1_wukong.html (offline-ready) OR saved GitHub Pages URL
- * 2. Direct USB RAW (WinSpool) + Direct LAN TCP 9100 (192.168.1.x) using ESC* 24-dot
- *    -> Fixes blank short paper on ANTECH A80USE / 80mm Series Printer
- * 3. Hardware Buzzer Beep (ESC B 3 2) on EVERY station (USB & LAN) + PC Audio Chime
- * 4. Built-in Printer Manager (Add / Delete / Auto Scan LAN / Test + Beep)
- *    accessible both inside POS Settings and from the App top menu bar
- * 5. One-click "Auto-Start with Windows" toggle in App menu
+ * Included Features:
+ * 1. Direct USB RAW (WinSpool) + Direct LAN TCP 9100 using ESC* 24-dot (fixes blank short paper)
+ * 2. Hardware Buzzer Beep (ESC B 3 2) on EVERY station (USB & LAN) + Cashier PC chime
+ * 3. Dynamic Add / Remove / Toggle Printers (ថែម/ថយ ម៉ាស៊ីនព្រីន) + Multi-Printer Fan-Out per station + LAN Auto-Scan
+ * 4. Built-in 2-Layer Auto-Update (GitHub Releases .exe Auto-Updater + POS HTML Live Cache Auto-Update)
+ * 5. One-click "Auto-Start with Windows" in App menu (NO .bat, NO black/green console windows)
  */
 
-const { app, BrowserWindow, Menu } = require('electron');
-const { execFile } = require('child_process');
+const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { execFile, spawn } = require('child_process');
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const net = require('net');
 
-// Allow HTTPS GitHub Pages to connect to http://127.0.0.1 without Private Network blocks
+// Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
+const APP_ENGINE_VERSION = '3.3.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -47,32 +47,120 @@ const MIME_TYPES = {
 
 let mainWindow = null;
 let printerMgrWindow = null;
+let updaterWindow = null;
 let activePort = PREFERRED_PORT;
 let detectedWebRoot = null;
 let detectedEntryFile = null;
 let printQueue = Promise.resolve();
+let lastUpdateState = {
+  checking: false,
+  downloading: false,
+  progress: 0,
+  currentVersion: APP_ENGINE_VERSION,
+  latestVersion: '',
+  downloadUrl: '',
+  releaseUrl: '',
+  releaseNotes: '',
+  updateAvailable: false,
+  statusText: 'រួចរាល់ (Ready)'
+};
 
 // ============================================================================
 // 1. PERSISTENT CONFIG & LOCAL WEB ROOT DISCOVERY
 // ============================================================================
+function getCurrentVersion() {
+  try {
+    const pkgPath = path.join(__dirname, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      if (pkg && pkg.version) return String(pkg.version).trim();
+    }
+  } catch (_) {}
+  try {
+    const v = app.getVersion();
+    if (v && v !== '0.0.0') return v;
+  } catch (_) {}
+  return APP_ENGINE_VERSION;
+}
+
+function detectGithubRepoFromPackage() {
+  try {
+    const pkgPath = path.join(__dirname, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      const raw = typeof pkg.repository === 'string'
+        ? pkg.repository
+        : (pkg.repository && pkg.repository.url) || '';
+      const m = String(raw).match(/github\.com[:/]([^/]+\/[^/.]+)/i);
+      if (m) return m[1];
+    }
+  } catch (_) {}
+  return '';
+}
+
 function getConfigPath() {
   return path.join(app.getPath('userData'), 'wukong_desktop_v3_config.json');
+}
+
+function getPosCacheDir() {
+  const dir = path.join(app.getPath('userData'), 'pos_live_cache');
+  try { if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true }); } catch (_) {}
+  return dir;
+}
+
+function normalizePrinterItem(item) {
+  if (typeof item === 'string') {
+    const t = item.trim();
+    if (!t) return null;
+    return { id: 'p_' + t.replace(/[^a-zA-Z0-9]/g, '_'), label: t, target: t, station: '', enabled: true };
+  }
+  if (!item || !item.target) return null;
+  const target = String(item.target).trim();
+  if (!target) return null;
+  return {
+    id: String(item.id || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+    label: String(item.label || target).trim(),
+    target,
+    station: String(item.station || '').trim().toUpperCase(),
+    enabled: item.enabled !== false
+  };
 }
 
 function loadConfig() {
   try {
     if (fs.existsSync(getConfigPath())) {
       const data = JSON.parse(fs.readFileSync(getConfigPath(), 'utf8'));
-      if (!Array.isArray(data.savedPrinters)) {
-        data.savedPrinters = ['192.168.1.87', '192.168.1.89', '192.168.1.92'];
-      }
       if (typeof data.beepEnabled !== 'boolean') data.beepEnabled = true;
+      if (typeof data.autoUpdateEnabled !== 'boolean') data.autoUpdateEnabled = true;
+      if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = false;
+      if (typeof data.githubRepo !== 'string') data.githubRepo = detectGithubRepoFromPackage();
+      if (typeof data.githubToken !== 'string') data.githubToken = '';
+
+      if (!Array.isArray(data.printersList)) {
+        const legacy = Array.isArray(data.savedPrinters)
+          ? data.savedPrinters
+          : ['192.168.1.87', '192.168.1.89', '192.168.1.92'];
+        data.printersList = legacy.map(normalizePrinterItem).filter(Boolean);
+      } else {
+        data.printersList = data.printersList.map(normalizePrinterItem).filter(Boolean);
+      }
+      data.savedPrinters = data.printersList.map((p) => p.target);
       return data;
     }
   } catch (_) {}
+
   const defaults = {
     posUrl: '',
     beepEnabled: true,
+    autoUpdateEnabled: true,
+    autoInstallExe: false,
+    githubRepo: detectGithubRepoFromPackage(),
+    githubToken: '',
+    printersList: [
+      { id: 'lan_87', label: 'មីហឹរ / ផ្ទះបាយ (LAN)', target: '192.168.1.87', station: '', enabled: true },
+      { id: 'lan_89', label: 'នំ / Bakery (LAN)', target: '192.168.1.89', station: '', enabled: true },
+      { id: 'lan_92', label: 'ទឹក / Drinks (LAN)', target: '192.168.1.92', station: '', enabled: true }
+    ],
     savedPrinters: ['192.168.1.87', '192.168.1.89', '192.168.1.92']
   };
   saveConfig(defaults);
@@ -81,6 +169,10 @@ function loadConfig() {
 
 function saveConfig(cfg) {
   try {
+    if (Array.isArray(cfg.printersList)) {
+      cfg.printersList = cfg.printersList.map(normalizePrinterItem).filter(Boolean);
+      cfg.savedPrinters = cfg.printersList.map((p) => p.target);
+    }
     fs.writeFileSync(getConfigPath(), JSON.stringify(cfg, null, 2), 'utf8');
   } catch (_) {}
 }
@@ -106,7 +198,6 @@ function findLocalWebApp() {
       }
     } catch (_) {}
   }
-
   for (const dir of candidates) {
     try {
       const idxFile = path.join(dir, 'index.html');
@@ -115,7 +206,6 @@ function findLocalWebApp() {
       }
     } catch (_) {}
   }
-
   return { root: null, entry: null };
 }
 
@@ -128,15 +218,216 @@ function findAppIcon() {
     path.join(process.resourcesPath || '', 'icon.ico')
   ];
   for (const p of iconCandidates) {
-    try {
-      if (p && fs.existsSync(p)) return p;
-    } catch (_) {}
+    try { if (p && fs.existsSync(p)) return p; } catch (_) {}
   }
   return undefined;
 }
 
 // ============================================================================
-// 2. PRINTER ENGINE (USB RAW WINSPOOL + LAN TCP 9100 + ESC* 24-DOT + BEEP)
+// 2. GITHUB AUTO-UPDATER (POS HTML LIVE SYNC + .EXE INSTALLER AUTO-UPDATE)
+// ============================================================================
+function parseSemver(v) {
+  const cleaned = String(v || '').replace(/^[^0-9]*/, '').split('-')[0];
+  const parts = cleaned.split('.').map((n) => parseInt(n, 10) || 0);
+  while (parts.length < 3) parts.push(0);
+  return parts;
+}
+
+function isVersionNewer(remoteVer, localVer) {
+  const r = parseSemver(remoteVer);
+  const l = parseSemver(localVer);
+  for (let i = 0; i < Math.max(r.length, l.length); i++) {
+    const rv = r[i] || 0;
+    const lv = l[i] || 0;
+    if (rv > lv) return true;
+    if (rv < lv) return false;
+  }
+  return false;
+}
+
+function httpsGetJson(urlStr, token) {
+  return new Promise((resolve, reject) => {
+    const headers = {
+      'User-Agent': 'WuKong-POS-Desktop-Updater/3.3',
+      'Accept': 'application/vnd.github+json'
+    };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const req = https.get(urlStr, { headers, timeout: 10000 }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        return httpsGetJson(res.headers.location, token).then(resolve, reject);
+      }
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const body = Buffer.concat(chunks).toString('utf8');
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          return reject(new Error(`HTTP ${res.statusCode}`));
+        }
+        try { resolve(JSON.parse(body)); }
+        catch (e) { reject(e); }
+      });
+    });
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(); reject(new Error('Timeout')); });
+  });
+}
+
+function httpsDownloadFile(urlStr, destPath, token, onProgress) {
+  return new Promise((resolve, reject) => {
+    const headers = { 'User-Agent': 'WuKong-POS-Desktop-Updater/3.3' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const req = https.get(urlStr, { headers, timeout: 30000 }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        // Do not forward GitHub API token to S3 redirect host
+        return httpsDownloadFile(res.headers.location, destPath, '', onProgress).then(resolve, reject);
+      }
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        res.resume();
+        return reject(new Error(`Download failed (HTTP ${res.statusCode})`));
+      }
+      const total = parseInt(res.headers['content-length'] || '0', 10) || 0;
+      let received = 0;
+      const out = fs.createWriteStream(destPath);
+      res.on('data', (chunk) => {
+        received += chunk.length;
+        if (onProgress && total > 0) {
+          onProgress(Math.min(100, Math.round((received * 100) / total)));
+        }
+      });
+      res.pipe(out);
+      out.on('finish', () => out.close(() => resolve(destPath)));
+      out.on('error', (err) => {
+        try { fs.unlinkSync(destPath); } catch (_) {}
+        reject(err);
+      });
+    });
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(); reject(new Error('Download timeout')); });
+  });
+}
+
+async function syncPosHtmlFromGitHub(cfg) {
+  const repo = String((cfg && cfg.githubRepo) || '').trim();
+  if (!repo || !repo.includes('/')) return false;
+  const rawBase = `https://raw.githubusercontent.com/${repo}/main/`;
+  const filesToSync = ['pos_2in1_wukong.html', 'print_2in1.js', 'sync_2in1.js', 'admin_2in1.js'];
+  const cacheDir = getPosCacheDir();
+  let updatedAny = false;
+
+  for (const fn of filesToSync) {
+    try {
+      const tmpDest = path.join(cacheDir, `${fn}.tmp`);
+      await httpsDownloadFile(rawBase + fn, tmpDest, cfg.githubToken || '');
+      const content = fs.readFileSync(tmpDest);
+      if (content.length > 200) {
+        fs.renameSync(tmpDest, path.join(cacheDir, fn));
+        updatedAny = true;
+      } else {
+        try { fs.unlinkSync(tmpDest); } catch (_) {}
+      }
+    } catch (_) {}
+  }
+  return updatedAny;
+}
+
+async function checkForAppUpdate(silent = true) {
+  const cfg = loadConfig();
+  const currentVer = getCurrentVersion();
+  lastUpdateState.currentVersion = currentVer;
+
+  const repo = String(cfg.githubRepo || '').trim();
+  if (!repo || !repo.includes('/')) {
+    lastUpdateState.statusText = 'សូមវាយឈ្មោះ GitHub Repo (ឧ. sings6912-debug/your-repo) ដើម្បីបើក Auto-Update';
+    lastUpdateState.updateAvailable = false;
+    return lastUpdateState;
+  }
+
+  lastUpdateState.checking = true;
+  lastUpdateState.statusText = 'កំពុងពិនិត្យកំណែថ្មីពី GitHub...';
+
+  try {
+    // 1. Sync latest POS HTML/JS in background so UI updates immediately without reinstalling .exe
+    syncPosHtmlFromGitHub(cfg).catch(() => {});
+
+    // 2. Check GitHub Releases for newer Windows .exe
+    const rel = await httpsGetJson(`https://api.github.com/repos/${repo}/releases/latest`, cfg.githubToken || '');
+    const latestTag = String(rel.tag_name || rel.name || '').trim();
+    const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    const exeAsset =
+      assets.find((a) => /setup.*\.exe$/i.test(a.name || '')) ||
+      assets.find((a) => /\.exe$/i.test(a.name || ''));
+
+    lastUpdateState.latestVersion = latestTag;
+    lastUpdateState.releaseUrl = rel.html_url || `https://github.com/${repo}/releases`;
+    lastUpdateState.releaseNotes = String(rel.body || '').slice(0, 600);
+    lastUpdateState.downloadUrl = exeAsset ? exeAsset.browser_download_url : '';
+    lastUpdateState.updateAvailable = Boolean(exeAsset && isVersionNewer(latestTag, currentVer));
+    lastUpdateState.checking = false;
+
+    if (lastUpdateState.updateAvailable) {
+      lastUpdateState.statusText = `មានកំណែ App ថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})!`;
+      if (cfg.autoInstallExe) {
+        await downloadAndInstallUpdate();
+      } else if (!silent && mainWindow) {
+        const ans = await dialog.showMessageBox(mainWindow, {
+          type: 'info',
+          title: 'មានកំណែ WuKong POS ថ្មី!',
+          message: `រកឃើញកំណែថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})`,
+          detail: 'តើអ្នកចង់ទាញយក និងដំឡើង Update ដោយស្វ័យប្រវត្តិឥឡូវនេះទេ?',
+          buttons: ['⬇️ Update ឥឡូវនេះ', 'ពេលក្រោយ'],
+          defaultId: 0
+        });
+        if (ans.response === 0) {
+          await downloadAndInstallUpdate();
+        }
+      }
+    } else {
+      lastUpdateState.statusText = `App របស់អ្នកជាកំណែថ្មីបំផុតហើយ (v${currentVer})`;
+    }
+  } catch (err) {
+    lastUpdateState.checking = false;
+    lastUpdateState.statusText = `មិនទាន់រកឃើញ Release ថ្មី (${err.message || 'Offline'})`;
+  }
+  return lastUpdateState;
+}
+
+async function downloadAndInstallUpdate() {
+  if (!lastUpdateState.downloadUrl) {
+    if (lastUpdateState.releaseUrl) shell.openExternal(lastUpdateState.releaseUrl);
+    return { ok: false, error: 'គ្មាន Link .exe ក្នុង GitHub Release ទេ' };
+  }
+  if (lastUpdateState.downloading) return { ok: true, status: 'កំពុងទាញយក...' };
+
+  const cfg = loadConfig();
+  lastUpdateState.downloading = true;
+  lastUpdateState.progress = 1;
+  lastUpdateState.statusText = 'កំពុងទាញយកឯកសារ .exe ថ្មី...';
+
+  const destExe = path.join(os.tmpdir(), `WuKong_POS_Update_${Date.now()}.exe`);
+  try {
+    await httpsDownloadFile(lastUpdateState.downloadUrl, destExe, cfg.githubToken || '', (pct) => {
+      lastUpdateState.progress = pct;
+      lastUpdateState.statusText = `កំពុងទាញយក Update... ${pct}%`;
+    });
+    lastUpdateState.downloading = false;
+    lastUpdateState.progress = 100;
+    lastUpdateState.statusText = 'ទាញយករួចរាល់ — កំពុងដំឡើង និងបើក App ថ្មីអូតូ...';
+
+    const child = spawn(destExe, ['/S'], { detached: true, stdio: 'ignore' });
+    child.unref();
+    setTimeout(() => app.quit(), 900);
+    return { ok: true };
+  } catch (err) {
+    lastUpdateState.downloading = false;
+    lastUpdateState.statusText = `ទាញយកបរាជ័យ: ${err.message}`;
+    return { ok: false, error: err.message };
+  }
+}
+
+// ============================================================================
+// 3. PRINTER ENGINE (USB RAW WINSPOOL + LAN TCP 9100 + ESC* 24-DOT + BEEP)
 // ============================================================================
 function getInstalledWindowsPrinters() {
   return new Promise((resolve) => {
@@ -185,7 +476,7 @@ function sendRawToWindowsPrinter(printerName, buffer) {
 $code = @'
 using System;
 using System.Runtime.InteropServices;
-public class RawWinSpoolV3 {
+public class RawWinSpoolV33 {
   [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)]
   public class DOCINFOA {
     [MarshalAs(UnmanagedType.LPStr)] public string pDocName;
@@ -231,7 +522,7 @@ public class RawWinSpoolV3 {
 '@
 Add-Type -TypeDefinition $code
 $bytes = [System.IO.File]::ReadAllBytes('${safeBin}')
-[RawWinSpoolV3]::Send('${safeName}', $bytes)
+[RawWinSpoolV33]::Send('${safeName}', $bytes)
 `;
     fs.writeFileSync(tmpPs1, psScript, 'utf8');
 
@@ -360,21 +651,17 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep) {
       }
     }
   }
-
   if (lastDarkY < 0 || darkCount < 15) return null;
 
   const startY = Math.max(0, firstDarkY - 8);
   const endY = Math.min(dstH - 1, lastDarkY + 20);
   const chunks = [];
 
-  // ESC @ (Initialize printer)
-  chunks.push(Buffer.from([0x1B, 0x40]));
-  // ESC B 3 2 (Hardware buzzer beep 3 times x 200ms at every station!)
+  chunks.push(Buffer.from([0x1B, 0x40])); // ESC @ Init
   if (enableBeep) {
-    chunks.push(Buffer.from([0x1B, 0x42, 0x03, 0x02]));
+    chunks.push(Buffer.from([0x1B, 0x42, 0x03, 0x02])); // ESC B 3 2 (3 loud hardware beeps)
   }
-  // ESC a 1 (Center align) + ESC 3 24 (Exact 24-dot line spacing)
-  chunks.push(Buffer.from([0x1B, 0x61, 0x01, 0x1B, 0x33, 24]));
+  chunks.push(Buffer.from([0x1B, 0x61, 0x01, 0x1B, 0x33, 24])); // Center + 24-dot spacing
 
   const nL = targetW & 0xFF;
   const nH = (targetW >> 8) & 0xFF;
@@ -404,8 +691,7 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep) {
     chunks.push(bandBuf);
   }
 
-  // ESC 2 (Default spacing) + ESC d 5 (Feed 5 lines past cutter) + GS V 66 3 (Partial Auto-Cut)
-  chunks.push(Buffer.from([0x1B, 0x32, 0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x03]));
+  chunks.push(Buffer.from([0x1B, 0x32, 0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x03])); // Feed + Auto-Cut
   return Buffer.concat(chunks);
 }
 
@@ -460,39 +746,85 @@ async function renderHtmlToEscPos(htmlContent, plainText, enableBeep) {
   fs.writeFileSync(tmpHtml, htmlDoc, 'utf8');
 
   try {
-    // Try offscreen capture first; if blank on any GPU driver, automatically retry standard hidden window
     let escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, true);
-    if (!escBuf) {
-      escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, false);
-    }
-    if (!escBuf) {
-      throw new Error('Rendered receipt image is blank');
-    }
+    if (!escBuf) escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, false);
+    if (!escBuf) throw new Error('Rendered receipt image is blank');
     return escBuf;
   } finally {
     try { fs.unlinkSync(tmpHtml); } catch (_) {}
   }
 }
 
-function enqueuePrint(payload, globalBeepDefault) {
+async function sendToSingleTarget(target, escBuf, enableBeep) {
+  const m = target.match(IP_REGEX);
+  if (m) {
+    const ip = m[1];
+    const port = m[2] ? parseInt(m[2], 10) : 9100;
+    await sendRawToLanPrinter(ip, port, escBuf);
+    return `LAN ${ip}:${port}`;
+  } else {
+    const resolved = await resolveWindowsPrinterName(target);
+    await sendRawToWindowsPrinter(resolved, escBuf);
+    return `USB '${resolved}'`;
+  }
+}
+
+function collectPrintTargets(payload, cfg) {
+  const rawPrinter = String((payload && payload.printer) || '').trim();
+  const station = String((payload && (payload.station || payload.printerStation)) || '').trim().toUpperCase();
+  const isSingleTest = Boolean(payload && payload.singleTest);
+
+  // Support comma-separated multiple printers inside any single station box!
+  const targets = [];
+  rawPrinter.split(/[,;]+/).forEach((part) => {
+    const t = part.trim();
+    if (t && !targets.some((x) => x.toLowerCase() === t.toLowerCase())) {
+      targets.push(t);
+    }
+  });
+
+  // Auto fan-out to any ENABLED extra printers linked to this station or ALL (unless singleTest)
+  if (!isSingleTest && cfg && Array.isArray(cfg.printersList)) {
+    cfg.printersList.forEach((p) => {
+      if (!p || p.enabled === false || !p.target) return;
+      const st = String(p.station || '').toUpperCase();
+      if (st === 'ALL' || (station && st === station)) {
+        if (!targets.some((x) => x.toLowerCase() === p.target.toLowerCase())) {
+          targets.push(p.target);
+        }
+      }
+    });
+  }
+
+  return targets;
+}
+
+function enqueuePrint(payload, cfg) {
   const job = async () => {
-    const target = String((payload && payload.printer) || '').trim();
     const html = (payload && (payload.html || payload.fullHtml)) || '';
     const text = (payload && payload.text) || '';
-    const enableBeep = (payload && payload.beep !== undefined) ? Boolean(payload.beep) : Boolean(globalBeepDefault);
+    const enableBeep = (payload && payload.beep !== undefined) ? Boolean(payload.beep) : Boolean(cfg.beepEnabled);
+    const targets = collectPrintTargets(payload, cfg);
+    if (!targets.length) throw new Error('គ្មានឈ្មោះម៉ាស៊ីនព្រីន ឬ IP ទេ');
 
     const escBuf = await renderHtmlToEscPos(html, text, enableBeep);
-    const m = target.match(IP_REGEX);
-    if (m) {
-      const ip = m[1];
-      const port = m[2] ? parseInt(m[2], 10) : 9100;
-      await sendRawToLanPrinter(ip, port, escBuf);
-      return `LAN ${ip}:${port} [Beep=${enableBeep ? 'ON' : 'OFF'}, ${escBuf.length}B]`;
-    } else {
-      const resolved = await resolveWindowsPrinterName(target);
-      await sendRawToWindowsPrinter(resolved, escBuf);
-      return `USB '${resolved}' [Beep=${enableBeep ? 'ON' : 'OFF'}, ${escBuf.length}B]`;
+    const okList = [];
+    const errList = [];
+
+    for (const target of targets) {
+      try {
+        const resLabel = await sendToSingleTarget(target, escBuf, enableBeep);
+        okList.push(resLabel);
+      } catch (e) {
+        errList.push(`${target}: ${e.message}`);
+      }
     }
+
+    if (!okList.length && errList.length) {
+      throw new Error(errList.join(' | '));
+    }
+    const suffix = errList.length ? ` (Warning: ${errList.join('; ')})` : '';
+    return `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`;
   };
   const next = printQueue.then(job, job);
   printQueue = next.catch(() => {});
@@ -500,7 +832,7 @@ function enqueuePrint(payload, globalBeepDefault) {
 }
 
 // ============================================================================
-// 3. BUILT-IN UI PAGES & INJECTED POS SETTINGS ADD/DELETE/BEEP PLUGIN
+// 4. BUILT-IN UI PAGES & INJECTED POS SETTINGS ADD/REMOVE + AUTO-UPDATE UI
 // ============================================================================
 function buildLauncherHtml() {
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>WuKong POS Desktop</title><style>
@@ -513,13 +845,13 @@ function buildLauncherHtml() {
     .btn2{background:#332b26;color:#f5efe6;}
     .status{margin-top:10px;padding:10px 12px;border-radius:10px;background:#120f0d;color:#6ee7b7;font-size:13px;}
   </style></head><body><div class="card">
-    <h1>🍜 WuKong POS Desktop App v3.2</h1>
-    <p>ដាក់ Link គេហទំព័រ WuKong POS របស់អ្នកតែម្តងគត់ — លើកក្រោយបើក App ចូលលក់ភ្លាម មានប្រព័ន្ធព្រីន USB + LAN + ប៊ីបគ្រប់ផ្នែកស្រាប់នៅខាងក្នុង។</p>
+    <h1>🍜 WuKong POS Desktop App v${getCurrentVersion()}</h1>
+    <p>ដាក់ Link គេហទំព័រ WuKong POS របស់អ្នកតែម្តងគត់ — លើកក្រោយបើក App ចូលលក់ភ្លាម មានប្រព័ន្ធព្រីន USB + LAN + ប៊ីបគ្រប់ផ្នែក + ថែម/ថយម៉ាស៊ីនព្រីន + Auto-Update ស្រាប់នៅខាងក្នុង។</p>
     <label for="url">Link គេហទំព័រ WuKong POS (GitHub Pages)</label>
     <input id="url" placeholder="https://sings6912-debug.github.io/.../pos_2in1_wukong.html" />
     <button onclick="saveUrl()">🚀 រក្សាទុក និងបើកកម្មវិធី POS</button>
-    <button class="btn2" onclick="location.href='/printer-manager'">🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (Add / លុប / តេស្ត)</button>
-    <div class="status" id="st">✅ Built-in Silent Print Server កំពុងដំណើរការ (Port ${activePort} • USB + LAN + Beep)</div>
+    <button class="btn2" onclick="location.href='/printer-manager'">🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (ថែម / ថយ / តេស្ត)</button>
+    <div class="status" id="st">✅ Built-in Print Engine & Auto-Updater Ready (Port ${activePort})</div>
   </div><script>
     fetch('/config').then(r=>r.json()).then(d=>{if(d&&d.posUrl)document.getElementById('url').value=d.posUrl;}).catch(()=>{});
     async function saveUrl(){
@@ -534,45 +866,64 @@ function buildLauncherHtml() {
 function buildPrinterManagerHtml() {
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>គ្រប់គ្រងម៉ាស៊ីនព្រីន WuKong POS</title><style>
     body{font-family:'Kantumruy Pro','Leelawadee UI',sans-serif;background:#181412;color:#f5efe6;margin:0;padding:18px;}
-    .wrap{max-width:680px;margin:0 auto;background:#241e1b;border:1px solid #3c322d;border-radius:16px;padding:20px;}
+    .wrap{max-width:740px;margin:0 auto;background:#241e1b;border:1px solid #3c322d;border-radius:16px;padding:20px;}
     h1{margin:0 0 6px;font-size:20px;color:#fbbf24;} p{margin:0 0 14px;color:#cbbba8;font-size:13px;}
-    .row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
-    input{flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid #4a3d36;background:#14100e;color:#fff;font-size:13px;}
-    button{padding:9px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-size:12px;}
+    .grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:12px;}
+    @media(max-width:640px){.grid{grid-template-columns:1fr;}}
+    input,select{padding:9px 11px;border-radius:10px;border:1px solid #4a3d36;background:#14100e;color:#fff;font-size:13px;}
+    button{padding:9px 13px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-size:12px;}
     .btn-add{background:#10b981;color:#052e16;} .btn-scan{background:#0284c7;color:#fff;}
-    .btn-test{background:#f59e0b;color:#1c1917;} .btn-del{background:#ef4444;color:#fff;}
+    .btn-test{background:#f59e0b;color:#1c1917;} .btn-del{background:#ef4444;color:#fff;} .btn-tog{background:#3b312c;color:#fde68a;}
     .card{display:flex;align-items:center;justify-content:space-between;background:#1c1715;border:1px solid #362d28;padding:10px 12px;border-radius:10px;margin-bottom:8px;gap:8px;flex-wrap:wrap;}
+    .card.off{opacity:0.55;}
     .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#2e2622;color:#fbbf24;}
-    .beep-bar{display:flex;align-items:center;justify-content:space-between;background:#1c1715;border:1px solid #443832;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:13px;}
+    .badge-st{background:#064e3b;color:#6ee7b7;}
+    .bar{display:flex;align-items:center;justify-content:space-between;background:#1c1715;border:1px solid #443832;padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:13px;gap:8px;flex-wrap:wrap;}
     #log{margin-top:12px;padding:10px;border-radius:10px;background:#120f0d;color:#a7f3d0;font-size:12px;}
   </style></head><body><div class="wrap">
-    <h1>🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (Add / លុប / តេស្ត + ប៊ីប)</h1>
-    <p>ភ្ជាប់ស្រាប់នៅក្នុង App តែមួយ • គាំទ្រទាំង USB (80mm Series Printer) និង LAN (192.168.1.x)</p>
-    <div class="beep-bar">
-      <span>🔊 <b>បើកសំឡេងប៊ីប ៣ ដងគ្រប់ផ្នែកពេលព្រីនបុង</b> (Hardware Buzzer)</span>
-      <label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()" style="width:auto;min-width:auto;margin:0 6px 0 0;"> បើក (ON)</label>
+    <h1>🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (➕ ថែម / 🗑️ ថយ / 🔊 ប៊ីប)</h1>
+    <p>អាចបន្ថែមម៉ាស៊ីនព្រីនថ្មី ឬលុប/បិទម៉ាស៊ីនណាមួយបានគ្រប់ពេល • បើភ្ជាប់ផ្នែកដូចគ្នា វានឹងព្រីនចេញទាំង ២ ម៉ាស៊ីនព្រមគ្នា</p>
+    <div class="bar">
+      <span>🔊 <b>បើកសំឡេងប៊ីប ៣ ដងគ្រប់ផ្នែកពេលព្រីនបុង</b></span>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()"> បើក (ON)</label>
+        <button class="btn-scan" onclick="scanLan()">🔍 ស្កេនរក IP LAN</button>
+      </div>
     </div>
-    <div class="row">
-      <input id="inp" placeholder="វាយ IP LAN (ឧ. 192.168.1.92) ឬ ឈ្មោះ USB..." />
-      <button class="btn-add" onclick="addP()">➕ Add ម៉ាស៊ីនព្រីន</button>
-      <button class="btn-scan" onclick="scanLan()">🔍 ស្កេន LAN</button>
+    <div class="grid">
+      <input id="inpLabel" placeholder="ឈ្មោះផ្នែក (ឧ. មីហឹរ ២ / បារទឹក)" />
+      <input id="inpTarget" placeholder="IP LAN (ឧ. 192.168.1.95) ឬ ឈ្មោះ USB" />
+      <select id="inpStation">
+        <option value="">-- ទុកក្នុងបញ្ជី --</option>
+        <option value="CASHIER">ព្រីនរួម: 1. Cashier</option>
+        <option value="DRINKS">ព្រីនរួម: 2. Drinks</option>
+        <option value="NOODLES">ព្រីនរួម: 3. Noodles</option>
+        <option value="SNACKS">ព្រីនរួម: 4. Snacks</option>
+        <option value="HOTPOT">ព្រីនរួម: 5. Hot Pot</option>
+        <option value="ALL">ព្រីនចម្លងគ្រប់ផ្នែក (ALL)</option>
+      </select>
+      <button class="btn-add" onclick="addP()">➕ ថែមម៉ាស៊ីន</button>
     </div>
     <div id="list"></div>
     <div id="log">រួចរាល់ (Ready)</div>
   </div><script>
-    let winP=[], savedP=[];
+    let winP=[], listP=[];
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     async function loadData(){
       const [pr,cfg]=await Promise.all([fetch('/printers').then(r=>r.json()),fetch('/config').then(r=>r.json())]);
-      savedP=pr.saved||[]; winP=(pr.printers||[]).filter(p=>!savedP.includes(p));
+      listP=pr.items||[];
+      const savedTargets=listP.map(x=>x.target.toLowerCase());
+      winP=(pr.printers||[]).filter(p=>!savedTargets.includes(p.toLowerCase()));
       document.getElementById('beepToggle').checked=cfg.beepEnabled!==false;
       render();
     }
     function render(){
       let h='';
       winP.forEach(p=>{if(/80mm|pos|antech|xprinter/i.test(p)){h+='<div class="card"><div><b>'+esc(p)+'</b> <span class="badge">USB Windows</span></div><div><button class="btn-test" onclick="testP(\\''+esc(p)+'\\')">🔊 តេស្ត + ប៊ីប</button></div></div>';}});
-      savedP.forEach(p=>{h+='<div class="card"><div><b>'+esc(p)+'</b> <span class="badge">LAN / Custom</span></div><div style="display:flex;gap:6px;"><button class="btn-test" onclick="testP(\\''+esc(p)+'\\')">🔊 តេស្ត + ប៊ីប</button><button class="btn-del" onclick="delP(\\''+esc(p)+'\\')">🗑️ លុប</button></div></div>';});
-      document.getElementById('list').innerHTML=h||'<div style="font-size:13px;color:#aaa;">គ្មានម៉ាស៊ីនព្រីនទេ — ចុច ➕ Add ឬ 🔍 ស្កេន LAN</div>';
+      listP.forEach(p=>{
+        h+='<div class="card '+(p.enabled===false?'off':'')+'"><div><b>'+esc(p.label||p.target)+'</b> <span class="badge">'+esc(p.target)+'</span> '+(p.station?'<span class="badge badge-st">ភ្ជាប់: '+esc(p.station)+'</span>':'')+'</div><div style="display:flex;gap:6px;"><button class="btn-tog" onclick="toggleP(\\''+esc(p.id)+'\\')">'+(p.enabled===false?'▶️ បើកវិញ':'⏸️ បិទសិន')+'</button><button class="btn-test" onclick="testP(\\''+esc(p.target)+'\\')">🔊 តេស្ត</button><button class="btn-del" onclick="delP(\\''+esc(p.target)+'\\')">🗑️ លុប</button></div></div>';
+      });
+      document.getElementById('list').innerHTML=h||'<div style="font-size:13px;color:#aaa;">គ្មានម៉ាស៊ីនព្រីនទេ — ចុច ➕ ថែមម៉ាស៊ីន ឬ 🔍 ស្កេន LAN</div>';
     }
     async function toggleBeep(){
       const on=document.getElementById('beepToggle').checked;
@@ -580,53 +931,125 @@ function buildPrinterManagerHtml() {
       document.getElementById('log').textContent=on?'🔊 បានបើកសំឡេងប៊ីបគ្រប់ផ្នែក (ON)':'🔇 បានបិទសំឡេងប៊ីប (OFF)';
     }
     async function addP(){
-      const v=document.getElementById('inp').value.trim(); if(!v)return;
-      const d=await fetch('/printers/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printer:v})}).then(r=>r.json());
-      savedP=d.saved||savedP; document.getElementById('inp').value=''; render();
-      document.getElementById('log').textContent='✅ បានបន្ថែមម៉ាស៊ីនព្រីន: '+v;
+      const label=document.getElementById('inpLabel').value.trim();
+      const target=document.getElementById('inpTarget').value.trim();
+      const station=document.getElementById('inpStation').value;
+      if(!target)return;
+      const d=await fetch('/printers/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:label||target,printer:target,station})}).then(r=>r.json());
+      listP=d.items||listP; document.getElementById('inpLabel').value=''; document.getElementById('inpTarget').value=''; render();
+      document.getElementById('log').textContent='✅ បានបន្ថែមម៉ាស៊ីនព្រីន: '+target;
+    }
+    async function toggleP(id){
+      const d=await fetch('/printers/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}).then(r=>r.json());
+      listP=d.items||listP; render();
     }
     async function delP(v){
-      if(!confirm('លុបម៉ាស៊ីនព្រីន '+v+' ?'))return;
+      if(!confirm('លុបម៉ាស៊ីនព្រីន '+v+' ចេញ?'))return;
       const d=await fetch('/printers/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printer:v})}).then(r=>r.json());
-      savedP=d.saved||savedP; render();
+      listP=d.items||listP; render();
       document.getElementById('log').textContent='🗑️ បានលុប: '+v;
     }
     async function testP(v){
       document.getElementById('log').textContent='⏳ កំពុងបាញ់តេស្តទៅ '+v+'...';
-      const d=await fetch('/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printer:v,beep:document.getElementById('beepToggle').checked,html:'<div style="text-align:center;border:2px solid #000;padding:8px;"><div style="font-size:16px;font-weight:800;">WUKONG POS TEST</div><div style="font-size:13px;">'+esc(v)+'</div><div style="font-size:14px;margin-top:6px;">ព្រីនច្បាស់ + ឮសំឡេងប៊ីប ✓</div></div>',text:'WUKONG TEST '+v})}).then(r=>r.json());
+      const d=await fetch('/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printer:v,singleTest:true,beep:document.getElementById('beepToggle').checked,html:'<div style="text-align:center;border:2px solid #000;padding:8px;"><div style="font-size:16px;font-weight:800;">WUKONG POS TEST</div><div style="font-size:13px;">'+esc(v)+'</div><div style="font-size:14px;margin-top:6px;">ព្រីនច្បាស់ + ឮសំឡេងប៊ីប ✓</div></div>',text:'WUKONG TEST '+v})}).then(r=>r.json());
       document.getElementById('log').textContent=d.ok?('✅ ជោគជ័យ: '+d.info):('❌ បរាជ័យ: '+d.error);
     }
     async function scanLan(){
-      document.getElementById('log').textContent='🔍 កំពុងស្កេនរក IP LAN ក្នុងហាង (សូមរង់ចាំ ២ វិនាទី)...';
+      document.getElementById('log').textContent='🔍 កំពុងស្កេនរក IP LAN ក្នុងហាង (២ វិនាទី)...';
       const d=await fetch('/scan-lan').then(r=>r.json());
-      const found=d.found||[]; savedP=d.saved||savedP; render();
+      const found=d.found||[]; listP=d.items||listP; render();
       document.getElementById('log').textContent=found.length?('✅ រកឃើញ IP LAN: '+found.join(', ')):'⚠️ រកមិនឃើញ IP LAN ថ្មីទេ (ពិនិត្យភ្លើង & ខ្សែ LAN)';
     }
     loadData();
   </script></body></html>`;
 }
 
+function buildUpdaterHtml() {
+  return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>Auto-Update WuKong POS</title><style>
+    body{font-family:'Kantumruy Pro','Leelawadee UI',sans-serif;background:#181412;color:#f5efe6;margin:0;padding:20px;}
+    .wrap{max-width:600px;margin:0 auto;background:#241e1b;border:1px solid #3c322d;border-radius:16px;padding:22px;}
+    h1{margin:0 0 6px;font-size:20px;color:#fbbf24;} p{margin:0 0 14px;color:#cbbba8;font-size:13px;line-height:1.5;}
+    label{display:block;font-size:12px;font-weight:700;margin:10px 0 5px;color:#fde68a;}
+    input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #4a3d36;background:#14100e;color:#fff;font-size:13px;}
+    .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+    button{padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-size:13px;}
+    .btn-save{background:#10b981;color:#052e16;} .btn-chk{background:#0284c7;color:#fff;} .btn-dl{background:#f59e0b;color:#1c1917;}
+    .box{margin-top:14px;padding:12px;border-radius:10px;background:#120f0d;border:1px solid #362d28;font-size:13px;line-height:1.5;}
+    .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer;}
+  </style></head><body><div class="wrap">
+    <h1>🔄 អាប់ដេត App ស្វ័យប្រវត្តិ (Auto-Update)</h1>
+    <p>ដាក់ឈ្មោះ GitHub Repository របស់អ្នកតែម្តងគត់ — ពេលអ្នក Update កូដលើ GitHub, កម្មវិធីនេះនឹងឆែក ទាញយក និងដំឡើងកំណែថ្មីដោយស្វ័យប្រវត្តិ។</p>
+    <label>ឈ្មោះ GitHub Repository (ទម្រង់: username/repo-name)</label>
+    <input type="text" id="repo" placeholder="ឧ. sings6912-debug/wukong-pos" />
+    <label>GitHub Token (ទុកទទេបើ Repo ជា Public • ដាក់តែបើជា Private Repo)</label>
+    <input type="password" id="token" placeholder="ghp_... (ស្រេចចិត្ត)" />
+    <label class="chk"><input type="checkbox" id="autoChk" checked> ឆែក Update អូតូរាល់ពេលបើក App</label>
+    <label class="chk"><input type="checkbox" id="autoInst"> ទាញយក និងដំឡើង .exe ថ្មីអូតូដោយមិនបាច់សួរ</label>
+    <div class="row">
+      <button class="btn-save" onclick="saveCfg()">💾 រក្សាទុក</button>
+      <button class="btn-chk" onclick="checkNow()">🔍 ពិនិត្យ Update ឥឡូវ</button>
+      <button class="btn-dl" id="btnInstall" style="display:none;" onclick="installNow()">⬇️ ដំឡើង Update ឥឡូវនេះ</button>
+    </div>
+    <div class="box" id="statusBox">កំពុងផ្ទុក...</div>
+  </div><script>
+    async function load(){
+      const [cfg, st] = await Promise.all([
+        fetch('/config').then(r=>r.json()),
+        fetch('/update/status').then(r=>r.json())
+      ]);
+      document.getElementById('repo').value = cfg.githubRepo || '';
+      document.getElementById('token').value = cfg.githubToken || '';
+      document.getElementById('autoChk').checked = cfg.autoUpdateEnabled !== false;
+      document.getElementById('autoInst').checked = Boolean(cfg.autoInstallExe);
+      renderStatus(st);
+    }
+    function renderStatus(st){
+      document.getElementById('statusBox').innerHTML =
+        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + (st.currentVersion || '3.3.0') + '<br>' +
+        (st.latestVersion ? '<b>កំណែថ្មីលើ GitHub៖</b> ' + st.latestVersion + '<br>' : '') +
+        '<b>ស្ថានភាព៖</b> ' + (st.statusText || 'រួចរាល់');
+      document.getElementById('btnInstall').style.display = st.updateAvailable ? 'inline-block' : 'none';
+    }
+    async function saveCfg(){
+      await fetch('/config', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          githubRepo: document.getElementById('repo').value.trim(),
+          githubToken: document.getElementById('token').value.trim(),
+          autoUpdateEnabled: document.getElementById('autoChk').checked,
+          autoInstallExe: document.getElementById('autoInst').checked
+        })
+      });
+      await checkNow();
+    }
+    async function checkNow(){
+      document.getElementById('statusBox').textContent = '⏳ កំពុងពិនិត្យ Update ពី GitHub...';
+      const st = await fetch('/update/check', { method:'POST' }).then(r=>r.json());
+      renderStatus(st);
+    }
+    async function installNow(){
+      document.getElementById('statusBox').textContent = '⬇️ កំពុងទាញយក និងដំឡើង Update ថ្មី សូមរង់ចាំ...';
+      fetch('/update/install', { method:'POST' });
+      setInterval(async ()=>{
+        const st = await fetch('/update/status').then(r=>r.json());
+        renderStatus(st);
+      }, 800);
+    }
+    load();
+  </script></body></html>`;
+}
+
 function buildInjectedPosPlugin(port) {
   return `(function () {
   'use strict';
-  if (window.__WUKONG_DESKTOP_PRINTER_UI_V32__) return;
-  window.__WUKONG_DESKTOP_PRINTER_UI_V32__ = true;
+  if (window.__WUKONG_DESKTOP_PRINTER_UI_V33__) return;
+  window.__WUKONG_DESKTOP_PRINTER_UI_V33__ = true;
 
   const BRIDGE_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port
     ? location.origin
     : 'http://127.0.0.1:${port}';
-  const STORAGE_KEY = 'wukong_custom_printers_v3';
   let didInitialSync = false;
-
-  function loadCustomPrinters() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch (_) { return []; }
-  }
-  function saveCustomPrinters(list) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list || [])); } catch (_) {}
-  }
 
   function playCashierChime() {
     try {
@@ -678,44 +1101,54 @@ function buildInjectedPosPlugin(port) {
     }
   }
 
-  function renderBoxContent(box) {
-    const list = loadCustomPrinters();
+  async function renderBoxContent(box) {
+    let items = [];
+    try {
+      const r = await fetch(BRIDGE_BASE + '/printers');
+      const d = await r.json();
+      items = Array.isArray(d.items) ? d.items : [];
+    } catch (_) {}
+
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     box.innerHTML = \`
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div class="font-bold text-amber-300 text-sm">🖨️ បន្ថែម / លុប ម៉ាស៊ីនព្រីន (Add / Delete + ឮប៊ីបគ្រប់ផ្នែក)</div>
-        <div class="flex gap-1.5">
+        <div class="font-bold text-amber-300 text-sm">🖨️ ថែម / ថយ ម៉ាស៊ីនព្រីនបន្ថែម (Add / Delete + ឮប៊ីបគ្រប់ផ្នែក)</div>
+        <div class="flex flex-wrap gap-1.5">
           <button type="button" id="wk-btn-scan" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">🔍 ស្កេន LAN</button>
-          <button type="button" id="wk-btn-toggle-add" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">➕ Add ម៉ាស៊ីនព្រីន</button>
+          <button type="button" id="wk-btn-toggle-add" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">➕ ថែមម៉ាស៊ីនព្រីន</button>
+          <button type="button" id="wk-btn-updater" class="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 text-amber-300 border border-amber-400/40 text-xs font-bold">🔄 Auto-Update App</button>
         </div>
       </div>
       <div id="wk-form-add" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2 p-2.5 rounded-lg bg-black/45 border border-white/10">
-        <input id="wk-inp-label" placeholder="ឈ្មោះផ្នែក (ឧ. ទឹក / មីហឹរ)" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream" />
-        <input id="wk-inp-target" placeholder="IP LAN ឬ ឈ្មោះ USB (ឧ. 192.168.1.92)" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream" />
+        <input id="wk-inp-label" placeholder="ឈ្មោះផ្នែក (ឧ. មីហឹរ ២ / ទឹក ២)" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream" />
+        <input id="wk-inp-target" placeholder="IP LAN ឬ ឈ្មោះ USB (ឧ. 192.168.1.95)" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream" />
         <select id="wk-inp-station" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream">
-          <option value="">-- ជ្រើសស្ថានីយ៍ (ស្រេចចិត្ត) --</option>
-          <option value="CASHIER">1. Cashier (បុងភ្ញៀវ)</option>
-          <option value="DRINKS">2. Drinks (ម៉ាស៊ីនទឹក)</option>
-          <option value="NOODLES">3. Noodles (ម៉ាស៊ីនមីហឹរ)</option>
-          <option value="SNACKS">4. Snacks (ម៉ាស៊ីននំ)</option>
-          <option value="HOTPOT">5. Hot Pot (ម៉ាស៊ីន Hot Pot)</option>
+          <option value="">-- ទុកក្នុងបញ្ជី --</option>
+          <option value="CASHIER">ព្រីនរួម: 1. Cashier</option>
+          <option value="DRINKS">ព្រីនរួម: 2. Drinks</option>
+          <option value="NOODLES">ព្រីនរួម: 3. Noodles</option>
+          <option value="SNACKS">ព្រីនរួម: 4. Snacks</option>
+          <option value="HOTPOT">ព្រីនរួម: 5. Hot Pot</option>
+          <option value="ALL">ព្រីនចម្លងគ្រប់ផ្នែក (ALL)</option>
         </select>
         <button type="button" id="wk-btn-save-add" class="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">💾 រក្សាទុក</button>
       </div>
+      <div class="text-[11px] text-cream/65 mb-2">គន្លឹះ៖ បើផ្នែកណាមាន ២ ម៉ាស៊ីន អាចជ្រើស «ព្រីនរួម» ឬវាយ IP ២ ដាក់ក្បៀសខណ្ឌ (ឧ. <code class="text-amber-300">192.168.1.87, 192.168.1.95</code>) ក៏ព្រីនចេញទាំង ២ ព្រមគ្នាដែរ។</div>
       <div class="space-y-1.5">
-        \${list.length === 0
-          ? '<div class="text-xs text-cream/65">ចុច «➕ Add ម៉ាស៊ីនព្រីន» ដើម្បីបន្ថែម USB ឬ IP LAN ថ្មី ឬចុច «🔍 ស្កេន LAN» ដើម្បីរកម៉ាស៊ីនព្រីនស្វ័យប្រវត្តិ។</div>'
-          : list.map((item, idx) => \`
-            <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-bgCard border border-white/10 text-xs">
+        \${items.length === 0
+          ? '<div class="text-xs text-cream/65">ចុច «➕ ថែមម៉ាស៊ីនព្រីន» ដើម្បីបន្ថែមម៉ាស៊ីនថ្មី ឬចុច «🔍 ស្កេន LAN»។</div>'
+          : items.map((item) => \`
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-bgCard border border-white/10 text-xs \${item.enabled === false ? 'opacity-50' : ''}">
               <div>
                 <span class="font-bold text-cream">\${esc(item.label || item.target)}</span>
                 <span class="ml-1.5 px-2 py-0.5 rounded bg-white/10 text-amber-300 font-mono">\${esc(item.target)}</span>
-                \${item.station ? \`<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">\${esc(item.station)}</span>\` : ''}
+                \${item.station ? \`<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">រួម: \${esc(item.station)}</span>\` : ''}
               </div>
               <div class="flex gap-1.5">
-                <button type="button" data-wk-test="\${idx}" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/35 font-bold">🔊 តេស្ត + ប៊ីប</button>
-                <button type="button" data-wk-del="\${idx}" class="px-2 py-1 rounded bg-red-500/20 text-red-300 hover:bg-red-500/35 font-bold">🗑️ លុប</button>
+                <button type="button" data-wk-tog="\${esc(item.id)}" class="px-2 py-1 rounded bg-white/10 text-cream hover:bg-white/20 font-bold">\${item.enabled === false ? '▶️ បើក' : '⏸️ បិទ'}</button>
+                <button type="button" data-wk-test="\${esc(item.target)}" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/35 font-bold">🔊 តេស្ត</button>
+                <button type="button" data-wk-del="\${esc(item.target)}" class="px-2 py-1 rounded bg-red-500/20 text-red-300 hover:bg-red-500/35 font-bold">🗑️ លុប</button>
               </div>
             </div>
           \`).join('')}
@@ -726,6 +1159,10 @@ function buildInjectedPosPlugin(port) {
       document.getElementById('wk-form-add').classList.toggle('hidden');
     };
 
+    document.getElementById('wk-btn-updater').onclick = () => {
+      window.open(BRIDGE_BASE + '/updater', '_blank', 'width=640,height=540');
+    };
+
     document.getElementById('wk-btn-save-add').onclick = async () => {
       const label = document.getElementById('wk-inp-label').value.trim();
       const target = document.getElementById('wk-inp-target').value.trim();
@@ -734,31 +1171,13 @@ function buildInjectedPosPlugin(port) {
         if (typeof showToast === 'function') showToast('⚠️ សូមវាយ IP LAN ឬ ឈ្មោះម៉ាស៊ីនព្រីន!', 'error');
         return;
       }
-      const next = loadCustomPrinters();
-      if (!next.some(x => x.target === target)) {
-        next.push({ label: label || target, target, station });
-        saveCustomPrinters(next);
-      }
-      try {
-        await fetch(BRIDGE_BASE + '/printers/add', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ printer: target })
-        });
-      } catch (_) {}
-      const mapIds = {
-        CASHIER: 'set-printer-cashier',
-        DRINKS: 'set-printer-drinks',
-        NOODLES: 'set-printer-noodles',
-        SNACKS: 'set-printer-snacks',
-        HOTPOT: 'set-printer-hotpot'
-      };
-      if (station && mapIds[station]) {
-        const el = document.getElementById(mapIds[station]);
-        if (el) el.value = target;
-      }
+      await fetch(BRIDGE_BASE + '/printers/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: label || target, printer: target, station })
+      });
       if (typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
-      if (typeof showToast === 'function') showToast('✅ បានបន្ថែមម៉ាស៊ីនព្រីន ' + target, 'success');
+      if (typeof showToast === 'function') showToast('✅ បានថែមម៉ាស៊ីនព្រីន ' + target, 'success');
       renderBoxContent(box);
     };
 
@@ -768,62 +1187,59 @@ function buildInjectedPosPlugin(port) {
         const r = await fetch(BRIDGE_BASE + '/scan-lan');
         const d = await r.json();
         const found = Array.isArray(d.found) ? d.found : [];
-        if (found.length) {
-          const cur = loadCustomPrinters();
-          found.forEach(ip => {
-            if (!cur.some(x => x.target === ip)) cur.push({ label: 'LAN ' + ip, target: ip, station: '' });
-          });
-          saveCustomPrinters(cur);
-          if (typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
-          if (typeof showToast === 'function') showToast('✅ រកឃើញ IP LAN: ' + found.join(', '), 'success');
-          renderBoxContent(box);
-        } else {
-          if (typeof showToast === 'function') showToast('⚠️ រកមិនឃើញ IP LAN ថ្មីទេ (ពិនិត្យភ្លើង & ខ្សែ LAN)', 'error');
+        if (typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
+        if (typeof showToast === 'function') {
+          showToast(found.length ? '✅ រកឃើញ IP LAN: ' + found.join(', ') : '⚠️ រកមិនឃើញ IP LAN ថ្មីទេ', found.length ? 'success' : 'error');
         }
+        renderBoxContent(box);
       } catch (_) {}
     };
 
+    box.querySelectorAll('[data-wk-tog]').forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.getAttribute('data-wk-tog');
+        await fetch(BRIDGE_BASE + '/printers/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        renderBoxContent(box);
+      };
+    });
+
     box.querySelectorAll('[data-wk-del]').forEach(btn => {
       btn.onclick = async () => {
-        const idx = Number(btn.getAttribute('data-wk-del'));
-        const cur = loadCustomPrinters();
-        const removed = cur[idx];
-        if (!removed) return;
-        cur.splice(idx, 1);
-        saveCustomPrinters(cur);
-        try {
-          await fetch(BRIDGE_BASE + '/printers/delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ printer: removed.target })
-          });
-        } catch (_) {}
+        const target = btn.getAttribute('data-wk-del');
+        await fetch(BRIDGE_BASE + '/printers/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ printer: target })
+        });
         if (typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
-        if (typeof showToast === 'function') showToast('🗑️ បានលុបម៉ាស៊ីនព្រីន ' + removed.target, 'info');
+        if (typeof showToast === 'function') showToast('🗑️ បានលុបម៉ាស៊ីនព្រីន ' + target, 'info');
         renderBoxContent(box);
       };
     });
 
     box.querySelectorAll('[data-wk-test]').forEach(btn => {
       btn.onclick = async () => {
-        const idx = Number(btn.getAttribute('data-wk-test'));
-        const item = loadCustomPrinters()[idx];
-        if (!item) return;
+        const target = btn.getAttribute('data-wk-test');
         playCashierChime();
         try {
           const r = await fetch(BRIDGE_BASE + '/print', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              printer: item.target,
+              printer: target,
+              singleTest: true,
               beep: true,
-              html: '<div style="text-align:center;border:2px solid #000;padding:8px;"><div style="font-size:16px;font-weight:800;">WUKONG POS TEST</div><div style="font-size:13px;">' + esc(item.label) + ' (' + esc(item.target) + ')</div><div style="font-size:14px;margin-top:6px;">ព្រីនច្បាស់ + ឮសំឡេងប៊ីប ✓</div></div>',
-              text: 'WUKONG TEST ' + item.target
+              html: '<div style="text-align:center;border:2px solid #000;padding:8px;"><div style="font-size:16px;font-weight:800;">WUKONG POS TEST</div><div style="font-size:13px;">' + esc(target) + '</div><div style="font-size:14px;margin-top:6px;">ព្រីនច្បាស់ + ឮសំឡេងប៊ីប ✓</div></div>',
+              text: 'WUKONG TEST ' + target
             })
           });
           const d = await r.json();
           if (typeof showToast === 'function') {
-            showToast(d.ok ? '✅ ព្រីន + ប៊ីប ជោគជ័យ: ' + item.target : '⚠️ បរាជ័យ: ' + d.error, d.ok ? 'success' : 'error');
+            showToast(d.ok ? '✅ ព្រីន + ប៊ីប ជោគជ័យ: ' + target : '⚠️ បរាជ័យ: ' + d.error, d.ok ? 'success' : 'error');
           }
         } catch (e) {
           if (typeof showToast === 'function') showToast('⚠️ ' + (e.message || 'Print failed'), 'error');
@@ -849,7 +1265,7 @@ function buildInjectedPosPlugin(port) {
 }
 
 // ============================================================================
-// 4. EMBEDDED HTTP SERVER (SERVES POS FILES + PRINT API + PRINTER MANAGER)
+// 5. EMBEDDED HTTP SERVER (LOCAL POS + PRINT ENGINE + PRINTER MGR + UPDATER)
 // ============================================================================
 function writeResponse(res, status, contentType, body) {
   const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body || ''), 'utf8');
@@ -893,9 +1309,11 @@ function createRequestHandler() {
     if (req.method === 'GET' && lowerPath === '/launcher') {
       return writeResponse(res, 200, 'text/html; charset=utf-8', buildLauncherHtml());
     }
-
     if (req.method === 'GET' && lowerPath === '/printer-manager') {
       return writeResponse(res, 200, 'text/html; charset=utf-8', buildPrinterManagerHtml());
+    }
+    if (req.method === 'GET' && lowerPath === '/updater') {
+      return writeResponse(res, 200, 'text/html; charset=utf-8', buildUpdaterHtml());
     }
 
     if (req.method === 'GET' && lowerPath === '/config') {
@@ -904,6 +1322,10 @@ function createRequestHandler() {
         ok: true,
         posUrl: cfg.posUrl,
         beepEnabled: cfg.beepEnabled,
+        githubRepo: cfg.githubRepo,
+        githubToken: cfg.githubToken,
+        autoUpdateEnabled: cfg.autoUpdateEnabled,
+        autoInstallExe: cfg.autoInstallExe,
         hasLocalPos: Boolean(detectedWebRoot && detectedEntryFile)
       }));
     }
@@ -913,50 +1335,90 @@ function createRequestHandler() {
       const cfg = loadConfig();
       if (body.posUrl !== undefined) cfg.posUrl = String(body.posUrl).trim();
       if (typeof body.beepEnabled === 'boolean') cfg.beepEnabled = body.beepEnabled;
+      if (body.githubRepo !== undefined) cfg.githubRepo = String(body.githubRepo).trim();
+      if (body.githubToken !== undefined) cfg.githubToken = String(body.githubToken).trim();
+      if (typeof body.autoUpdateEnabled === 'boolean') cfg.autoUpdateEnabled = body.autoUpdateEnabled;
+      if (typeof body.autoInstallExe === 'boolean') cfg.autoInstallExe = body.autoInstallExe;
       saveConfig(cfg);
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
-        ok: true,
-        posUrl: cfg.posUrl,
-        beepEnabled: cfg.beepEnabled
-      }));
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true }));
+    }
+
+    if (req.method === 'GET' && lowerPath === '/update/status') {
+      lastUpdateState.currentVersion = getCurrentVersion();
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(lastUpdateState));
+    }
+    if (req.method === 'POST' && lowerPath === '/update/check') {
+      const st = await checkForAppUpdate(true);
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(st));
+    }
+    if (req.method === 'POST' && lowerPath === '/update/install') {
+      const r = await downloadAndInstallUpdate();
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(r));
     }
 
     if (req.method === 'GET' && lowerPath === '/printers') {
       const cfg = loadConfig();
       const winList = await getInstalledWindowsPrinters();
       const merged = [...winList];
-      for (const p of cfg.savedPrinters) {
-        if (!merged.includes(p)) merged.push(p);
-      }
+      cfg.printersList.forEach((p) => {
+        if (p.target && !merged.includes(p.target)) merged.push(p.target);
+      });
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         printers: merged,
+        items: cfg.printersList,
         saved: cfg.savedPrinters
       }));
     }
 
     if (req.method === 'POST' && lowerPath === '/printers/add') {
       const body = await readJsonBody(req);
-      const target = String(body.printer || '').trim();
+      const target = String(body.printer || body.target || '').trim();
+      const label = String(body.label || target).trim();
+      const station = String(body.station || '').trim().toUpperCase();
       const cfg = loadConfig();
-      if (target && !cfg.savedPrinters.includes(target)) {
-        cfg.savedPrinters.push(target);
+      if (target) {
+        const existing = cfg.printersList.find((x) => x.target.toLowerCase() === target.toLowerCase());
+        if (existing) {
+          existing.label = label || existing.label;
+          existing.station = station;
+          existing.enabled = true;
+        } else {
+          cfg.printersList.push(normalizePrinterItem({ label, target, station, enabled: true }));
+        }
         saveConfig(cfg);
       }
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
+        items: cfg.printersList,
         saved: cfg.savedPrinters
+      }));
+    }
+
+    if (req.method === 'POST' && lowerPath === '/printers/toggle') {
+      const body = await readJsonBody(req);
+      const id = String(body.id || '').trim();
+      const cfg = loadConfig();
+      const found = cfg.printersList.find((x) => x.id === id);
+      if (found) {
+        found.enabled = found.enabled === false;
+        saveConfig(cfg);
+      }
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+        ok: true,
+        items: cfg.printersList
       }));
     }
 
     if (req.method === 'POST' && lowerPath === '/printers/delete') {
       const body = await readJsonBody(req);
-      const target = String(body.printer || '').trim().toLowerCase();
+      const target = String(body.printer || body.target || '').trim().toLowerCase();
       const cfg = loadConfig();
-      cfg.savedPrinters = cfg.savedPrinters.filter((x) => x.toLowerCase() !== target);
+      cfg.printersList = cfg.printersList.filter((x) => x.target.toLowerCase() !== target);
       saveConfig(cfg);
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
+        items: cfg.printersList,
         saved: cfg.savedPrinters
       }));
     }
@@ -965,12 +1427,15 @@ function createRequestHandler() {
       const found = await scanLanPrinters();
       const cfg = loadConfig();
       for (const ip of found) {
-        if (!cfg.savedPrinters.includes(ip)) cfg.savedPrinters.push(ip);
+        if (!cfg.printersList.some((x) => x.target === ip)) {
+          cfg.printersList.push(normalizePrinterItem({ label: 'LAN ' + ip, target: ip, station: '', enabled: true }));
+        }
       }
       saveConfig(cfg);
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         found,
+        items: cfg.printersList,
         saved: cfg.savedPrinters
       }));
     }
@@ -979,7 +1444,7 @@ function createRequestHandler() {
       const body = await readJsonBody(req);
       const cfg = loadConfig();
       try {
-        const info = await enqueuePrint(body, cfg.beepEnabled);
+        const info = await enqueuePrint(body, cfg);
         return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, info }));
       } catch (err) {
         return writeResponse(res, 500, 'application/json; charset=utf-8', JSON.stringify({
@@ -989,21 +1454,28 @@ function createRequestHandler() {
       }
     }
 
-    // Serve local POS files if packaged inside repo / extraResources
-    if (req.method === 'GET' && detectedWebRoot) {
-      let relPath = rawUrl === '/' ? `/${detectedEntryFile}` : rawUrl;
+    // Serve synced live-cached POS file first (auto-updated from GitHub), then bundled local web files
+    if (req.method === 'GET' && (detectedWebRoot || fs.existsSync(getPosCacheDir()))) {
+      let relPath = rawUrl === '/' ? `/${detectedEntryFile || 'pos_2in1_wukong.html'}` : rawUrl;
       relPath = decodeURIComponent(relPath).replace(/^\/+/, '');
-      const fullPath = path.resolve(detectedWebRoot, relPath);
-      if (fullPath.startsWith(path.resolve(detectedWebRoot)) && fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
-        const ext = path.extname(fullPath).toLowerCase();
-        const mime = MIME_TYPES[ext] || 'application/octet-stream';
-        return writeResponse(res, 200, mime, fs.readFileSync(fullPath));
+      const cacheCandidate = path.resolve(getPosCacheDir(), relPath);
+      if (cacheCandidate.startsWith(path.resolve(getPosCacheDir())) && fs.existsSync(cacheCandidate) && fs.statSync(cacheCandidate).isFile()) {
+        const ext = path.extname(cacheCandidate).toLowerCase();
+        return writeResponse(res, 200, MIME_TYPES[ext] || 'application/octet-stream', fs.readFileSync(cacheCandidate));
+      }
+      if (detectedWebRoot) {
+        const fullPath = path.resolve(detectedWebRoot, relPath);
+        if (fullPath.startsWith(path.resolve(detectedWebRoot)) && fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+          const ext = path.extname(fullPath).toLowerCase();
+          return writeResponse(res, 200, MIME_TYPES[ext] || 'application/octet-stream', fs.readFileSync(fullPath));
+        }
       }
     }
 
     return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
       ok: true,
-      service: 'WuKong POS Desktop Print Engine v3.2',
+      service: 'WuKong POS Desktop Engine v3.3',
+      version: getCurrentVersion(),
       port: activePort
     }));
   };
@@ -1039,7 +1511,7 @@ function startEmbeddedServer() {
 }
 
 // ============================================================================
-// 5. ELECTRON WINDOWS & MENU
+// 6. ELECTRON WINDOWS & MENU
 // ============================================================================
 function openPrinterManagerWindow() {
   if (printerMgrWindow && !printerMgrWindow.isDestroyed()) {
@@ -1047,26 +1519,43 @@ function openPrinterManagerWindow() {
     return;
   }
   printerMgrWindow = new BrowserWindow({
-    width: 740,
-    height: 620,
+    width: 780,
+    height: 640,
     parent: mainWindow || undefined,
-    title: 'គ្រប់គ្រងម៉ាស៊ីនព្រីន WuKong POS',
+    title: 'គ្រប់គ្រងម៉ាស៊ីនព្រីន WuKong POS (ថែម/ថយ)',
     icon: findAppIcon(),
     backgroundColor: '#181412',
     autoHideMenuBar: true,
-    webPreferences: {
-      contextIsolation: true,
-      nodeIntegration: false
-    }
+    webPreferences: { contextIsolation: true, nodeIntegration: false }
   });
   printerMgrWindow.loadURL(`http://127.0.0.1:${activePort}/printer-manager`);
   printerMgrWindow.on('closed', () => { printerMgrWindow = null; });
 }
 
+function openUpdaterWindow() {
+  if (updaterWindow && !updaterWindow.isDestroyed()) {
+    updaterWindow.focus();
+    return;
+  }
+  updaterWindow = new BrowserWindow({
+    width: 640,
+    height: 540,
+    parent: mainWindow || undefined,
+    title: 'Auto-Update WuKong POS',
+    icon: findAppIcon(),
+    backgroundColor: '#181412',
+    autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false }
+  });
+  updaterWindow.loadURL(`http://127.0.0.1:${activePort}/updater`);
+  updaterWindow.on('closed', () => { updaterWindow = null; });
+}
+
 function buildAppMenu() {
   const loginSettings = app.getLoginItemSettings();
   const submenu = [
-    { label: '🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (Add / លុប / ប៊ីប)', click: () => openPrinterManagerWindow() },
+    { label: '🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (ថែម / ថយ / ប៊ីប)', click: () => openPrinterManagerWindow() },
+    { label: '🔄 ពិនិត្យ Update App (Auto-Update)', click: () => openUpdaterWindow() },
     { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && mainWindow.reload() }
   ];
   if (detectedWebRoot && detectedEntryFile) {
@@ -1092,7 +1581,8 @@ function buildAppMenu() {
 
   const menu = Menu.buildFromTemplate([
     { label: 'WuKong POS', submenu },
-    { label: '🖨️ ម៉ាស៊ីនព្រីន (Add / លុប)', click: () => openPrinterManagerWindow() }
+    { label: '🖨️ ម៉ាស៊ីនព្រីន (ថែម/ថយ)', click: () => openPrinterManagerWindow() },
+    { label: '🔄 Update App', click: () => openUpdaterWindow() }
   ]);
   Menu.setApplicationMenu(menu);
 }
@@ -1101,7 +1591,7 @@ function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: 1366,
     height: 820,
-    title: 'WuKong POS 2-in-1 Pro',
+    title: `WuKong POS 2-in-1 Pro (v${getCurrentVersion()})`,
     icon: findAppIcon(),
     backgroundColor: '#181412',
     webPreferences: {
@@ -1114,7 +1604,15 @@ function createMainWindow() {
 
   mainWindow.webContents.on('did-finish-load', () => {
     const curUrl = mainWindow.webContents.getURL() || '';
-    if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager')) {
+    const ghPagesMatch = curUrl.match(/^https?:\/\/([^.]+)\.github\.io\/([^/?#]+)/i);
+    if (ghPagesMatch) {
+      const c = loadConfig();
+      if (!c.githubRepo) {
+        c.githubRepo = `${ghPagesMatch[1]}/${ghPagesMatch[2]}`;
+        saveConfig(c);
+      }
+    }
+    if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
       mainWindow.webContents.executeJavaScript(buildInjectedPosPlugin(activePort)).catch(() => {});
     }
   });
@@ -1129,6 +1627,12 @@ function createMainWindow() {
   }
 
   buildAppMenu();
+
+  // Schedule silent Auto-Update check 6 seconds after startup (and every 6 hours)
+  if (cfg.autoUpdateEnabled !== false) {
+    setTimeout(() => checkForAppUpdate(false).catch(() => {}), 6000);
+    setInterval(() => checkForAppUpdate(true).catch(() => {}), 6 * 60 * 60 * 1000);
+  }
 }
 
 const gotLock = app.requestSingleInstanceLock();
