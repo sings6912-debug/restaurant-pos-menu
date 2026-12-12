@@ -1,24 +1,24 @@
-name: Build WuKong POS 2-in-1 Windows App (.exe)
+name: Build & Auto-Release WuKong POS (.exe)
 
 on:
-  workflow_dispatch:
   push:
     branches: [ main, master ]
     paths:
-      - 'pos_2in1_wukong.html'
-      - 'manifest_2in1.json'
-      - 'sw_2in1.js'
-      - 'icon-192.png'
-      - 'icon-512.png'
       - 'desktop-app/**'
-      - '.github/workflows/build-windows-exe.yml'
+      - 'pos_2in1_wukong.html'
+      - 'print_2in1.js'
+      - 'sync_2in1.js'
+      - 'admin_2in1.js'
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-
+      CSC_IDENTITY_AUTO_DISCOVERY: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,29 +26,41 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
 
-      - name: Copy latest WuKong POS files into desktop-app/www
+      - name: Copy latest POS files into desktop-app/web
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path desktop-app/www | Out-Null
-          Copy-Item -Force pos_2in1_wukong.html desktop-app/www/pos_2in1_wukong.html
-          Copy-Item -Force manifest_2in1.json desktop-app/www/manifest_2in1.json
-          Copy-Item -Force sw_2in1.js desktop-app/www/sw_2in1.js
-          Copy-Item -Force icon-192.png desktop-app/www/icon-192.png
-          Copy-Item -Force icon-512.png desktop-app/www/icon-512.png
+          New-Item -ItemType Directory -Force -Path desktop-app/web | Out-Null
+          foreach ($f in @('pos_2in1_wukong.html','index.html','print_2in1.js','sync_2in1.js','admin_2in1.js','sw_2in1.js','manifest_2in1.json','icon-192.png','icon-512.png')) {
+            if (Test-Path $f) { Copy-Item $f desktop-app/web/ -Force }
+          }
 
-      - name: Install Electron dependencies
+      - name: Bump patch version automatically for Auto-Update
+        shell: pwsh
+        run: |
+          $pkgPath = "desktop-app/package.json"
+          $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
+          $pkg.version = "3.3.${{ github.run_number }}"
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
+
+      - name: Install dependencies
         working-directory: desktop-app
         run: npm install
 
-      - name: Build Windows Portable & Setup .exe
+      - name: Build Windows Installer (.exe)
         working-directory: desktop-app
         run: npm run build
 
-      - name: Upload WuKong POS Windows .exe Artifact
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WuKong-POS-2in1-Windows-EXE
+          name: WuKong-POS-Windows-EXE
           path: desktop-app/dist/*.exe
-          if-no-files-found: error
+
+      - name: Publish GitHub Release (for App Auto-Update)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.3.${{ github.run_number }}
+          name: WuKong POS v3.3.${{ github.run_number }}
+          files: desktop-app/dist/*.exe
