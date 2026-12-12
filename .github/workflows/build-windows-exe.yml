@@ -5,11 +5,6 @@ on:
     branches: [ main, master ]
     paths:
       - 'desktop-app/**'
-      - 'pos_2in1_wukong.html'
-      - 'wukong_pro_suite_v50.js'
-      - 'print_2in1.js'
-      - 'sync_2in1.js'
-      - 'admin_2in1.js'
   workflow_dispatch:
 
 permissions:
@@ -40,12 +35,13 @@ jobs:
             Copy-Item 'wukong_pro_suite_v50.js' desktop-app/wukong_pro_suite_v50.js -Force
           }
 
-      - name: Bump patch version automatically for Auto-Update
+      - name: Auto-embed GitHub Repo & Version for Zero-Click Auto-Update
         shell: pwsh
         run: |
           $pkgPath = "desktop-app/package.json"
           $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-          $pkg.version = "3.4.${{ github.run_number }}"
+          $pkg.version = "3.5.${{ github.run_number }}"
+          $pkg | Add-Member -NotePropertyName "githubRepo" -NotePropertyValue "${{ github.repository }}" -Force
           $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
 
       - name: Install dependencies
@@ -62,9 +58,9 @@ jobs:
           name: WuKong-POS-Windows-EXE
           path: desktop-app/dist/*.exe
 
-      - name: Publish GitHub Release (for App Auto-Update)
+      - name: Publish GitHub Release (for Silent App Auto-Update)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.4.${{ github.run_number }}
-          name: WuKong POS v3.4.${{ github.run_number }}
+          tag_name: v3.5.${{ github.run_number }}
+          name: WuKong POS v3.5.${{ github.run_number }}
           files: desktop-app/dist/*.exe
