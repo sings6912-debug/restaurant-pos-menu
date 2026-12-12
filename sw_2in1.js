@@ -1,10 +1,7 @@
 const CACHE_PREFIX = 'wukong-pos-2in1-';
-const CACHE_NAME = 'wukong-pos-2in1-v42';
+const CACHE_NAME = 'wukong-pos-2in1-v44';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
-  './sync_2in1.js',
-  './print_2in1.js',
-  './admin_2in1.js',
   './manifest_2in1.json',
   './icon-192.png',
   './icon-512.png'
@@ -53,10 +50,11 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Never cache live Supabase API calls, Telegram API, Local Print Bridge, or version probes
+  // Never cache live Supabase API calls, Telegram API, dynamic KHQR images, Local Print Bridge, or version probes
   if (
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('telegram.org') ||
+    url.hostname.includes('qrserver.com') ||
     url.hostname === 'localhost' ||
     url.hostname === '127.0.0.1' ||
     url.pathname.endsWith('/sw_2in1.js')
@@ -85,25 +83,7 @@ self.addEventListener('fetch', (event) => {
 
   const isSameOrigin = url.origin === self.location.origin;
 
-  // 2. Network-First for WuKong modular JS files so bug fixes apply immediately
-  const isWuKongJs = isSameOrigin && /\/(sync_2in1|print_2in1|admin_2in1)\.js$/i.test(url.pathname);
-  if (isWuKongJs) {
-    const cleanKey = '.' + url.pathname.slice(url.pathname.lastIndexOf('/'));
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(cleanKey, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(cleanKey).then((c) => c || caches.match(req)))
-    );
-    return;
-  }
-
-  // 3. Stale-while-revalidate for WuKong static icons/manifest & external CDN scripts/fonts
+  // 2. Stale-while-revalidate for WuKong static icons/manifest & external CDN scripts/fonts
   const isWuKongStatic = /\/(manifest_2in1\.json|icon-192\.png|icon-512\.png)$/i.test(url.pathname);
   if (isSameOrigin && !isWuKongStatic) return;
 
