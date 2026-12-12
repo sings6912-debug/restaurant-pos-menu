@@ -391,7 +391,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v44</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v49</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -648,7 +648,7 @@
             <div class="bg-bgCard p-1 rounded-xl border border-white/10 flex text-xs">
               <button onclick="setDashFilter('today')" data-df="today" class="df-btn px-3 py-1.5 rounded-lg font-medium">ថ្ងៃនេះ</button>
               <button onclick="setDashFilter('month')" data-df="month" class="df-btn px-3 py-1.5 rounded-lg font-medium">ខែនេះ</button>
-              <button onclick="setDashFilter('all')" data-df="all" class="df-btn px-3 py-1.5 rounded-lg font-medium">ទាំងអស់</button>
+              <button onclick="setDashFilter('all')" data-df="all" class="df-btn px-3 py-1.5 rounded-lg font-medium">៣៥ ថ្ងៃ / ទាំងអស់</button>
             </div>
             <button onclick="openShiftCloseModal()" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 font-semibold text-xs hover:bg-sky-500/30 transition flex items-center gap-1.5">
               <span>✈️</span> <span>បិទវេន & ផ្ញើ Telegram</span>
@@ -714,6 +714,7 @@
               <div>
                 <div class="text-cream/50">ចំណេញសុទ្ធរួម</div>
                 <div id="dash-total-profit" class="font-bold text-goldBright mt-0.5">$0.00</div>
+                <div id="dash-cogs-note" class="text-[10px] text-cream/55 mt-0.5 hidden"></div>
               </div>
             </div>
           </div>
@@ -793,7 +794,7 @@
                 </div>
                 <div>
                   <label class="block text-xs text-cream/70 mb-1">កាលបរិច្ឆេទ</label>
-                  <input id="exp-date" required type="date"
+                  <input id="exp-date" required type="date" onchange="this.dataset.userEdited='1'"
                     class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-gold" />
                 </div>
               </div>
@@ -947,7 +948,7 @@
               </div>
               <div>
                 <label class="block text-xs text-cream/70 mb-1">🔐 ប្តូរលេខកូដ PIN ម្ចាស់ហាង (SHA-256)</label>
-                <input id="set-pin" type="text" inputmode="numeric" autocomplete="off" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សា PIN ចាស់" class="pin-mask-input w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
+                <input id="set-pin" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សា PIN ចាស់" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
               </div>
             </div>
             <div class="p-3 rounded-xl bg-bgPanel border border-white/10 flex items-center gap-3">
@@ -1139,6 +1140,9 @@
                 <input id="set-pr-HOTPOT" type="text" list="detected-printers-list" class="w-full bg-bgPanel border border-white/10 rounded-lg px-2.5 py-2 text-cream" />
               </div>
             </div>
+            <button type="button" onclick="savePrinterSettingsCard()" class="mt-1 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-xs sm:text-sm hover:opacity-90 active:scale-95 transition">
+              💾 រក្សាទុកការកំណត់ម៉ាស៊ីនព្រីន
+            </button>
           </div>
 
           <!-- Telegram Bot & Backup -->
@@ -1152,9 +1156,14 @@
               <label class="block text-xs text-cream/70 mb-1">Telegram Chat ID</label>
               <input id="set-tg-chat" type="text" placeholder="-1001234567890" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-xs text-cream" />
             </div>
-            <button onclick="testTelegram()" class="py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 font-semibold text-xs hover:bg-sky-500/30 transition">
-              ✈️ សាកល្បងផ្ញើសារទៅ Telegram
-            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="saveSettings()" class="py-2 rounded-xl bg-goldBright text-bgMain font-bold text-xs hover:opacity-90 transition">
+                💾 រក្សាទុក Telegram
+              </button>
+              <button type="button" onclick="testTelegram()" class="py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 font-semibold text-xs hover:bg-sky-500/30 transition">
+                ✈️ សាកល្បងផ្ញើសារ
+              </button>
+            </div>
             <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/10">
               <button onclick="exportBackupJSON()" class="py-2 px-3 rounded-xl bg-bgPanel border border-gold/40 text-gold font-semibold text-xs hover:bg-white/10 transition">
                 ⬇️ Backup (.json)
@@ -1264,7 +1273,7 @@
         <button onclick="closeModal('modal-pin')" class="text-cream/60 hover:text-white">✕</button>
       </div>
       <p class="text-xs text-cream/60 mb-3">តម្រូវឱ្យមានលេខកូដសម្ងាត់ម្ចាស់ហាងដើម្បីបើកផ្ទាំងគ្រប់គ្រង។</p>
-      <input id="pin-input" type="text" inputmode="numeric" autocomplete="off" data-lpignore="true" maxlength="8" placeholder="••••"
+      <input id="pin-input" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="••••"
         onkeydown="if(event.key==='Enter') verifyPin()"
         class="pin-mask-input w-full text-center tracking-[0.5em] text-xl font-bold bg-bgPanel border border-white/15 rounded-xl py-3 mb-3 text-cream focus:outline-none focus:border-gold" />
       <div id="pin-error" class="text-xs text-red-400 text-center mb-2 hidden">លេខកូដ PIN មិនត្រឹមត្រូវទេ!</div>
@@ -1523,14 +1532,20 @@
             <button type="button" onclick="nudgeMenuModalKhr(1000)" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold hover:bg-emerald-500/25">+1,000៛</button>
           </div>
         </div>
-        <div class="grid grid-cols-1">
-          <div id="mi-stock-wrap">
-            <label class="block text-xs text-cream/70 mb-1">ស្តុកភេសជ្ជៈ (Stock)</label>
-            <input id="mi-stock" type="number" min="0" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block text-xs text-cream/70 mb-1">តម្លៃដើម ($ Cost / COGS)</label>
+            <input id="mi-cost" type="number" step="0.01" min="0" placeholder="0.00" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream focus:outline-none focus:border-gold" />
           </div>
-          <div id="mi-food-nostock-note" class="hidden">
-            <div class="w-full px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-[11px] text-emerald-300 font-semibold">
-              🍲 អាហារមិនតម្រូវឱ្យរាប់ស្តុកទេ
+          <div>
+            <div id="mi-stock-wrap">
+              <label class="block text-xs text-cream/70 mb-1">ស្តុកភេសជ្ជៈ (Stock)</label>
+              <input id="mi-stock" type="number" min="0" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+            </div>
+            <div id="mi-food-nostock-note" class="hidden">
+              <div class="w-full px-2.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-[11px] text-emerald-300 font-semibold">
+                🍲 មិនរាប់ស្តុក
+              </div>
             </div>
           </div>
         </div>
@@ -1826,6 +1841,8 @@
         orders: [],
         expenses: [],
         products: [],
+        stockDeltas: [],
+        settings: null,
         deletedOrderIds: [],
         deletedExpenseIds: [],
         deletedProductIds: []
@@ -1871,8 +1888,19 @@
     const AdminAuth = (() => {
       let unlocked = false;
       let lastActivityTs = 0;
+      const LOCK_STORAGE_KEY = `SKM_ADMIN_LOCK_${BRANCH_ID}`;
       let failedAttempts = 0;
       let lockedUntilTs = 0;
+      try {
+        const savedLock = JSON.parse(sessionStorage.getItem(LOCK_STORAGE_KEY) || 'null');
+        if (savedLock && typeof savedLock === 'object') {
+          failedAttempts = parseInt(savedLock.f, 10) || 0;
+          lockedUntilTs = parseInt(savedLock.u, 10) || 0;
+        }
+      } catch (_) {}
+      function persistLockState() {
+        try { sessionStorage.setItem(LOCK_STORAGE_KEY, JSON.stringify({ f: failedAttempts, u: lockedUntilTs })); } catch (_) {}
+      }
       const IDLE_LIMIT_MS = 15 * 60 * 1000;
       const MAX_FAILS = 5;
       const LOCKOUT_MS = 30 * 1000;
@@ -2009,14 +2037,17 @@
           lastActivityTs = Date.now();
           failedAttempts = 0;
           lockedUntilTs = 0;
+          persistLockState();
           return { ok: true };
         }
         failedAttempts += 1;
         if (failedAttempts >= MAX_FAILS) {
           failedAttempts = 0;
           lockedUntilTs = Date.now() + LOCKOUT_MS;
+          persistLockState();
           return { ok: false, locked: true, message: '🔒 បញ្ចូល PIN ខុស ៥ ដង — ផ្អាក ៣០ វិនាទី!' };
         }
+        persistLockState();
         return { ok: false, message: `លេខកូដ PIN មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
       }
 
@@ -2091,7 +2122,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 44;
+    const APP_VERSION_NUM = 49;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2236,7 +2267,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=44', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=49', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -2277,6 +2308,8 @@
             orders: Array.isArray(ps.orders) ? ps.orders : [],
             expenses: Array.isArray(ps.expenses) ? ps.expenses : [],
             products: Array.isArray(ps.products) ? ps.products : [],
+            stockDeltas: Array.isArray(ps.stockDeltas) ? ps.stockDeltas : [],
+            settings: (ps.settings && typeof ps.settings === 'object') ? ps.settings : null,
             deletedOrderIds: Array.isArray(ps.deletedOrderIds) ? ps.deletedOrderIds : [],
             deletedExpenseIds: Array.isArray(ps.deletedExpenseIds) ? ps.deletedExpenseIds : [],
             deletedProductIds: Array.isArray(ps.deletedProductIds) ? ps.deletedProductIds : []
@@ -2292,7 +2325,7 @@
             expenses: [],
             kitchenQueue: [],
             settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-            pendingSync: { orders: [], expenses: [], deletedOrderIds: [], deletedExpenseIds: [] }
+            pendingSync: { orders: [], expenses: [], products: [], stockDeltas: [], settings: null, deletedOrderIds: [], deletedExpenseIds: [], deletedProductIds: [] }
           };
           saveState(false);
         }
@@ -2314,8 +2347,8 @@
     }
 
     function notifyOwnerTelegramSilent(message) {
-      const token = state.settings.telegramToken;
-      const chatId = state.settings.telegramChatId;
+      const token = String(state.settings.telegramToken || '').trim();
+      const chatId = String(state.settings.telegramChatId || '').trim();
       if (!token || !chatId || !navigator.onLine) return;
       fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
@@ -2414,7 +2447,7 @@
       return items;
     }
 
-    function calcCartTotals(items, applyCartDiscount = true) {
+    function calcCartTotals(items, applyCartDiscount = true, tableObj = null) {
       let noodles = 0, hotpot = 0;
       items.forEach(it => {
         const sub = getItemLineTotal(it);
@@ -2424,7 +2457,7 @@
       const rawTotal = noodles + hotpot;
       let discUsd = 0;
       if (applyCartDiscount) {
-        const activeTbl = getActiveTable();
+        const activeTbl = tableObj || getActiveTable();
         const dVal = (activeTbl && activeTbl.discountVal !== undefined)
           ? (parseFloat(activeTbl.discountVal) || 0)
           : (parseFloat(document.getElementById('cart-discount-val')?.value) || 0);
@@ -2708,7 +2741,7 @@
       grid.innerHTML = list.map(t => {
         const occ = t.items.length > 0;
         const act = t.id === ui.activeTableId;
-        const tot = occ ? calcCartTotals(t.items, false).total : 0;
+        const tot = occ ? calcCartTotals(t.items, true, t).total : 0;
         const shortLbl = getTableShortLabel(t);
         return `
           <button onclick="selectTable('${escJs(t.id)}', true)" title="${escHtml(t.name || t.id)}"
@@ -2743,9 +2776,20 @@
       if (!toTbl || !fromTbl.items.length) return;
       toTbl.items.push(...fromTbl.items);
       mergeDuplicateCartRows(toTbl);
-      if ((parseFloat(fromTbl.discountVal) || 0) > 0 && !(parseFloat(toTbl.discountVal) || 0)) {
-        toTbl.discountVal = fromTbl.discountVal;
+      const fromDisc = parseFloat(fromTbl.discountVal) || 0;
+      const toDisc = parseFloat(toTbl.discountVal) || 0;
+      if (fromDisc > 0 && toDisc === 0) {
+        toTbl.discountVal = fromDisc;
         toTbl.discountType = fromTbl.discountType || 'USD';
+      } else if (fromDisc > 0 && toDisc > 0 && (fromTbl.discountType || 'USD') === 'USD' && (toTbl.discountType || 'USD') === 'USD') {
+        toTbl.discountVal = Number((toDisc + fromDisc).toFixed(2));
+      }
+      if (Array.isArray(state.kitchenQueue)) {
+        state.kitchenQueue.forEach(tk => {
+          if (tk && !tk.done && tk.tableName === fromTbl.name) {
+            tk.tableName = toTbl.name;
+          }
+        });
       }
       fromTbl.items = [];
       fromTbl.discountVal = 0;
@@ -2846,7 +2890,7 @@
           ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${drinkStock <= 5 ? 'bg-red-500/20 text-red-300' : 'bg-sky-500/15 text-sky-300'}">🥤 ស្តុក ${drinkStock}</span>`
           : '';
         const thumb = m.image
-          ? `<img src="${escHtml(m.image)}" alt="" class="w-12 h-12 rounded-xl object-cover border border-white/15 bg-bgPanel shrink-0" onerror="this.style.display='none'">`
+          ? `<img src="${escHtml(m.image)}" alt="" class="w-12 h-12 rounded-xl object-cover border border-white/15 bg-bgPanel shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-2xl">${escHtml(m.emoji || '🍜')}</span>`
           : `<span class="text-2xl">${escHtml(m.emoji || '🍜')}</span>`;
         return `
           <button onclick="addToCart('${escJs(m.id)}')" class="text-left bg-bgCard hover:bg-bgPanel border ${soldOut ? 'border-red-500/40 opacity-55' : 'border-white/10 hover:border-gold/50'} rounded-2xl p-2.5 flex flex-col justify-between gap-2 active:scale-[0.98] transition relative">
@@ -2886,7 +2930,7 @@
         <button onclick="pickAddonFromModal('${escJs(m.id)}')"
           class="bg-bgPanel hover:bg-white/10 border border-white/10 hover:border-amber-400/50 rounded-xl p-2.5 text-left flex flex-col gap-1.5 active:scale-95 transition">
           <div class="flex items-center gap-2">
-            ${m.image ? `<img src="${escHtml(m.image)}" class="w-10 h-10 rounded-lg object-cover shrink-0">` : `<span class="text-xl">${escHtml(m.emoji || '🥢')}</span>`}
+            ${m.image ? `<img src="${escHtml(m.image)}" class="w-10 h-10 rounded-lg object-cover shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-xl">${escHtml(m.emoji || '🥢')}</span>` : `<span class="text-xl">${escHtml(m.emoji || '🥢')}</span>`}
             <div class="min-w-0">
               <div class="text-xs font-bold text-cream truncate">${escHtml(m.name)}</div>
               <div class="text-xs font-extrabold text-goldBright">${fmtUSD(m.price)}</div>
@@ -2940,6 +2984,7 @@
           id: addonProd.id,
           name: addonProd.name,
           price: addonProd.price,
+          cost: parseFloat(addonProd.cost) || 0,
           category: addonProd.category,
           businessUnit: bowl.businessUnit || addonProd.businessUnit,
           printerStation: bowl.printerStation === 'HOTPOT' ? 'HOTPOT' : 'NOODLES',
@@ -2960,7 +3005,7 @@
       if (!Array.isArray(bowl.addons)) bowl.addons = [];
       const ex = bowl.addons.find(a => a.id === addonProd.id);
       if (ex) ex.qty += 1;
-      else bowl.addons.push({ id: addonProd.id, name: addonProd.name, price: addonProd.price, qty: 1 });
+      else bowl.addons.push({ id: addonProd.id, name: addonProd.name, price: addonProd.price, cost: parseFloat(addonProd.cost) || 0, qty: 1 });
       const targetSig = getItemSignature(bowl);
       mergeDuplicateCartRows(tbl);
       const refreshedIdx = tbl.items.findIndex(x => getItemSignature(x) === targetSig);
@@ -2978,6 +3023,9 @@
       const tbl = getActiveTable();
       const bowl = tbl.items[bowlIdx];
       if (!bowl || !Array.isArray(bowl.addons) || !bowl.addons[addonIdx]) return;
+      if ((Number(bowl.sentQty) || 0) > 0) {
+        showToast(`⚠️ "${bowl.name}" ផ្ញើទៅផ្ទះបាយរួចហើយ — សូមប្រាប់ផ្ទះបាយបើកែគ្រឿងថែម!`, 'info');
+      }
       bowl.addons[addonIdx].qty = (Number(bowl.addons[addonIdx].qty) || 1) + delta;
       if (bowl.addons[addonIdx].qty <= 0) {
         bowl.addons.splice(addonIdx, 1);
@@ -2992,6 +3040,9 @@
       const tbl = getActiveTable();
       const bowl = tbl.items[bowlIdx];
       if (!bowl || !Array.isArray(bowl.addons)) return;
+      if ((Number(bowl.sentQty) || 0) > 0) {
+        showToast(`⚠️ "${bowl.name}" ផ្ញើទៅផ្ទះបាយរួចហើយ — សូមប្រាប់ផ្ទះបាយបើដកគ្រឿងថែម!`, 'info');
+      }
       bowl.addons.splice(addonIdx, 1);
       mergeDuplicateCartRows(tbl);
       saveState(true, tbl.id, false);
@@ -3045,6 +3096,15 @@
         showToast(`🔴 "${item.name}" អស់ហើយ (Sold Out)!`, 'error');
         return;
       }
+      if (isDrinkStockTracked(item)) {
+        const avail = parseInt(item.stock, 10) || 0;
+        const curInCart = getActiveTable().items.filter(x => String(x.id) === String(item.id)).reduce((s, x) => s + (Number(x.qty) || 0), 0);
+        if (avail <= 0) {
+          showToast(`⚠️ ស្តុក "${item.name}" នៅសល់ 0 — សូមពិនិត្យស្តុកជាក់ស្តែង!`, 'info');
+        } else if (curInCart + 1 > avail) {
+          showToast(`⚠️ លើសស្តុក "${item.name}" (សល់ ${avail})`, 'info');
+        }
+      }
       const table = getActiveTable();
       const existing = table.items.find(i => i.id === menuId && !i.note && !i.isSplitBowl && (!i.addons || !i.addons.length));
       if (existing) {
@@ -3054,6 +3114,7 @@
           id: item.id,
           name: item.name,
           price: item.price,
+          cost: parseFloat(item.cost) || 0,
           category: item.category,
           businessUnit: item.businessUnit,
           printerStation: item.printerStation,
@@ -3135,6 +3196,9 @@
       else parts = parts.filter(p => p !== tag);
       if (!already) parts.push(tag);
       it.note = parts.join(', ');
+      if ((Number(it.sentQty) || 0) > 0) {
+        showToast(`⚠️ ចំណាំ៖ "${it.name}" ផ្ញើទៅផ្ទះបាយរួចហើយ — សូមប្រាប់ផ្ទះបាយបើប្តូររសជាតិ!`, 'info');
+      }
       if (mergeDuplicateCartRows(table)) {
         showToast('🔗 បានបូកបញ្ចូលមុខម្ហូបដូចគ្នាជាជួរតែមួយ!', 'info');
       }
@@ -3283,8 +3347,15 @@
     function onCartDiscountChange() {
       const table = getActiveTable();
       if (table) {
-        table.discountVal = Math.max(0, parseFloat(document.getElementById('cart-discount-val')?.value) || 0);
-        table.discountType = document.getElementById('cart-discount-type')?.value || 'USD';
+        const dType = document.getElementById('cart-discount-type')?.value || 'USD';
+        let dVal = Math.max(0, parseFloat(document.getElementById('cart-discount-val')?.value) || 0);
+        if (dType === 'PCT' && dVal > 100) {
+          dVal = 100;
+          const inp = document.getElementById('cart-discount-val');
+          if (inp) inp.value = '100';
+        }
+        table.discountVal = dVal;
+        table.discountType = dType;
         saveState(true, table.id, false);
       }
       renderCart();
@@ -3473,12 +3544,18 @@
       if (id) {
         const tbl = state.tables.find(x => x.id === id);
         if (tbl) {
+          const oldName = tbl.name;
           tbl.name = name;
           tbl.zone = zone;
+          if (oldName && oldName !== name && Array.isArray(state.kitchenQueue)) {
+            state.kitchenQueue.forEach(tk => {
+              if (tk && !tk.done && tk.tableName === oldName) tk.tableName = name;
+            });
+          }
         }
         showToast(`✅ បានកែឈ្មោះតុទៅជា "${name}" រួចរាល់!`, 'success');
       } else {
-        const newId = 'T_' + Date.now().toString().slice(-5);
+        const newId = 'T_' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
         state.tables.push({ id: newId, name, zone, items: [] });
         showToast(`✅ បានបន្ថែម "${name}" ជោគជ័យ!`, 'success');
       }
@@ -3519,7 +3596,7 @@
       const grid = document.getElementById('tables-grid');
       grid.innerHTML = state.tables.map(t => {
         const occupied = t.items.length > 0;
-        const totals = calcCartTotals(t.items, false);
+        const totals = calcCartTotals(t.items, true, t);
         const active = t.id === ui.activeTableId;
         const zLbl = zoneLabels[t.zone || 'FLOOR1'] || 'ជាន់ក្រោម';
         return `
@@ -3610,7 +3687,7 @@
       const createdTickets = [];
       stationsSent.forEach(st => {
         const ticket = {
-          id: 'KT-' + nowTs.toString().slice(-5) + '-' + st.slice(0, 2),
+          id: 'KT-' + nowTs.toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase() + '-' + st.slice(0, 2),
           createdAt: nowTs,
           time: new Date(nowTs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
           tableName: table.name,
@@ -3695,7 +3772,7 @@
                       <span>${escHtml(it.name)} ${it.note ? `<em class="text-xs text-gold">(${escHtml(it.note)})</em>` : ''}</span>
                       <span class="font-bold text-goldBright">x${it.qty}</span>
                     </div>
-                    ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `<div class="text-xs text-amber-300 pl-3">↳ + ${escHtml(a.name)} x${a.qty}</div>`).join('') : ''}
+                    ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `<div class="text-xs text-amber-300 pl-3">↳ + ${escHtml(a.name)} ×${(Number(a.qty) || 1) * (Number(it.qty) || 1)} ${it.qty > 1 ? `(${a.qty}/ចាន)` : ''}</div>`).join('') : ''}
                   </li>`).join('')}
               </ul>
             </div>
@@ -3827,8 +3904,9 @@
       const wrapEl = document.getElementById('co-khqr-img-wrap');
       const bId = String(state.settings.bakongId || '').trim();
       const bName = String(state.settings.bakongName || state.settings.shopName || 'WuKong').trim();
-      if (bId && totals.total > 0 && navigator.onLine) {
+      if (bId && totals.total > 0) {
         const payload = generateDynamicKHQR(bId, bName, totals.total);
+        const localQrUrl = (typeof OfflineQrEngine !== 'undefined') ? OfflineQrEngine.toPngDataUrl(payload) : '';
         imgEl.onerror = () => {
           if (state.settings.shopQR) {
             imgEl.onerror = null;
@@ -3837,9 +3915,13 @@
             wrapEl.classList.add('hidden');
           }
         };
-        imgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(payload)}`;
-        wrapEl.classList.remove('hidden');
-        capEl.textContent = `Dynamic KHQR (${bName}) — លោតទឹកប្រាក់ ${fmtUSD(totals.total)} អូតូ`;
+        imgEl.src = localQrUrl || (navigator.onLine ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(payload)}` : (state.settings.shopQR || ''));
+        if (imgEl.src) {
+          wrapEl.classList.remove('hidden');
+          capEl.textContent = `Dynamic KHQR (${bName}) — លោតទឹកប្រាក់ ${fmtUSD(totals.total)} អូតូ (Offline Ready ✓)`;
+        } else {
+          wrapEl.classList.add('hidden');
+        }
       } else if (state.settings.shopQR) {
         imgEl.src = state.settings.shopQR;
         wrapEl.classList.remove('hidden');
@@ -3894,13 +3976,13 @@
     }
 
     function addQuickCash(amt) {
-      const cur = parseFloat(document.getElementById('co-received-usd').value) || 0;
+      const cur = Math.max(0, parseFloat(document.getElementById('co-received-usd').value) || 0);
       document.getElementById('co-received-usd').value = (cur + amt).toFixed(2);
       updateCheckoutChange();
     }
 
     function addQuickCashKHR(khrAmt) {
-      const cur = parseFloat(document.getElementById('co-received-khr').value) || 0;
+      const cur = Math.max(0, parseFloat(document.getElementById('co-received-khr').value) || 0);
       document.getElementById('co-received-khr').value = cur + khrAmt;
       updateCheckoutChange();
     }
@@ -4019,6 +4101,11 @@
         table.discountType = 'USD';
         const dInp = document.getElementById('cart-discount-val');
         if (dInp) dInp.value = '0';
+      } else if ((table.discountType || 'USD') === 'USD' && (parseFloat(table.discountVal) || 0) > 0) {
+        const remRaw = table.items.reduce((s, x) => s + getItemLineTotal(x), 0);
+        if (table.discountVal > remRaw) {
+          table.discountVal = Number(remRaw.toFixed(2));
+        }
       }
       saveState(true);
 
@@ -4091,8 +4178,8 @@
 
     function saveQuickExpenseModal() {
       const desc = document.getElementById('qexp-desc').value.trim();
-      const usd = parseFloat(document.getElementById('qexp-usd').value) || 0;
-      const khr = parseFloat(document.getElementById('qexp-khr').value) || 0;
+      const usd = Math.max(0, parseFloat(document.getElementById('qexp-usd').value) || 0);
+      const khr = Math.max(0, parseFloat(document.getElementById('qexp-khr').value) || 0);
       const rate = state.settings.exchangeRate || 4000;
       const amount = Number((usd + khr / rate).toFixed(2));
       if (!desc || amount <= 0) {
@@ -4156,7 +4243,11 @@
       if (ui.activeTab === 'tables') renderTables();
       if (ui.activeTab === 'kitchen') renderKitchen();
       if (ui.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
-      if (ui.activeTab === 'expenses' && typeof renderExpenses === 'function') renderExpenses();
+      if (ui.activeTab === 'expenses' && typeof renderExpenses === 'function') {
+        const expDateInp = document.getElementById('exp-date');
+        if (expDateInp && !expDateInp.dataset.userEdited) expDateInp.value = getLocalIsoDate();
+        renderExpenses();
+      }
       if (ui.activeTab === 'menu' && typeof renderMenuAdmin === 'function') renderMenuAdmin();
       if (ui.activeTab === 'settings' && typeof renderSettings === 'function') renderSettings();
     }
@@ -4280,11 +4371,34 @@
         if (isApplyingAppUpdate) return;
         if (typeof ensurePendingSyncShape === 'function') ensurePendingSyncShape();
         const unsynced = (state.pendingSync && state.pendingSync.orders ? state.pendingSync.orders.length : 0)
-          + (state.pendingSync && state.pendingSync.expenses ? state.pendingSync.expenses.length : 0);
+          + (state.pendingSync && state.pendingSync.expenses ? state.pendingSync.expenses.length : 0)
+          + (state.pendingSync && state.pendingSync.products ? state.pendingSync.products.length : 0)
+          + (state.pendingSync && state.pendingSync.stockDeltas ? state.pendingSync.stockDeltas.length : 0)
+          + (state.pendingSync && state.pendingSync.settings ? 1 : 0)
+          + (typeof dirtyTableIds !== 'undefined' ? dirtyTableIds.size : 0);
         if (unsynced > 0) {
           e.preventDefault();
           e.returnValue = '';
         }
+      });
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            const hasOpenModal = Array.from(document.querySelectorAll('[id^="modal-"]')).some(el => !el.classList.contains('hidden'));
+            const activeTag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toUpperCase() : '';
+            const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+            loadState();
+            updateShopBranding();
+            if (!hasOpenModal && !isTyping) {
+              renderAll();
+            } else {
+              renderBadges();
+            }
+          } catch (_) {}
+        }
+      });
+      window.addEventListener('unhandledrejection', (ev) => {
+        console.warn('[WuKong POS Unhandled Promise]', ev && ev.reason ? ev.reason : ev);
       });
       if (typeof initSupabaseRealtime === 'function') initSupabaseRealtime();
       if (typeof startAdaptiveCloudPolling === 'function') startAdaptiveCloudPolling();
@@ -4305,7 +4419,7 @@
   </script>
   <script id="mod-sync-2in1">
 /* ==========================================================================
- * SKM POS 2-in-1 (WuKong) — Cloud Sync, Realtime & Low-Egress Module (sync_2in1.js v44 (inlined))
+ * SKM POS 2-in-1 (WuKong) — Cloud Sync, Realtime & Low-Egress Module (sync_2in1.js v49 (inlined))
  * --------------------------------------------------------------------------
  *  1. Serialized Branch Store Write Queue + Atomic RPC (merge_branch_sys_settings_2in1)
  *     + Per-Table Last-Write-Wins (LWW) Fallback (ការពារ Race Condition ជាន់ទិន្នន័យ)
@@ -4396,27 +4510,49 @@ function enqueueBranchStoreSysUpdate({ rpcParams = null, fallbackMutate = null }
 }
 
 // Atomic Drink Stock Adjustment (uses Postgres RPC if available, safe fallback otherwise)
-async function adjustDrinkStockCloud(prodId, deltaQty, fallbackNewQty) {
-  if (!sb || !navigator.onLine || !deltaQty) return;
+async function adjustDrinkStockCloud(prodId, deltaQty, fallbackNewQty, fromQueue = false) {
+  if (!deltaQty) return false;
   const pid = String(prodId);
+  const deltaInt = Math.trunc(deltaQty);
+  const queueDelta = () => {
+    if (fromQueue) return;
+    ensurePendingSyncShape();
+    const existing = state.pendingSync.stockDeltas.find(x => String(x.prodId) === pid);
+    if (existing) {
+      existing.delta += deltaInt;
+      existing.fallbackQty = Math.max(0, parseInt(fallbackNewQty, 10) || 0);
+    } else {
+      state.pendingSync.stockDeltas.push({ prodId: pid, delta: deltaInt, fallbackQty: Math.max(0, parseInt(fallbackNewQty, 10) || 0) });
+    }
+    saveState(false);
+  };
+  if (!sb || !navigator.onLine) {
+    queueDelta();
+    return false;
+  }
   if (atomicStockRpcState !== 'missing') {
     const { error } = await sbSafe(sb.rpc('adjust_product_stock_atomic', {
       p_branch_id: BRANCH_ID,
       p_product_id: pid,
-      p_delta: Math.trunc(deltaQty)
+      p_delta: deltaInt
     }));
     if (!error) {
       atomicStockRpcState = 'available';
-      return;
+      return true;
     }
     if (isRpcMissingError(error)) {
       atomicStockRpcState = 'missing';
     }
   }
-  await sbSafe(sb.from('pos_products').update({
+  const { error: upErr } = await sbSafe(sb.from('pos_products').update({
     qty: Math.max(0, parseInt(fallbackNewQty, 10) || 0),
     updated_at: new Date().toISOString()
   }).eq('id', pid).eq('branch_id', BRANCH_ID));
+  if (upErr) {
+    queueDelta();
+    return false;
+  }
+  return true;
 }
 
 // ==================== CONFLICT-FREE MULTI-DEVICE TABLE SYNC + REALTIME ====================
@@ -4554,9 +4690,9 @@ function applyRemoteTableLayout(remoteLayout) {
 
 function applyRemoteTablesSnapshot(sysObj) {
   if (!sysObj || typeof sysObj !== 'object') return false;
-  if (Date.now() < localEditLockUntil || dirtyTableIds.size > 0 || tableLayoutDirty) return false;
+  if (Date.now() < localEditLockUntil) return false;
   let changed = false;
-  if (Array.isArray(sysObj.tableLayout2in1)) {
+  if (!tableLayoutDirty && Array.isArray(sysObj.tableLayout2in1)) {
     if (applyRemoteTableLayout(sysObj.tableLayout2in1)) changed = true;
   }
   if (Array.isArray(sysObj.soldOutIds2in1)) {
@@ -4597,7 +4733,7 @@ function applyRemoteTablesSnapshot(sysObj) {
 
 async function pullOpenTablesFromCloud() {
   if (!sb || !navigator.onLine) return;
-  if (Date.now() < localEditLockUntil || dirtyTableIds.size > 0 || tableLayoutDirty) return;
+  if (Date.now() < localEditLockUntil) return;
   try {
     const { data } = await sbSafe(sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle());
     if (data && data.sys_settings) {
@@ -4631,10 +4767,12 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
     delete state.settings.adminPin;
     changed = true;
   }
-  if (sSet.bakongId || sInfo.bakongId) state.settings.bakongId = String(sSet.bakongId || sInfo.bakongId);
-  if (sSet.bakongName || sInfo.bakongName) state.settings.bakongName = String(sSet.bakongName || sInfo.bakongName);
-  if (sSet.telegramBotToken) state.settings.telegramToken = sSet.telegramBotToken;
-  if (sSet.telegramChatId) state.settings.telegramChatId = sSet.telegramChatId;
+  if (typeof sSet.bakongId === 'string') state.settings.bakongId = sSet.bakongId;
+  else if (typeof sInfo.bakongId === 'string') state.settings.bakongId = sInfo.bakongId;
+  if (typeof sSet.bakongName === 'string') state.settings.bakongName = sSet.bakongName;
+  else if (typeof sInfo.bakongName === 'string') state.settings.bakongName = sInfo.bakongName;
+  if (typeof sSet.telegramBotToken === 'string') state.settings.telegramToken = sSet.telegramBotToken;
+  if (typeof sSet.telegramChatId === 'string') state.settings.telegramChatId = sSet.telegramChatId;
   if (sSet.quickNotePresets && typeof sSet.quickNotePresets === 'object') {
     state.settings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, sSet.quickNotePresets);
   }
@@ -4671,7 +4809,7 @@ function initSupabaseRealtime() {
         filter: `branch_id=eq.${BRANCH_ID}`
       }, (payload) => {
         if (payload && payload.new) {
-          if (payload.new.shop_info || payload.new.sys_settings) {
+          if ((payload.new.shop_info || payload.new.sys_settings) && !(state.pendingSync && state.pendingSync.settings)) {
             applyRemoteStoreSettings(payload.new.shop_info, payload.new.sys_settings, true);
           }
           if (payload.new.sys_settings) {
@@ -4719,6 +4857,261 @@ function startAdaptiveCloudPolling() {
 
 // (Unified visibilitychange handler lives in pos_2in1_wukong.html)
 
+
+// ==================== PURE-JS OFFLINE QR CODE GENERATOR (ISO/IEC 18004, ECC-M, v1-v15) ====================
+const OfflineQrEngine = (() => {
+  const SPECS = [
+    null,
+    [26, 10, 1, 16, 0, 0, []],
+    [44, 16, 1, 28, 0, 0, [6, 18]],
+    [70, 26, 1, 44, 0, 0, [6, 22]],
+    [100, 18, 2, 32, 0, 0, [6, 26]],
+    [134, 24, 2, 43, 0, 0, [6, 30]],
+    [172, 16, 4, 27, 0, 0, [6, 34]],
+    [196, 18, 4, 31, 0, 0, [6, 22, 38]],
+    [242, 22, 2, 38, 2, 39, [6, 24, 42]],
+    [292, 22, 3, 36, 2, 37, [6, 26, 46]],
+    [346, 26, 4, 43, 1, 44, [6, 28, 50]],
+    [404, 30, 1, 50, 4, 51, [6, 30, 54]],
+    [466, 22, 6, 36, 2, 37, [6, 32, 58]],
+    [532, 22, 8, 37, 1, 38, [6, 34, 62]],
+    [581, 24, 4, 40, 5, 41, [6, 26, 46, 66]],
+    [655, 24, 5, 41, 5, 42, [6, 26, 48, 70]]
+  ];
+  const GF_EXP = new Uint8Array(512);
+  const GF_LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) {
+    GF_EXP[i] = x; GF_LOG[x] = i;
+    x <<= 1; if (x & 0x100) x ^= 0x11D;
+  }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+  function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+  function rsEncode(data, ecLen) {
+    let gen = [1];
+    for (let i = 0; i < ecLen; i++) {
+      const nxt = new Array(gen.length + 1).fill(0);
+      const root = GF_EXP[i];
+      for (let j = 0; j < gen.length; j++) {
+        nxt[j] ^= gen[j];
+        nxt[j + 1] ^= gfMul(gen[j], root);
+      }
+      gen = nxt;
+    }
+    const rem = data.concat(new Array(ecLen).fill(0));
+    for (let i = 0; i < data.length; i++) {
+      const coef = rem[i];
+      if (coef !== 0) {
+        for (let j = 1; j < gen.length; j++) rem[i + j] ^= gfMul(gen[j], coef);
+      }
+    }
+    return rem.slice(data.length);
+  }
+  function formatBits(mask) {
+    let rem = mask << 10;
+    for (let i = 4; i >= 0; i--) if ((rem >> (i + 10)) & 1) rem ^= (0x537 << i);
+    return ((mask << 10) | rem) ^ 0x5412;
+  }
+  function versionBits(ver) {
+    let rem = ver << 12;
+    for (let i = 5; i >= 0; i--) if ((rem >> (i + 12)) & 1) rem ^= (0x1F25 << i);
+    return (ver << 12) | rem;
+  }
+  function toUtf8Bytes(str) {
+    const out = [];
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+      let c = s.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F));
+      else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+    }
+    return out;
+  }
+  function encodeMatrix(text) {
+    const raw = toUtf8Bytes(text);
+    const n = raw.length;
+    let ver = 0;
+    for (let v = 1; v <= 15; v++) {
+      const sp = SPECS[v];
+      const cap = (sp[2] * sp[3] + sp[4] * sp[5]) * 8;
+      if (4 + (v < 10 ? 8 : 16) + n * 8 <= cap) { ver = v; break; }
+    }
+    if (!ver) return null;
+    const [, ecLen, g1b, g1d, g2b, g2d, aligns] = SPECS[ver];
+    const dataCap = g1b * g1d + g2b * g2d;
+    const bits = [];
+    const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    push(4, 4);
+    push(n, ver < 10 ? 8 : 16);
+    for (let i = 0; i < n; i++) push(raw[i], 8);
+    push(0, Math.min(4, dataCap * 8 - bits.length));
+    while (bits.length % 8 !== 0) bits.push(0);
+    const cw = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0;
+      for (let k = 0; k < 8; k++) v = (v << 1) | bits[i + k];
+      cw.push(v);
+    }
+    for (let pi = 0; cw.length < dataCap; pi++) cw.push((pi & 1) === 0 ? 0xEC : 0x11);
+    const dbs = [], ebs = [];
+    let off = 0;
+    for (let i = 0; i < g1b; i++) { const b = cw.slice(off, off + g1d); off += g1d; dbs.push(b); ebs.push(rsEncode(b, ecLen)); }
+    for (let i = 0; i < g2b; i++) { const b = cw.slice(off, off + g2d); off += g2d; dbs.push(b); ebs.push(rsEncode(b, ecLen)); }
+    const inter = [];
+    const maxD = Math.max(g1d, g2d);
+    for (let i = 0; i < maxD; i++) dbs.forEach(b => { if (i < b.length) inter.push(b[i]); });
+    for (let i = 0; i < ecLen; i++) ebs.forEach(b => inter.push(b[i]));
+
+    const size = ver * 4 + 17;
+    const mat = Array.from({ length: size }, () => new Uint8Array(size));
+    const isFn = Array.from({ length: size }, () => new Uint8Array(size));
+    const sfn = (r, c, v) => { mat[r][c] = v ? 1 : 0; isFn[r][c] = 1; };
+
+    [[0, 0], [0, size - 7], [size - 7, 0]].forEach(([r0, c0]) => {
+      for (let dr = -1; dr <= 7; dr++) {
+        for (let dc = -1; dc <= 7; dc++) {
+          const r = r0 + dr, c = c0 + dc;
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            const inBox = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+            const ring = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+            const core = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+            sfn(r, c, inBox && (ring || core));
+          }
+        }
+      }
+    });
+    for (let i = 8; i < size - 8; i++) { sfn(6, i, (i & 1) === 0); sfn(i, 6, (i & 1) === 0); }
+    aligns.forEach(ar => aligns.forEach(ac => {
+      if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) return;
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) sfn(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+      }
+    }));
+    for (let i = 0; i < 9; i++) { if (i !== 6) { sfn(8, i, 0); sfn(i, 8, 0); } }
+    for (let i = 0; i < 8; i++) { sfn(8, size - 1 - i, 0); sfn(size - 1 - i, 8, 0); }
+    sfn(size - 8, 8, 1);
+    if (ver >= 7) {
+      const vb = versionBits(ver);
+      for (let i = 0; i < 18; i++) {
+        const bit = (vb >> i) & 1, a = size - 11 + (i % 3), b = Math.floor(i / 3);
+        sfn(b, a, bit); sfn(a, b, bit);
+      }
+    }
+    let bi = 0, up = true;
+    const tb = inter.length * 8;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col -= 1;
+      for (let i = 0; i < size; i++) {
+        const r = up ? (size - 1 - i) : i;
+        for (let dc = 0; dc >= -1; dc--) {
+          const c = col + dc;
+          if (!isFn[r][c]) {
+            const b = bi < tb ? ((inter[bi >> 3] >> (7 - (bi & 7))) & 1) : 0;
+            if (bi < tb) bi++;
+            mat[r][c] = b;
+          }
+        }
+      }
+      up = !up;
+    }
+    const maskCond = (m, r, c) => {
+      if (m === 0) return ((r + c) & 1) === 0;
+      if (m === 1) return (r & 1) === 0;
+      if (m === 2) return (c % 3) === 0;
+      if (m === 3) return ((r + c) % 3) === 0;
+      if (m === 4) return ((Math.floor(r / 2) + Math.floor(c / 3)) & 1) === 0;
+      if (m === 5) return (((r * c) & 1) + ((r * c) % 3)) === 0;
+      if (m === 6) return ((((r * c) & 1) + ((r * c) % 3)) & 1) === 0;
+      return ((((r + c) & 1) + ((r * c) % 3)) & 1) === 0;
+    };
+    let bestPen = 1e9, bestG = null;
+    for (let m = 0; m < 8; m++) {
+      const g = mat.map(row => new Uint8Array(row));
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) if (!isFn[r][c] && maskCond(m, r, c)) g[r][c] ^= 1;
+      }
+      const fb = formatBits(m);
+      for (let i = 0; i < 6; i++) g[8][i] = (fb >> (14 - i)) & 1;
+      g[8][7] = (fb >> 8) & 1; g[8][8] = (fb >> 7) & 1; g[7][8] = (fb >> 6) & 1;
+      for (let i = 0; i < 6; i++) g[5 - i][8] = (fb >> (5 - i)) & 1;
+      for (let i = 0; i < 8; i++) g[8][size - 8 + i] = (fb >> (7 - i)) & 1;
+      for (let i = 0; i < 7; i++) g[size - 1 - i][8] = (fb >> (14 - i)) & 1;
+      let pen = 0, dark = 0;
+      for (let r = 0; r < size; r++) {
+        let run = 1; dark += g[r][0];
+        for (let c = 1; c < size; c++) {
+          dark += g[r][c];
+          if (g[r][c] === g[r][c - 1]) { run++; if (run === 5) pen += 3; else if (run > 5) pen += 1; } else run = 1;
+        }
+      }
+      for (let c = 0; c < size; c++) {
+        let run = 1;
+        for (let r = 1; r < size; r++) {
+          if (g[r][c] === g[r - 1][c]) { run++; if (run === 5) pen += 3; else if (run > 5) pen += 1; } else run = 1;
+        }
+      }
+      for (let r = 0; r < size - 1; r++) {
+        for (let c = 0; c < size - 1; c++) {
+          const s = g[r][c] + g[r][c + 1] + g[r + 1][c] + g[r + 1][c + 1];
+          if (s === 0 || s === 4) pen += 3;
+        }
+      }
+      pen += Math.abs(Math.floor(dark * 20 / (size * size)) - 10) * 10;
+      if (pen < bestPen) { bestPen = pen; bestG = g; }
+    }
+    return bestG;
+  }
+  function toSvgDataUrl(text) {
+    const g = encodeMatrix(text);
+    if (!g) return '';
+    const sz = g.length, q = 3, full = sz + q * 2;
+    let d = '';
+    for (let r = 0; r < sz; r++) {
+      let c = 0;
+      while (c < sz) {
+        if (g[r][c]) {
+          const start = c;
+          while (c < sz && g[r][c]) c++;
+          const run = c - start;
+          d += `M${start + q},${r + q}h${run}v1h-${run}z`;
+        } else {
+          c++;
+        }
+      }
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 ${full} ${full}" shape-rendering="crispEdges"><rect width="${full}" height="${full}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function toPngDataUrl(text, targetPx = 240) {
+    const g = encodeMatrix(text);
+    if (!g) return '';
+    try {
+      const sz = g.length, q = 3, full = sz + q * 2;
+      const cell = Math.max(2, Math.floor(targetPx / full));
+      const dim = full * cell;
+      const canvas = document.createElement('canvas');
+      canvas.width = dim;
+      canvas.height = dim;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return toSvgDataUrl(text);
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, dim, dim);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < sz; r++) {
+        for (let c = 0; c < sz; c++) {
+          if (g[r][c]) ctx.fillRect((c + q) * cell, (r + q) * cell, cell, cell);
+        }
+      }
+      const pngUrl = canvas.toDataURL('image/png');
+      if (pngUrl && pngUrl.startsWith('data:image/png')) return pngUrl;
+    } catch (_) {}
+    return toSvgDataUrl(text);
+  }
+  return Object.freeze({ toSvgDataUrl, toPngDataUrl });
+})();
+
 // ==================== DYNAMIC ABA / BAKONG KHQR (EMVCo + CRC16) ====================
 function generateDynamicKHQR(bakongId, merchantName, amountUsd) {
   const cleanId = String(bakongId || '').trim();
@@ -4750,17 +5143,17 @@ function generateDynamicKHQR(bakongId, merchantName, amountUsd) {
       const currTag = tags.find(t => t.tag === '53');
       const targetCurr = currTag ? currTag.val : '840';
       const isKhr = targetCurr === '116';
-      const amtVal = isKhr ? Math.round(numAmt * rate) : numAmt;
+      const amtVal = isKhr ? (typeof calcRoundedKHR === 'function' ? calcRoundedKHR(numAmt) : Math.round((numAmt * rate) / 100) * 100) : numAmt;
       const amtStr = amtVal > 0 ? (isKhr ? String(amtVal) : amtVal.toFixed(2)) : '';
       let payload = ''; let has01 = false, has53 = false;
-      tags.filter(t => t.tag !== '54').forEach(t => {
+      tags.filter(t => t.tag !== '54' && t.tag !== '99').forEach(t => {
         if (t.tag === '01') { has01 = true; payload += tlv('01', amtStr ? '12' : '11'); }
         else if (t.tag === '53') { has53 = true; payload += tlv('53', targetCurr); if (amtStr) payload += tlv('54', amtStr); }
         else payload += tlv(t.tag, t.val);
       });
       if (!has01) payload = tlv('00', '01') + tlv('01', amtStr ? '12' : '11') + payload.replace(/^000201/, '');
       if (!has53) { payload += tlv('53', targetCurr); if (amtStr) payload += tlv('54', amtStr); }
-      if (amtStr && !tags.some(t => t.tag === '99')) {
+      if (amtStr) {
         const nowMs = Date.now();
         payload += tlv('99', tlv('00', String(nowMs)) + tlv('01', String(nowMs + 15 * 60 * 1000)));
       }
@@ -4784,11 +5177,13 @@ function generateDynamicKHQR(bakongId, merchantName, amountUsd) {
 // ==================== FULL CLOUD SYNC (PRODUCTS + ORDERS + EXPENSES + OPEN TABLES) ====================
 function ensurePendingSyncShape() {
   if (!state.pendingSync || typeof state.pendingSync !== 'object') {
-    state.pendingSync = { orders: [], expenses: [], products: [], deletedOrderIds: [], deletedExpenseIds: [], deletedProductIds: [] };
+    state.pendingSync = { orders: [], expenses: [], products: [], stockDeltas: [], settings: null, deletedOrderIds: [], deletedExpenseIds: [], deletedProductIds: [] };
   }
   if (!Array.isArray(state.pendingSync.orders)) state.pendingSync.orders = [];
   if (!Array.isArray(state.pendingSync.expenses)) state.pendingSync.expenses = [];
   if (!Array.isArray(state.pendingSync.products)) state.pendingSync.products = [];
+  if (!Array.isArray(state.pendingSync.stockDeltas)) state.pendingSync.stockDeltas = [];
+  if (state.pendingSync.settings === undefined) state.pendingSync.settings = null;
   if (!Array.isArray(state.pendingSync.deletedOrderIds)) state.pendingSync.deletedOrderIds = [];
   if (!Array.isArray(state.pendingSync.deletedExpenseIds)) state.pendingSync.deletedExpenseIds = [];
   if (!Array.isArray(state.pendingSync.deletedProductIds)) state.pendingSync.deletedProductIds = [];
@@ -4797,6 +5192,19 @@ function ensurePendingSyncShape() {
 function updateNetworkStatusBanner() {
   const banner = document.getElementById('offline-banner');
   if (banner) banner.classList.toggle('hidden', navigator.onLine);
+}
+
+async function deleteCloudOrderSafe(orderId) {
+  if (!sb || !navigator.onLine) return false;
+  const oid = String(orderId);
+  const { data: delRows, error: delErr } = await sbSafe(
+    sb.from('pos_orders').delete().eq('id', oid).eq('branch_id', BRANCH_ID).select('id')
+  );
+  if (!delErr && Array.isArray(delRows) && delRows.length > 0) return true;
+  const { error: voidErr } = await sbSafe(
+    sb.from('pos_orders').update({ status: 'voided' }).eq('id', oid).eq('branch_id', BRANCH_ID)
+  );
+  return !voidErr;
 }
 
 async function flushOfflineSyncQueue(notify = false) {
@@ -4822,8 +5230,8 @@ async function flushOfflineSyncQueue(notify = false) {
 
   const remainDelOrd = [];
   for (const oid of state.pendingSync.deletedOrderIds) {
-    const { error } = await sbSafe(sb.from('pos_orders').delete().eq('id', String(oid)).eq('branch_id', BRANCH_ID));
-    if (error) remainDelOrd.push(oid);
+    const ok = await deleteCloudOrderSafe(String(oid));
+    if (!ok) remainDelOrd.push(oid);
     else syncedCount++;
   }
   state.pendingSync.deletedOrderIds = remainDelOrd;
@@ -4853,7 +5261,35 @@ async function flushOfflineSyncQueue(notify = false) {
   }
   state.pendingSync.deletedProductIds = remainDelProd;
 
-  // Flush any offline-edited open tables so dirtyTableIds never deadlocks after reconnect!
+  const remainStock = [];
+  for (const sd of state.pendingSync.stockDeltas) {
+    if (!sd || !sd.delta) continue;
+    const ok = await adjustDrinkStockCloud(sd.prodId, sd.delta, sd.fallbackQty, true);
+    if (!ok) remainStock.push(sd);
+    else syncedCount++;
+  }
+  state.pendingSync.stockDeltas = remainStock;
+
+  if (state.pendingSync.settings && typeof state.pendingSync.settings === 'object') {
+    const ps = state.pendingSync.settings;
+    const sRes = await enqueueBranchStoreSysUpdate({
+      rpcParams: { settingsPatch: ps.settingsPatch, shopInfoPatch: ps.shopInfoPatch, adminPinHash: ps.authHash || '' },
+      fallbackMutate: (curSys, curInfo) => {
+        Object.assign(curInfo, ps.shopInfoPatch || {});
+        Object.assign(curSys, ps.settingsPatch || {});
+        delete curSys.storePin;
+        return true;
+      }
+    });
+    const sErrMsg = String((sRes && sRes.error && (sRes.error.message || sRes.error.details)) || '');
+    if (sRes && sRes.ok) {
+      state.pendingSync.settings = null;
+      syncedCount++;
+    } else if (/Admin PIN verification failed/i.test(sErrMsg)) {
+      state.pendingSync.settings = null;
+    }
+  }
+
   if (dirtyTableIds.size > 0 || tableLayoutDirty) {
     const pushedTables = await flushDirtyOpenTablesNow();
     if (pushedTables) syncedCount++;
@@ -4864,6 +5300,17 @@ async function flushOfflineSyncQueue(notify = false) {
     if (notify) showToast(`☁️ បានបញ្ជូនទិន្នន័យ Offline (${syncedCount}) ឡើង Cloud ជោគជ័យ!`, 'success');
   }
   return syncedCount;
+}
+
+function parseOrderDataArray(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) { return []; }
+  }
+  return [];
 }
 
 async function syncWuKongCloudData(notify = false) {
@@ -4900,17 +5347,24 @@ async function syncWuKongCloudData(notify = false) {
         .limit(1000)
     ]);
 
+    ensurePendingSyncShape();
+    const hasPendingSettings = Boolean(state.pendingSync.settings);
+    const hasPendingProducts = state.pendingSync.products.length > 0 || state.pendingSync.deletedProductIds.length > 0;
+    const hasPendingStock = state.pendingSync.stockDeltas.length > 0;
+
     if (storeRes && storeRes.data) {
       const sInfo = storeRes.data.shop_info || {};
       const sSet = storeRes.data.sys_settings || {};
-      await applyRemoteStoreSettings(sInfo, sSet, false);
+      if (!hasPendingSettings) {
+        await applyRemoteStoreSettings(sInfo, sSet, false);
+      }
       applyRemoteTablesSnapshot(sSet);
       if (typeof handleIncomingCloudPrintJobs === 'function') {
         handleIncomingCloudPrintJobs(sSet);
       }
     }
 
-    if (prodRes && Array.isArray(prodRes.data) && prodRes.data.length > 0) {
+    if (prodRes && Array.isArray(prodRes.data) && prodRes.data.length > 0 && !hasPendingProducts) {
       const rate = state.settings.exchangeRate || 4000;
       const legacyAddonFixes = [];
       state.menu = prodRes.data.map((p, i) => {
@@ -4938,7 +5392,12 @@ async function syncWuKongCloudData(notify = false) {
           category: cat,
           businessUnit: bUnit,
           printerStation: pStation,
-          stock: parseInt(p.qty, 10) || 0,
+          stock: (() => {
+            const cloudQty = parseInt(p.qty, 10) || 0;
+            if (!hasPendingStock) return cloudQty;
+            const pend = state.pendingSync.stockDeltas.find(d => String(d.prodId) === String(p.id || ('wk_' + i)));
+            return pend ? Math.max(0, cloudQty + (Math.trunc(pend.delta) || 0)) : cloudQty;
+          })(),
           image: String(p.image || '').trim(),
           emoji: resolveEmoji(cat, bUnit)
         };
@@ -4973,7 +5432,7 @@ async function syncWuKongCloudData(notify = false) {
         const oid = String(row.id);
         if (deletedOrderIds.has(oid)) return;
         if (!byId.has(oid)) {
-          const items = (Array.isArray(row.order_data) ? row.order_data : []).map(it => ({
+          const items = parseOrderDataArray(row.order_data).map(it => ({
             ...it,
             qty: Number(it.qty || it.cartQty) || 1,
             price: Number(it.price) || 0,
@@ -5072,9 +5531,29 @@ async function syncWuKongCloudData(notify = false) {
     saveState(false);
     updateShopBranding();
     renderAll();
-    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-    if (txt) txt.textContent = `Cloud: ${BRANCH_ID} (${state.menu.length})`;
-    if (notify) showToast(`☁️ Sync ទិន្នន័យសាខា ${BRANCH_ID} ជោគជ័យ!`, 'success');
+    const syncErrors = [storeRes, prodRes, ordRes, expRes].filter(r => r && r.error);
+    ensurePendingSyncShape();
+    const stuckPendingCount = state.pendingSync.orders.length
+      + state.pendingSync.expenses.length
+      + state.pendingSync.products.length
+      + state.pendingSync.stockDeltas.length
+      + state.pendingSync.deletedOrderIds.length
+      + state.pendingSync.deletedExpenseIds.length
+      + state.pendingSync.deletedProductIds.length
+      + (state.pendingSync.settings ? 1 : 0);
+    if (syncErrors.length) {
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      if (txt) txt.textContent = `Cloud Warn (${BRANCH_ID})`;
+      if (notify) showToast(`⚠️ Sync មានបញ្ហាខ្លះ (${syncErrors[0].error.message || 'RLS/Schema'})`, 'error');
+    } else if (stuckPendingCount > 0) {
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      if (txt) txt.textContent = `Pending (${stuckPendingCount}) • ${BRANCH_ID}`;
+      if (notify) showToast(`⚠️ នៅសល់ ${stuckPendingCount} ប្រតិបត្តិការមិនទាន់រុញឡើង Cloud (ពិនិត្យ SQL/អ៊ីនធឺណិត)`, 'error');
+    } else {
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      if (txt) txt.textContent = `Cloud: ${BRANCH_ID} (${state.menu.length})`;
+      if (notify) showToast(`☁️ Sync ទិន្នន័យសាខា ${BRANCH_ID} ជោគជ័យ!`, 'success');
+    }
   } catch (err) {
     console.warn('Cloud sync warning:', err);
     if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
@@ -5123,7 +5602,7 @@ function openOnlineOrdersModal() {
       box.innerHTML = `<div class="text-center py-10 text-cream/45 text-sm">មិនមានការកុម្ម៉ង់ពី QR Menu រង់ចាំទេ</div>`;
     } else {
       box.innerHTML = ui.onlineOrders.map((ord, idx) => {
-        const items = Array.isArray(ord.order_data) ? ord.order_data : [];
+        const items = parseOrderDataArray(ord.order_data);
         return `
           <div class="bg-bgPanel rounded-xl p-3.5 border border-sky-400/25 flex flex-col gap-2">
             <div class="flex items-center justify-between">
@@ -5133,6 +5612,7 @@ function openOnlineOrdersModal() {
               </div>
               <span class="font-bold text-base text-hotpot">${fmtUSD(ord.total_amount)}</span>
             </div>
+            ${ord.note ? `<div class="text-[11px] px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-200">📝 ${escHtml(ord.note)}</div>` : ''}
             <div class="text-xs text-cream/80 space-y-0.5">
               ${items.map(it => `<div>• ${escHtml(it.name)} x${it.qty || it.cartQty || 1} ${it.note ? `<span class="text-gold">(${escHtml(it.note)})</span>` : ''}</div>`).join('')}
             </div>
@@ -5189,21 +5669,27 @@ async function acceptOnlineOrder(idx) {
 
   const targetTblId = document.getElementById(`onl-tbl-${idx}`)?.value || ui.activeTableId;
   const tbl = state.tables.find(t => t.id === targetTblId) || getActiveTable();
-  const items = Array.isArray(ord.order_data) ? ord.order_data : [];
+  const items = parseOrderDataArray(ord.order_data);
 
-  items.forEach(it => {
+  const orderMetaNote = [ord.customer_phone ? `Tel:${ord.customer_phone}` : '', ord.note ? String(ord.note).trim() : ''].filter(Boolean).join(' • ');
+  items.forEach((it, itemIdx) => {
     const matched = state.menu.find(m => String(m.id) === String(it.id) || m.name === it.name);
     const isHp = matched ? matched.businessUnit === 'HOTPOT' : /hotpot|ហតផត/i.test(String(it.category || it.name || ''));
+    const baseItemNote = String(it.note || '').trim();
+    const combinedNote = (itemIdx === 0 && orderMetaNote)
+      ? (baseItemNote ? `${baseItemNote}, ${orderMetaNote}` : orderMetaNote)
+      : baseItemNote;
     tbl.items.push({
       id: matched ? matched.id : String(it.id || 'onl_' + Date.now()),
       name: it.name,
       price: parseFloat(it.price) || (matched ? matched.price : 0),
+      cost: matched ? (parseFloat(matched.cost) || 0) : 0,
       category: matched ? matched.category : (it.category || 'មីហឹរ'),
       businessUnit: matched ? matched.businessUnit : (isHp ? 'HOTPOT' : 'NOODLES'),
       printerStation: matched ? (typeof getItemPrinterStation === 'function' ? getItemPrinterStation(matched) : matched.printerStation) : (typeof resolvePrinterStation === 'function' ? resolvePrinterStation(it.category, it.name, isHp ? 'HOTPOT' : 'NOODLES', '', it.id) : (isHp ? 'HOTPOT' : 'NOODLES')),
       qty: parseInt(it.qty || it.cartQty || 1, 10) || 1,
       sentQty: 0,
-      note: String(it.note || ''),
+      note: combinedNote,
       addons: []
     });
   });
@@ -5226,7 +5712,7 @@ async function acceptOnlineOrder(idx) {
   </script>
   <script id="mod-print-2in1">
 /* ==========================================================================
- * SKM POS 2-in-1 (WuKong) — Dedicated Print Module (print_2in1.js v44 (inlined))
+ * SKM POS 2-in-1 (WuKong) — Dedicated Print Module (print_2in1.js v49 (inlined))
  * --------------------------------------------------------------------------
  * ឯកសារដាច់ដោយឡែកសម្រាប់គ្រប់គ្រងប្រព័ន្ធព្រីនទាំងអស់៖
  *  1. ការកំណត់ក្រដាស 80mm, Logo, និងការរួមបុងជា ១ សន្លឹកពេលប្រើម៉ាស៊ីនព្រីនតែ ១ (PRINT_CONFIG)
@@ -5511,15 +5997,21 @@ function isAddonItem(cat, name, id) {
 function resolvePrinterStation(cat, name, unit, savedStation, id) {
   const c = String(cat || '').trim();
   const st = String(savedStation || '').trim().toUpperCase();
+  const validStations = ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'];
   const isHp = /hotpot|ហតផត/i.test(c) || unit === 'HOTPOT';
   const isDr = /ភេសជ្ជៈ|drink|beverage/i.test(c);
   const isSnack = isSnackItem(c, name);
   const isAddon = isAddonItem(c, name, id);
 
+  if (st && validStations.includes(st)) {
+    if (isAddon && st === 'SNACKS' && String(id || '').toUpperCase().startsWith('WK_ADD_')) {
+      return isHp ? 'HOTPOT' : 'NOODLES';
+    }
+    return st;
+  }
   if (isSnack) return 'SNACKS';
-  if (isDr) return (st === 'CASHIER') ? 'CASHIER' : 'DRINKS';
-  if (isAddon) return (st === 'HOTPOT') ? 'HOTPOT' : 'NOODLES';
-  if (st) return st;
+  if (isDr) return 'DRINKS';
+  if (isAddon) return isHp ? 'HOTPOT' : 'NOODLES';
   if (isHp) return 'HOTPOT';
   return 'NOODLES';
 }
@@ -5797,9 +6289,10 @@ function buildReceiptKhqrBlock(amountUsd) {
   const bName = String(state.settings.bakongName || state.settings.shopName || 'WuKong').trim();
   const staticQr = String(state.settings.shopQR || '').trim();
   let qrSrc = '';
-  if (bId && amountUsd > 0 && navigator.onLine) {
+  if (bId && amountUsd > 0) {
     const payload = generateDynamicKHQR(bId, bName, amountUsd);
-    qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(payload)}`;
+    qrSrc = (typeof OfflineQrEngine !== 'undefined' ? OfflineQrEngine.toPngDataUrl(payload) : '')
+      || (navigator.onLine ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(payload)}` : staticQr);
   } else if (staticQr) {
     qrSrc = staticQr;
   }
@@ -5827,43 +6320,46 @@ function buildCashierTicketHtml(inv, isDuplicateCopy = false, isCheckBill = fals
   const isDefaultWuKongLogo = !customLogo;
   const shopNameStr = String(state.settings.shopName || '').trim();
   const hideDupWuKongName = showLogo && isDefaultWuKongLogo && /wukong|វូកុង|អ៊ូខុង/i.test(shopNameStr);
+  const logoFallbackAttr = customLogo
+    ? `onerror="this.onerror=null;this.src='${DEFAULT_RECEIPT_LOGO}'"`
+    : `onerror="this.style.display='none'"`;
   const logoBlockHtml = (showLogo && logoSrc)
-    ? `<img src="${escHtml(logoSrc)}" alt="WuKong Logo" style="display:block; width:${PRINT_CONFIG.logoWidthPx}px; max-width:68%; height:auto; margin:0 auto 4px auto; object-fit:contain;" />`
+    ? `<img src="${escHtml(logoSrc)}" alt="WuKong Logo" ${logoFallbackAttr} style="display:block; width:${PRINT_CONFIG.logoWidthPx}px; max-width:68%; height:auto; margin:0 auto 4px auto; object-fit:contain;" />`
     : '';
   const shopTitleHtml = hideDupWuKongName
     ? ''
     : `<div style="font-weight:800; font-size:15px;">${escHtml(shopNameStr)}</div>`;
   return `
-    <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
+    <div style="font-family:'Kantumruy Pro',sans-serif; color:#000; font-weight:600;">
       <div style="text-align:center; border-bottom:1.5px dashed #000; padding-bottom:6px; margin-bottom:6px;">
         ${logoBlockHtml}
         ${shopTitleHtml}
-        <div style="font-size:11px;">${escHtml(state.settings.address)} • Tel: ${escHtml(state.settings.phone)}</div>
-        <div style="font-weight:800; font-size:12.5px; margin-top:3px;">${titleText}</div>
+        <div style="font-size:11.5px; font-weight:600;">${escHtml(state.settings.address)} • Tel: ${escHtml(state.settings.phone)}</div>
+        <div style="font-weight:800; font-size:13px; margin-top:3px;">${titleText}</div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:600; margin-bottom:6px;">
         <span>${seqBadge}<b>${escHtml(inv.tableName)}</b></span>
         <span>${dt}</span>
       </div>
-      <div style="font-size:11px; margin-bottom:4px; color:#000; font-weight:600;">លេខបុង: #${escHtml(inv.id)}</div>
+      <div style="font-size:11.5px; margin-bottom:4px; color:#000; font-weight:600;">លេខបុង: #${escHtml(inv.id)}</div>
       <div style="border-top:1.5px dashed #000; border-bottom:1.5px dashed #000; padding:5px 0; margin-bottom:6px;">
         ${inv.items.map(it => {
           const baseSub = (Number(it.price) || 0) * (Number(it.qty) || 1);
           return `
-            <div style="display:flex; justify-content:space-between; gap:4px; font-size:12px; font-weight:700; padding:2px 0;">
+            <div style="display:flex; justify-content:space-between; gap:4px; font-size:12.5px; font-weight:700; padding:2px 0;">
               <span>${escHtml(it.name)} ×${it.qty}</span>
               <span style="white-space:nowrap;">${fmtUSD(baseSub)}</span>
             </div>
             ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `
-              <div style="display:flex; justify-content:space-between; gap:4px; font-size:11px; padding-left:10px;">
+              <div style="display:flex; justify-content:space-between; gap:4px; font-size:11.5px; font-weight:600; padding-left:10px;">
                 <span>+ ${escHtml(a.name)} ×${(Number(a.qty) || 1) * (Number(it.qty) || 1)}</span>
                 <span style="white-space:nowrap;">${fmtUSD((Number(a.price) || 0) * (Number(a.qty) || 1) * (Number(it.qty) || 1))}</span>
               </div>`).join('') : ''}
-            ${it.note ? `<div style="font-size:10.5px; padding-left:10px;">- ${escHtml(it.note)}</div>` : ''}
+            ${it.note ? `<div style="font-size:11.5px; font-weight:600; padding-left:10px;">- ${escHtml(it.note)}</div>` : ''}
           `;
         }).join('')}
       </div>
-      ${inv.discount > 0 ? `<div style="display:flex; justify-content:space-between; font-size:11.5px;"><span>បញ្ចុះតម្លៃ (Discount):</span><span>-${fmtUSD(inv.discount)}</span></div>` : ''}
+      ${inv.discount > 0 ? `<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600;"><span>បញ្ចុះតម្លៃ (Discount):</span><span>-${fmtUSD(inv.discount)}</span></div>` : ''}
       <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin-top:2px;">
         <span>សរុប (TOTAL):</span>
         <span>${fmtUSD(inv.total)}</span>
@@ -6030,7 +6526,8 @@ function buildStandalonePrintDoc(innerHtml) {
       color: #000000 !important;
       opacity: 1 !important;
       font-family: 'Kantumruy Pro', 'Khmer OS Battambang', 'Khmer OS Siemreap', 'Leelawadee UI', sans-serif !important;
-      font-size: 12px !important;
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
       line-height: 1.45 !important;
       -webkit-font-smoothing: none;
     }
@@ -6092,7 +6589,7 @@ function buildPlainTextFallback(payload) {
       lines.push(`[${tk.station}]`);
       (tk.items || []).forEach((it, idx) => {
         lines.push(`${idx + 1}. ${it.name} x${it.qty}`);
-        if (Array.isArray(it.addons)) it.addons.forEach(a => lines.push(`   + ${a.name} x${a.qty}`));
+        if (Array.isArray(it.addons)) it.addons.forEach(a => lines.push(`   + ${a.name} x${(Number(a.qty) || 1) * (Number(it.qty) || 1)}`));
         if (it.note) lines.push(`   * ${it.note}`);
       });
     });
@@ -6144,8 +6641,10 @@ function printHtmlViaRoot(innerHtml) {
     }, 120);
   };
 
+  const isIosSafari = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
   const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
-  if (!doc || !iframe.contentWindow) {
+  if (isIosSafari || !doc || !iframe.contentWindow) {
+    try { iframe.remove(); } catch (_) {}
     fallbackWindowPrint();
     return;
   }
@@ -6453,9 +6952,10 @@ async function loadInstalledPrinters(notify = false) {
 }
 
 async function checkPrintBridge(notify = false) {
+  const liveBridgeInput = (ui.activeTab === 'settings') ? (document.getElementById('set-bridge-url')?.value || '').trim() : '';
   const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
     ? `${location.origin}/print`
-    : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
+    : (liveBridgeInput || state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
   if (isMixedContentBridgeUrl(url)) {
     ui.bridgeConnected = false;
     const dot = document.getElementById('bridge-status-dot');
@@ -6512,11 +7012,19 @@ async function sendToLocalPrintBridge(payload) {
       fullHtml: rawHtml ? buildStandalonePrintDoc(rawHtml) : '',
       text: buildPlainTextFallback(payload)
     };
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(enrichedPayload)
-    });
+    const ctrl = new AbortController();
+    const timerId = setTimeout(() => ctrl.abort(), 8000);
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(enrichedPayload),
+        signal: ctrl.signal
+      });
+    } finally {
+      clearTimeout(timerId);
+    }
     let data = { ok: res.ok };
     try { data = await res.json(); } catch (_) {}
     if (!res.ok || data.ok === false) {
@@ -6551,25 +7059,41 @@ async function testAll5Printers() {
     printHtmlViaRoot(sampleHtml);
     return;
   }
-  const entries = Object.entries(state.settings.printers);
+  const livePrinters = { ...state.settings.printers };
+  if (ui.activeTab === 'settings') {
+    ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
+      const v = (document.getElementById('set-pr-' + st)?.value || '').trim();
+      if (v) livePrinters[st] = v;
+    });
+  }
+  const entries = Object.entries(livePrinters);
+  const byPrinter = new Map();
+  entries.forEach(([st, rawName]) => {
+    const cleanName = String(rawName || '').trim() || 'Default';
+    const key = cleanName.toLowerCase();
+    if (!byPrinter.has(key)) byPrinter.set(key, { printer: cleanName, stations: [] });
+    byPrinter.get(key).stations.push(st);
+  });
+  const uniqueTargets = Array.from(byPrinter.values());
   let okCount = 0;
   const failed = [];
-  for (const [st, name] of entries) {
+  for (const target of uniqueTargets) {
+    const stLabel = target.stations.join(' + ');
     const testHtml = `
-      <div style="font-family:'Kantumruy Pro',sans-serif; text-align:center; padding:6px 0;">
-        <div style="font-size:15px; font-weight:800;">${escHtml(state.settings.shopName)}</div>
-        <div style="font-size:13px; font-weight:700; border:1.5px solid #000; padding:4px; margin:6px 0;">TEST PRINT — ${escHtml(st)}</div>
-        <div style="font-size:12px;">ម៉ាស៊ីនព្រីន៖ <b>${escHtml(name || 'Default')}</b></div>
+      <div style="font-family:'Kantumruy Pro',sans-serif; text-align:center; padding:6px 0; color:#000;">
+        <div class="print-dark-banner" style="background:#000; color:#fff; padding:4px; font-size:14px; font-weight:800;">TEST PRINT — ${escHtml(stLabel)}</div>
+        <div style="font-size:15px; font-weight:800; margin-top:6px;">${escHtml(state.settings.shopName)}</div>
+        <div style="font-size:12px; margin-top:4px;">ម៉ាស៊ីនព្រីន៖ <b>${escHtml(target.printer)}</b></div>
         <div style="font-size:11px; margin-top:4px;">អក្សរខ្មែរ Unicode 80mm ✓ • ${new Date().toLocaleTimeString('en-GB')}</div>
       </div>`;
-    const r = await sendToLocalPrintBridge({ type: 'TEST_PRINT', station: st, printer: name, html: testHtml });
+    const r = await sendToLocalPrintBridge({ type: 'TEST_PRINT', station: target.stations[0], printer: target.printer, html: testHtml });
     if (r && r.ok) okCount++;
-    else failed.push(`${st} (${name || 'Default'})`);
+    else failed.push(`${target.printer} (${stLabel})`);
   }
   if (!failed.length) {
-    showToast(`✅ តេស្តព្រីនជោគជ័យទាំង ${okCount} ស្ថានីយ៍!`, 'success');
+    showToast(`✅ តេស្តព្រីនជោគជ័យ (${okCount} ម៉ាស៊ីន / ទាំង ${entries.length} ស្ថានីយ៍)!`, 'success');
   } else {
-    showToast(`⚠️ ព្រីនបាន ${okCount}/${entries.length} • មិនឃើញ៖ ${failed.join(', ')}`, 'error');
+    showToast(`⚠️ ព្រីនបាន ${okCount}/${uniqueTargets.length} ម៉ាស៊ីន • មិនឃើញ៖ ${failed.join(', ')}`, 'error');
   }
 }
 
@@ -6597,6 +7121,7 @@ async function printShiftCloseReceipt() {
 
 // ==================== 6. RECEIPT LOGO UPLOAD & RESET ====================
 async function handleReceiptLogoUpload(ev) {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីប្តូរ Logo!', 'error');
   const file = ev.target && ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
@@ -6661,6 +7186,7 @@ async function handleReceiptLogoUpload(ev) {
 }
 
 function resetDefaultReceiptLogo() {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកំណត់ Logo ឡើងវិញ!', 'error');
   state.settings.receiptLogo = '';
   state.settings.showReceiptLogo = true;
   saveState(false);
@@ -6671,7 +7197,7 @@ function resetDefaultReceiptLogo() {
   </script>
   <script id="mod-admin-2in1">
 /* ==========================================================================
- * SKM POS 2-in-1 (WuKong) — Admin, Dashboard, Menu & Settings Module (admin_2in1.js v44 (inlined))
+ * SKM POS 2-in-1 (WuKong) — Admin, Dashboard, Menu & Settings Module (admin_2in1.js v49 (inlined))
  * --------------------------------------------------------------------------
  *  1. Owner Dashboard (2-in-1 Split), Top 5 Best Sellers, Sales CSV Export, Void Invoice
  *  2. Staff Shift Close & Telegram Bot Integration
@@ -6711,9 +7237,25 @@ function computeDashboardStats() {
     else if (e.unit === 'HOTPOT') hExp += e.amount;
     else { nExp += e.amount / 2; hExp += e.amount / 2; }
   });
+  const menuCostById = new Map(state.menu.map(m => [String(m.id), parseFloat(m.cost) || 0]));
+  let totalCogs = 0;
+  invs.forEach(inv => {
+    (inv.items || []).forEach(it => {
+      const q = Number(it.qty) || 1;
+      const c = (parseFloat(it.cost) || menuCostById.get(String(it.id)) || 0);
+      totalCogs += c * q;
+      if (Array.isArray(it.addons)) {
+        it.addons.forEach(a => {
+          const ac = (parseFloat(a.cost) || menuCostById.get(String(a.id)) || 0);
+          totalCogs += ac * (Number(a.qty) || 1) * q;
+        });
+      }
+    });
+  });
   return {
     invs, nRev, hRev, totalRev: nRev + hRev, cashRev, abaRev, nOrders, hOrders, totalOrders: invs.length,
-    nExp, hExp, totalExp: nExp + hExp, nProfit: nRev - nExp, hProfit: hRev - hExp, totalProfit: (nRev + hRev) - (nExp + hExp)
+    nExp, hExp, totalExp: nExp + hExp, totalCogs: Number(totalCogs.toFixed(2)),
+    nProfit: nRev - nExp, hProfit: hRev - hExp, totalProfit: (nRev + hRev) - (nExp + hExp)
   };
 }
 
@@ -6739,6 +7281,15 @@ function renderDashboard() {
   document.getElementById('dash-aba-rev').textContent = fmtUSD(s.abaRev);
   document.getElementById('dash-total-exp').textContent = fmtUSD(s.totalExp);
   document.getElementById('dash-total-profit').textContent = fmtUSD(s.totalProfit);
+  const cogsEl = document.getElementById('dash-cogs-note');
+  if (cogsEl) {
+    if (s.totalCogs > 0) {
+      cogsEl.textContent = `ថ្លៃដើមម្ហូប (COGS): ${fmtUSD(s.totalCogs)} • សុទ្ធក្រោយដើម: ${fmtUSD(s.totalProfit - s.totalCogs)}`;
+      cogsEl.classList.remove('hidden');
+    } else {
+      cogsEl.classList.add('hidden');
+    }
+  }
   document.getElementById('dash-total-orders').textContent = `${s.totalOrders} បុង`;
 
   const nPct = s.totalRev > 0 ? Math.round((s.nRev / s.totalRev) * 100) : 50;
@@ -6822,7 +7373,12 @@ function exportSalesReportCSV() {
   const header = ['លេខរៀង', 'លេខបុង', 'ថ្ងៃខែម៉ោង', 'តុ', 'ចំណែកមីហឹរ($)', 'ចំណែកHotPot($)', 'បញ្ចុះតម្លៃ($)', 'សរុប($)', 'សរុប(៛)', 'វិធីទូទាត់', 'មុខម្ហូប'];
   const rate = state.settings.exchangeRate || 4000;
   const rows = s.invs.map(inv => {
-    const itemsStr = (inv.items || []).map(i => `${i.name} x${i.qty}`).join('; ');
+    const itemsStr = (inv.items || []).map(i => {
+      const addStr = Array.isArray(i.addons) && i.addons.length
+        ? ' [' + i.addons.map(a => `+${a.name} x${(Number(a.qty) || 1) * (Number(i.qty) || 1)}`).join(', ') + ']'
+        : '';
+      return `${i.name} x${i.qty}${addStr}`;
+    }).join('; ');
     return [
       inv.dailyNo || '',
       inv.id,
@@ -6877,8 +7433,8 @@ function voidInvoice(id) {
     renderDashboard();
     if (!wasOnlyOfflineOrder) {
       if (sb && navigator.onLine) {
-        const { error } = await sbSafe(sb.from('pos_orders').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID));
-        if (error) {
+        const deletedOk = await deleteCloudOrderSafe(String(id));
+        if (!deletedOk) {
           ensurePendingSyncShape();
           if (!state.pendingSync.deletedOrderIds.includes(String(id))) state.pendingSync.deletedOrderIds.push(String(id));
           saveState(false);
@@ -6898,8 +7454,8 @@ function voidInvoice(id) {
 
 function saveShiftDraftFields() {
   state.settings.shiftStaffName = (document.getElementById('shift-staff-name')?.value || '').trim();
-  state.settings.shiftFloatUsd = parseFloat(document.getElementById('shift-float-usd')?.value) || 0;
-  state.settings.shiftFloatKhr = parseFloat(document.getElementById('shift-float-khr')?.value) || 0;
+  state.settings.shiftFloatUsd = Math.max(0, parseFloat(document.getElementById('shift-float-usd')?.value) || 0);
+  state.settings.shiftFloatKhr = Math.max(0, parseFloat(document.getElementById('shift-float-khr')?.value) || 0);
   saveState(false);
 }
 
@@ -6927,8 +7483,8 @@ function computeTodayShiftStats() {
   });
   const totalExp = nExp + hExp;
   const rate = state.settings.exchangeRate || 4000;
-  const floatUsd = parseFloat(document.getElementById('shift-float-usd')?.value) || 0;
-  const floatKhr = parseFloat(document.getElementById('shift-float-khr')?.value) || 0;
+  const floatUsd = Math.max(0, parseFloat(document.getElementById('shift-float-usd')?.value) || 0);
+  const floatKhr = Math.max(0, parseFloat(document.getElementById('shift-float-khr')?.value) || 0);
   const openingFloatUsd = Number((floatUsd + floatKhr / rate).toFixed(2));
   // Only deduct CASH expenses from the physical cash drawer (ABA expenses don't leave the cash drawer!)
   const expectedDrawerCash = Math.max(0, Number((openingFloatUsd + cashRev - cashExp).toFixed(2)));
@@ -6944,8 +7500,8 @@ function rebuildShiftReportText() {
   const today = new Date().toLocaleDateString('en-GB');
   const nowTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const staffName = (document.getElementById('shift-staff-name')?.value || '').trim();
-  const cUsd = parseFloat(document.getElementById('shift-counted-usd')?.value) || 0;
-  const cKhr = parseFloat(document.getElementById('shift-counted-khr')?.value) || 0;
+  const cUsd = Math.max(0, parseFloat(document.getElementById('shift-counted-usd')?.value) || 0);
+  const cKhr = Math.max(0, parseFloat(document.getElementById('shift-counted-khr')?.value) || 0);
   const rate = state.settings.exchangeRate || 4000;
   const hasCounted = (document.getElementById('shift-counted-usd')?.value !== '') || (document.getElementById('shift-counted-khr')?.value !== '');
   const countedTotalUsd = Number((cUsd + cKhr / rate).toFixed(2));
@@ -7033,23 +7589,27 @@ function copyShiftReport() {
 
 async function sendShiftTelegram() {
   if (ui.isSendingTelegram) return;
-  const token = state.settings.telegramToken;
-  const chatId = state.settings.telegramChatId;
+  const token = String(state.settings.telegramToken || '').trim();
+  const chatId = String(state.settings.telegramChatId || '').trim();
   const text = document.getElementById('shift-report-text').value;
   if (!token || !chatId) return showToast('⚠️ សូមបញ្ចូល Telegram Bot Token & Chat ID ក្នុងការកំណត់ជាមុន!', 'error');
   ui.isSendingTelegram = true;
   const btn = document.getElementById('btn-send-shift-tg');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ កំពុងផ្ញើ...'; }
+  const ctrl = new AbortController();
+  const tgTimer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text })
+      body: JSON.stringify({ chat_id: chatId, text }),
+      signal: ctrl.signal
     });
     if (res.ok) { showToast('✈️ បានផ្ញើរបាយការណ៍ទៅ Telegram ជោគជ័យ!', 'success'); closeModal('modal-shift'); }
     else showToast('❌ ផ្ញើមិនបានសម្រេច សូមពិនិត្យ Token/Chat ID', 'error');
   } catch (e) {
-    showToast('❌ មានបញ្ហាអ៊ីនធឺណិតពេលផ្ញើទៅ Telegram', 'error');
+    showToast('❌ មានបញ្ហាអ៊ីនធឺណិត ឬយឺតពេកពេលផ្ញើទៅ Telegram', 'error');
   } finally {
+    clearTimeout(tgTimer);
     ui.isSendingTelegram = false;
     if (btn) { btn.disabled = false; btn.textContent = '✈️ ផ្ញើ Telegram'; }
   }
@@ -7063,7 +7623,7 @@ function addExpense(e) {
   const date = document.getElementById('exp-date').value || getLocalIsoDate();
   const unit = document.getElementById('exp-unit').value;
   const payMethod = (document.getElementById('exp-pay-method')?.value || 'CASH').toUpperCase();
-  if (!desc || !amount) return;
+  if (!desc || isNaN(amount) || amount <= 0) return showToast('⚠️ សូមបញ្ចូលទឹកប្រាក់ចំណាយឱ្យធំជាង 0!', 'error');
   const exp = { id: 'EXP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(), date, desc, amount, unit, payMethod };
   state.expenses.unshift(exp);
   saveState(false);
@@ -7085,7 +7645,8 @@ function addExpense(e) {
     saveState(false);
   }
   document.getElementById('expense-form').reset();
-  document.getElementById('exp-date').value = getLocalIsoDate();
+  const expDateResetEl = document.getElementById('exp-date');
+  if (expDateResetEl) { expDateResetEl.value = getLocalIsoDate(); expDateResetEl.dataset.userEdited = ''; }
   renderExpenses();
   showToast('✅ បានកត់ត្រាចំណាយជោគជ័យ!', 'success');
 }
@@ -7142,11 +7703,13 @@ function deleteExpense(id) {
     if (ui.activeTab === 'dashboard') renderDashboard();
     if (!wasOnlyOfflineExp) {
       if (sb && navigator.onLine) {
-        const { error } = await sbSafe(sb.from('pos_expenses').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID));
+        const { data: delRows, error } = await sbSafe(sb.from('pos_expenses').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID).select('id'));
         if (error) {
           ensurePendingSyncShape();
           if (!state.pendingSync.deletedExpenseIds.includes(String(id))) state.pendingSync.deletedExpenseIds.push(String(id));
           saveState(false);
+        } else if (Array.isArray(delRows) && delRows.length === 0) {
+          showToast('⚠️ Cloud RLS អាចកំពុងប្លុកការលុប pos_expenses (បានលុបតែក្នុងម៉ាស៊ីន)', 'info');
         }
       } else {
         ensurePendingSyncShape();
@@ -7202,7 +7765,7 @@ function renderMenuAdmin() {
           <button type="button" onclick="triggerQuickRowImage('${escJs(m.id)}')" title="ចុចដាក់/ប្តូររូបភាពរហ័ស (បម្លែង WebP អូតូ)"
             class="relative w-9 h-9 rounded-lg bg-bgPanel border border-white/15 hover:border-goldBright flex items-center justify-center overflow-hidden shrink-0 group transition">
             ${m.image
-              ? `<img src="${escHtml(m.image)}" class="w-full h-full object-cover" onerror="this.style.display='none'">`
+              ? `<img src="${escHtml(m.image)}" class="w-full h-full object-cover" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-base">${escHtml(m.emoji || '🍽️')}</span>`
               : `<span class="text-base">${escHtml(m.emoji || '🍽️')}</span>`}
             <span class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center text-[11px] transition">📸</span>
           </button>
@@ -7216,9 +7779,10 @@ function renderMenuAdmin() {
           ${m.businessUnit === 'HOTPOT' ? '🍲 Hot Pot' : '🌶️ មីហឹរ'}
         </td>
         <td class="p-3 text-xs text-cream/70">${escHtml(m.printerStation)}</td>
-        <td class="p-3 whitespace-nowrap cursor-pointer" onclick="openMenuModal('${escJs(m.id)}')" title="ចុចដើម្បីកែតម្លៃ">
+        <td class="p-3 whitespace-nowrap cursor-pointer" onclick="openMenuModal('${escJs(m.id)}')" title="ចុចដើម្បីកែតម្លៃ / តម្លៃដើម">
           <div class="font-bold text-goldBright leading-tight">${fmtUSD(m.price)}</div>
           <div class="text-[11px] text-cream/65 font-medium">${fmtKHR(m.price)}</div>
+          ${Number(m.cost) > 0 ? `<div class="text-[10px] text-emerald-300/80">ដើម: ${fmtUSD(m.cost)}</div>` : ''}
         </td>
         <td class="p-3 whitespace-nowrap">${statusCell}</td>
         <td class="p-3 text-right space-x-1 whitespace-nowrap">
@@ -7235,13 +7799,14 @@ function restockItem(id, add) {
   if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីបន្ថែមស្តុក!', 'error');
   const m = state.menu.find(x => x.id === id);
   if (m) {
-    m.stock += add;
+    const delta = parseInt(add, 10) || 0;
+    m.stock = Math.max(0, (parseInt(m.stock, 10) || 0) + delta);
     saveState(false);
     if (typeof adjustDrinkStockCloud === 'function') {
-      adjustDrinkStockCloud(m.id, add, m.stock);
+      adjustDrinkStockCloud(m.id, delta, m.stock);
     }
     renderMenuAdmin();
-    showToast(`+10 ស្តុកសម្រាប់ ${m.name}`, 'success');
+    showToast(`${delta >= 0 ? '+' : ''}${delta} ស្តុកសម្រាប់ ${m.name} (សរុប ${m.stock})`, 'success');
   }
 }
 
@@ -7360,7 +7925,8 @@ function deleteOrphanStorageImage(imageUrl, excludeMenuId = null) {
   const marker = '/storage/v1/object/public/shop_assets/';
   const idx = url.indexOf(marker);
   if (idx === -1) return;
-  const relPath = decodeURIComponent(url.slice(idx + marker.length).split('?')[0]);
+  let relPath = '';
+  try { relPath = decodeURIComponent(url.slice(idx + marker.length).split('?')[0]); } catch (_) { return; }
   // Safety: ONLY remove product images belonging to this branch
   if (!relPath.startsWith(`products/${BRANCH_ID}_p_`)) return;
   const stillReferenced = state.menu.some(m => String(m.id) !== String(excludeMenuId) && String(m.image || '').trim() === url);
@@ -7423,6 +7989,7 @@ function triggerQuickRowImage(menuId) {
 }
 
 async function handleQuickRowImageSelect(ev) {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
   const file = ev.target && ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file || !quickRowImageTargetId) return;
@@ -7441,11 +8008,38 @@ async function handleQuickRowImageSelect(ev) {
     renderMenuAdmin();
     if (ui.activeTab === 'pos') renderPosMenu();
 
+    const rate = state.settings.exchangeRate || 4000;
+    const queueQuickImgProd = () => {
+      ensurePendingSyncShape();
+      const payload = {
+        id: String(item.id),
+        branch_id: BRANCH_ID,
+        custom_id: item.customId || String(item.id),
+        name: item.name,
+        category: item.category || 'មីហឹរ',
+        cost: parseFloat(item.cost) || 0,
+        price: parseFloat(item.price) || 0,
+        riel: Math.round((parseFloat(item.price) || 0) * rate),
+        qty: parseInt(item.stock, 10) || 0,
+        unit: item.unit || '',
+        image: item.image || '',
+        description: item.description || '',
+        business_unit: item.businessUnit || 'NOODLES',
+        printer_station: item.printerStation || 'NOODLES',
+        updated_at: new Date().toISOString()
+      };
+      state.pendingSync.products = state.pendingSync.products.filter(x => String(x.id) !== String(item.id));
+      state.pendingSync.products.push(payload);
+      saveState(false);
+    };
     if (sb && navigator.onLine) {
-      await sbSafe(sb.from('pos_products').update({
+      const { error: imgUpErr } = await sbSafe(sb.from('pos_products').update({
         image: item.image,
         updated_at: new Date().toISOString()
       }).eq('id', String(item.id)).eq('branch_id', BRANCH_ID));
+      if (imgUpErr) queueQuickImgProd();
+    } else {
+      queueQuickImgProd();
     }
     showToast(
       up.uploaded
@@ -7461,6 +8055,7 @@ async function handleQuickRowImageSelect(ev) {
 }
 
 async function optimizeAllBase64MenuImages() {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
   const targets = state.menu.filter(m => String(m.image || '').startsWith('data:image/'));
   if (!targets.length) {
     showToast('✅ រូបភាពទាំងអស់ជា Link Cloud រួចហើយ!', 'info');
@@ -7515,6 +8110,8 @@ function openMenuModal(id = null) {
   document.getElementById('mi-price').value = m ? Number(m.price || 0).toFixed(2) : '';
   const khrInp = document.getElementById('mi-price-khr');
   if (khrInp) khrInp.value = m ? Math.round(((Number(m.price) || 0) * rate) / 100) * 100 : '';
+  const costInp = document.getElementById('mi-cost');
+  if (costInp) costInp.value = m && Number(m.cost) > 0 ? Number(m.cost).toFixed(2) : '';
   document.getElementById('mi-stock').value = m ? m.stock : 30;
   const catDl = document.getElementById('mi-category-list');
   if (catDl) {
@@ -7773,13 +8370,19 @@ function updateMenuStockInputVisibility() {
   if (note) note.classList.toggle('hidden', isDrink);
 }
 
+let isSavingMenuItem = false;
 async function saveMenuItem(e) {
   e.preventDefault();
+  if (isSavingMenuItem) return;
   if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែសម្រួលមុខម្ហូប!', 'error');
   if (isUploadingMenuImage) {
     showToast('⏳ សូមរង់ចាំបន្តិច កំពុងបញ្ចូលរូបឡើង Cloud...', 'info');
     return;
   }
+  isSavingMenuItem = true;
+  const saveBtnEl = document.getElementById('mi-save-btn');
+  if (saveBtnEl) saveBtnEl.disabled = true;
+  try {
   const id = document.getElementById('mi-id').value;
   const existing = id ? state.menu.find(x => x.id === id) : null;
   let imgVal = (document.getElementById('mi-image')?.value || '').trim();
@@ -7793,13 +8396,13 @@ async function saveMenuItem(e) {
   const data = {
     id: id || 'WK_' + Date.now(),
     customId: existing ? (existing.customId || existing.id) : (id || 'WK_' + Date.now()),
-    cost: existing ? (parseFloat(existing.cost) || 0) : 0,
+    cost: Math.max(0, parseFloat(document.getElementById('mi-cost')?.value) || 0),
     unit: existing ? (existing.unit || '') : '',
     description: existing ? (existing.description || '') : '',
     emoji: document.getElementById('mi-emoji').value || '🍽️',
     name: document.getElementById('mi-name').value.trim(),
-    price: parseFloat(document.getElementById('mi-price').value) || 0,
-    stock: parseInt(document.getElementById('mi-stock').value, 10) || 0,
+    price: Math.max(0, parseFloat(document.getElementById('mi-price').value) || 0),
+    stock: Math.max(0, parseInt(document.getElementById('mi-stock').value, 10) || 0),
     category: document.getElementById('mi-category').value,
     businessUnit: document.getElementById('mi-unit').value,
     printerStation: document.getElementById('mi-printer').value,
@@ -7853,6 +8456,10 @@ async function saveMenuItem(e) {
     saveState(false);
   }
   showToast('✅ បានរក្សាទុកមុខម្ហូបរួចរាល់!', 'success');
+  } finally {
+    isSavingMenuItem = false;
+    if (saveBtnEl && !isUploadingMenuImage) saveBtnEl.disabled = false;
+  }
 }
 
 function deleteMenuItem(id) {
@@ -7860,62 +8467,81 @@ function deleteMenuItem(id) {
   showConfirm('លុបមុខម្ហូប?', 'តើអ្នកចង់លុបមុខម្ហូបនេះចេញពីបញ្ជីមែនទេ?', () => {
     const target = state.menu.find(x => x.id === id);
     state.menu = state.menu.filter(x => x.id !== id);
+    let soldOutChanged = false;
+    if (Array.isArray(state.settings.soldOutIds) && state.settings.soldOutIds.includes(String(id))) {
+      state.settings.soldOutIds = state.settings.soldOutIds.filter(x => String(x) !== String(id));
+      soldOutChanged = true;
+    }
     if (target && target.image) deleteOrphanStorageImage(target.image, id);
     saveState(false);
     ensurePendingSyncShape();
-    const wasOfflineProd = state.pendingSync.products.some(p => String(p.id) === String(id));
     state.pendingSync.products = state.pendingSync.products.filter(p => String(p.id) !== String(id));
-    if (!wasOfflineProd) {
-      if (sb && navigator.onLine) {
-        sbSafe(sb.from('pos_products').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID)).then(({ error }) => {
-          if (error) {
-            ensurePendingSyncShape();
-            if (!state.pendingSync.deletedProductIds.includes(String(id))) state.pendingSync.deletedProductIds.push(String(id));
-            saveState(false);
-          }
-        });
-      } else {
-        if (!state.pendingSync.deletedProductIds.includes(String(id))) state.pendingSync.deletedProductIds.push(String(id));
-        saveState(false);
-      }
+    if (sb && navigator.onLine) {
+      sbSafe(sb.from('pos_products').delete().eq('id', String(id)).eq('branch_id', BRANCH_ID).select('id')).then(({ data: delRows, error }) => {
+        if (error) {
+          ensurePendingSyncShape();
+          if (!state.pendingSync.deletedProductIds.includes(String(id))) state.pendingSync.deletedProductIds.push(String(id));
+          saveState(false);
+        } else if (Array.isArray(delRows) && delRows.length === 0) {
+          showToast('⚠️ Cloud RLS អាចកំពុងប្លុកការលុប pos_products (សូមពិនិត្យ Policy លើ Supabase)', 'info');
+        }
+      });
+    } else {
+      if (!state.pendingSync.deletedProductIds.includes(String(id))) state.pendingSync.deletedProductIds.push(String(id));
+      saveState(false);
     }
+    if (soldOutChanged) pushAllSettingsToCloud();
     renderMenuAdmin();
     showToast('បានលុបមុខម្ហូបរួចរាល់', 'info');
   });
 }
 
-function parseCSVLineSafe(line) {
-  const res = [];
-  let cur = '', inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
+function parseCSVFullSafe(text) {
+  const rows = [];
+  let row = [], cur = '', inQ = false;
+  const s = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
     if (inQ) {
-      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      if (ch === '"' && s[i + 1] === '"') { cur += '"'; i++; }
       else if (ch === '"') inQ = false;
       else cur += ch;
     } else {
       if (ch === '"') inQ = true;
-      else if (ch === ',') { res.push(cur.trim()); cur = ''; }
+      else if (ch === ',') { row.push(cur.trim()); cur = ''; }
+      else if (ch === '\r' && s[i + 1] === '\n') { row.push(cur.trim()); if (row.some(Boolean)) rows.push(row); row = []; cur = ''; i++; }
+      else if (ch === '\n' || ch === '\r') { row.push(cur.trim()); if (row.some(Boolean)) rows.push(row); row = []; cur = ''; }
       else cur += ch;
     }
   }
-  res.push(cur.trim());
-  return res;
+  row.push(cur.trim());
+  if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+
+function parseCleanNumber(raw) {
+  const cleaned = String(raw == null ? '' : raw).replace(/[^0-9.\-]/g, '');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
 }
 
 function importMenuCSV(ev) {
+  if (!AdminAuth.isUnlocked()) {
+    ev.target.value = '';
+    return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បី Import CSV!', 'error');
+  }
   const file = ev.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = async e => {
-    const lines = String(e.target.result || '').split('\n').filter(l => l.trim());
-    if (lines.length <= 1) return showToast('ឯកសារ CSV គ្មានទិន្នន័យទេ!', 'error');
+    const allRows = parseCSVFullSafe(e.target.result || '');
+    if (allRows.length <= 1) return showToast('ឯកសារ CSV គ្មានទិន្នន័យទេ!', 'error');
     const rate = state.settings.exchangeRate || 4000;
     const parsedRows = [];
     const uniqueBase64Set = new Set();
 
-    for (let i = 1; i < lines.length; i++) {
-      const cols = parseCSVLineSafe(lines[i].replace(/\r$/, ''));
+    for (let i = 1; i < allRows.length; i++) {
+      const cols = allRows[i];
       if (!cols || cols.length < 5) continue;
       const code = cols[0].replace(/^="?|"?$/g, '').trim() || `WK_${Date.now()}_${i}`;
       const name = cols[1].trim();
@@ -7943,11 +8569,11 @@ function importMenuCSV(ev) {
     for (const row of parsedRows) {
       const { cols, code, name, rawImg } = row;
       const cat = cols[2].trim() || 'មីហឹរ';
-      let priceUsd = parseFloat(cols[4]) || 0;
-      const priceRiel = parseFloat(cols[5]) || 0;
+      let priceUsd = Math.max(0, parseCleanNumber(cols[4]));
+      const priceRiel = Math.max(0, parseCleanNumber(cols[5]));
       if (priceUsd >= 500 && priceRiel <= 0) priceUsd = priceUsd / rate;
       else if (priceUsd <= 0 && priceRiel > 0) priceUsd = priceRiel / rate;
-      const qty = parseInt(cols[7], 10) || 0;
+      const qty = Math.max(0, Math.round(parseCleanNumber(cols[7])));
 
       const idx = state.menu.findIndex(m => m.id === code || m.name.toLowerCase() === name.toLowerCase());
       let finalImg = rawImg;
@@ -7964,7 +8590,7 @@ function importMenuCSV(ev) {
       const itemObj = {
         id: idx !== -1 ? state.menu[idx].id : code,
         customId: code, name,
-        cost: parseFloat(cols[3]) || (idx !== -1 ? (parseFloat(state.menu[idx].cost) || 0) : 0),
+        cost: Math.max(0, parseCleanNumber(cols[3])) || (idx !== -1 ? (parseFloat(state.menu[idx].cost) || 0) : 0),
         price: Number(priceUsd.toFixed(2)), category: cat,
         unit: cols[6] || (idx !== -1 ? (state.menu[idx].unit || '') : ''),
         description: cols[11] || (idx !== -1 ? (state.menu[idx].description || '') : ''),
@@ -7982,7 +8608,7 @@ function importMenuCSV(ev) {
 
       upserts.push({
         id: String(itemObj.id), branch_id: BRANCH_ID, custom_id: code, name, category: cat,
-        cost: parseFloat(cols[3]) || 0, price: itemObj.price, riel: priceRiel || Math.round(itemObj.price * rate),
+        cost: itemObj.cost, price: itemObj.price, riel: priceRiel || Math.round(itemObj.price * rate),
         qty, unit: cols[6] || '', image: finalImg, description: cols[11] || '',
         business_unit: bUnit, printer_station: pStation, updated_at: new Date().toISOString()
       });
@@ -7990,11 +8616,28 @@ function importMenuCSV(ev) {
     }
 
     saveState(false);
+    pushAllSettingsToCloud();
     renderAll();
     if (sb && navigator.onLine && upserts.length) {
       for (let k = 0; k < upserts.length; k += 50) {
-        await sbSafe(sb.from('pos_products').upsert(upserts.slice(k, k + 50), { onConflict: 'id' }));
+        const chunk = upserts.slice(k, k + 50);
+        const { error } = await sbSafe(sb.from('pos_products').upsert(chunk, { onConflict: 'id' }));
+        if (error) {
+          ensurePendingSyncShape();
+          chunk.forEach(p => {
+            state.pendingSync.products = state.pendingSync.products.filter(x => String(x.id) !== String(p.id));
+            state.pendingSync.products.push(p);
+          });
+          saveState(false);
+        }
       }
+    } else if (upserts.length) {
+      ensurePendingSyncShape();
+      upserts.forEach(p => {
+        state.pendingSync.products = state.pendingSync.products.filter(x => String(x.id) !== String(p.id));
+        state.pendingSync.products.push(p);
+      });
+      saveState(false);
     }
     const imgNote = uniqueBase64Set.size > 0
       ? (cloudUploadedUnique > 0
@@ -8035,8 +8678,8 @@ function exportMenuCSV() {
 
 // ==================== SETTINGS & FEATURE TOGGLES ====================
 function pushAllSettingsToCloud(verifyPinHashOverride = null) {
-  if (!sb || !navigator.onLine) return;
-  const authHash = verifyPinHashOverride || state.settings.adminPinHash || '';
+  const prevQueuedAuth = (state.pendingSync && state.pendingSync.settings && state.pendingSync.settings.authHash) || '';
+  const authHash = prevQueuedAuth || verifyPinHashOverride || state.settings.adminPinHash || '';
   const shopInfoPatch = {
     shopName: state.settings.shopName,
     shopAddress: state.settings.address,
@@ -8064,6 +8707,15 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     bridgeUrl2in1: state.settings.bridgeUrl,
     printers2in1: state.settings.printers
   };
+  const savePendingSettings = () => {
+    if (typeof ensurePendingSyncShape === 'function') ensurePendingSyncShape();
+    state.pendingSync.settings = { settingsPatch, shopInfoPatch, authHash };
+    saveState(false);
+  };
+  if (!sb || !navigator.onLine) {
+    savePendingSettings();
+    return;
+  }
   if (typeof enqueueBranchStoreSysUpdate === 'function') {
     enqueueBranchStoreSysUpdate({
       rpcParams: { settingsPatch, shopInfoPatch, adminPinHash: authHash },
@@ -8072,6 +8724,23 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
         Object.assign(curSys, settingsPatch);
         delete curSys.storePin;
         return true;
+      }
+    }).then((res) => {
+      if (res && res.ok) {
+        if (state.pendingSync && state.pendingSync.settings) {
+          state.pendingSync.settings = null;
+          saveState(false);
+        }
+      } else {
+        const errMsg = String((res && res.error && (res.error.message || res.error.details)) || '');
+        if (/Admin PIN verification failed/i.test(errMsg)) {
+          if (state.pendingSync && state.pendingSync.settings) {
+            state.pendingSync.settings = null;
+            saveState(false);
+          }
+        } else {
+          savePendingSettings();
+        }
       }
     });
   }
@@ -8125,6 +8794,7 @@ function renderSettings() {
 }
 
 function resetQuickNotePresets() {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
   state.settings.quickNotePresets = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.quickNotePresets));
   saveState(false);
   renderSettings();
@@ -8145,18 +8815,29 @@ function applySinglePrinterToAllStations() {
   const mck = document.getElementById('tog-merge-cashier-kitchen');
   if (msp) msp.checked = true;
   if (mck) mck.checked = true;
-  saveSettings();
+  saveSettings(true);
   showToast(`🖨️ បានកំណត់គ្រប់ស្ថានីយ៍ទាំង ៥ ប្រើម៉ាស៊ីន «${mainPr}» តែ ១ គ្រឿង!`, 'success');
 }
 
-async function saveSettings() {
+async function savePrinterSettingsCard() {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីរក្សាទុកការកំណត់!', 'error');
+  await saveSettings();
+  if (typeof checkPrintBridge === 'function') {
+    checkPrintBridge(false);
+  }
+}
+
+async function saveSettings(silent = false) {
   if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីរក្សាទុកការកំណត់!', 'error');
   const rawRate = parseInt(document.getElementById('set-rate').value, 10);
   if (isNaN(rawRate) || rawRate < 1000 || rawRate > 10000) {
     showToast('⚠️ អត្រាប្តូរប្រាក់ត្រូវតែនៅចន្លោះ 1,000 ៛ ដល់ 10,000 ៛!', 'error');
     return;
   }
-  state.settings.shopName = document.getElementById('set-shop-name').value.trim();
+  const cleanShopName = document.getElementById('set-shop-name').value.trim();
+  state.settings.shopName = cleanShopName || DEFAULT_SETTINGS.shopName;
+  const shopInp = document.getElementById('set-shop-name');
+  if (shopInp && !cleanShopName) shopInp.value = state.settings.shopName;
   state.settings.address = document.getElementById('set-shop-addr').value.trim();
   state.settings.phone = document.getElementById('set-shop-phone').value.trim();
   state.settings.bakongId = document.getElementById('set-bakong-id').value.trim();
@@ -8195,21 +8876,29 @@ async function saveSettings() {
   saveState(false);
   updateShopBranding();
   pushAllSettingsToCloud(prevPinHash);
-  showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជីកំណត់សម្គាល់រហ័សជោគជ័យ!', 'success');
+  if (!silent) showToast('💾 បានរក្សាទុកការកំណត់ និងបញ្ជីកំណត់សម្គាល់រហ័សជោគជ័យ!', 'success');
 }
 
 async function testTelegram() {
-  await saveSettings();
-  const token = state.settings.telegramToken;
-  const chatId = state.settings.telegramChatId;
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
+  await saveSettings(true);
+  const token = String(state.settings.telegramToken || '').trim();
+  const chatId = String(state.settings.telegramChatId || '').trim();
   if (!token || !chatId) return showToast('⚠️ សូមបញ្ចូល Bot Token និង Chat ID ជាមុន', 'error');
+  const ctrl = new AbortController();
+  const tgTimer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: `✅ SKM POS 2-in-1 (${state.settings.shopName}) ភ្ជាប់ Telegram ជោគជ័យ!` })
+      body: JSON.stringify({ chat_id: chatId, text: `✅ SKM POS 2-in-1 (${state.settings.shopName}) ភ្ជាប់ Telegram ជោគជ័យ!` }),
+      signal: ctrl.signal
     });
     showToast(res.ok ? '✈️ ផ្ញើសារសាកល្បងជោគជ័យ!' : '❌ ផ្ញើមិនបានសម្រេច', res.ok ? 'success' : 'error');
-  } catch (e) { showToast('❌ មានបញ្ហាការភ្ជាប់ Telegram', 'error'); }
+  } catch (e) {
+    showToast('❌ មានបញ្ហាការភ្ជាប់ ឬអ៊ីនធឺណិតយឺតពេលផ្ញើ Telegram', 'error');
+  } finally {
+    clearTimeout(tgTimer);
+  }
 }
 
 function exportBackupJSON() {
@@ -8219,11 +8908,12 @@ function exportBackupJSON() {
   a.href = url;
   a.download = `SKM_POS_2in1_${BRANCH_ID}_${getLocalIsoDate()}.json`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('⬇️ បានទាញយកឯកសារ Backup (.json) រួចរាល់!', 'success');
 }
 
 function importBackupJSON(e) {
+  if (!AdminAuth.isUnlocked()) { e.target.value = ''; return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បី Restore Backup!', 'error'); }
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -8231,9 +8921,13 @@ function importBackupJSON(e) {
     try {
       const parsed = JSON.parse(ev.target.result);
       if (!Array.isArray(parsed.menu) || !Array.isArray(parsed.tables)) throw new Error('Invalid');
+      const prevServerPinHash = (state.settings && state.settings.adminPinHash) || '';
       const mergedSettings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
       mergedSettings.printers = Object.assign({}, DEFAULT_SETTINGS.printers, (parsed.settings && parsed.settings.printers) || {});
       mergedSettings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, (parsed.settings && parsed.settings.quickNotePresets) || {});
+      if (prevServerPinHash && !mergedSettings.adminPinHash && !mergedSettings.adminPin) {
+        mergedSettings.adminPinHash = prevServerPinHash;
+      }
       const ps = parsed.pendingSync || {};
       state = {
         menu: parsed.menu,
@@ -8252,8 +8946,12 @@ function importBackupJSON(e) {
         pendingSync: {
           orders: Array.isArray(ps.orders) ? ps.orders : [],
           expenses: Array.isArray(ps.expenses) ? ps.expenses : [],
+          products: Array.isArray(ps.products) ? ps.products : [],
+          stockDeltas: Array.isArray(ps.stockDeltas) ? ps.stockDeltas : [],
+          settings: (ps.settings && typeof ps.settings === 'object') ? ps.settings : null,
           deletedOrderIds: Array.isArray(ps.deletedOrderIds) ? ps.deletedOrderIds : [],
-          deletedExpenseIds: Array.isArray(ps.deletedExpenseIds) ? ps.deletedExpenseIds : []
+          deletedExpenseIds: Array.isArray(ps.deletedExpenseIds) ? ps.deletedExpenseIds : [],
+          deletedProductIds: Array.isArray(ps.deletedProductIds) ? ps.deletedProductIds : []
         }
       };
       if (state.tables.length && !state.tables.some(t => t.id === ui.activeTableId)) {
@@ -8264,13 +8962,16 @@ function importBackupJSON(e) {
           state.settings.adminPinHash = h;
           delete state.settings.adminPin;
           saveState(false);
-          pushAllSettingsToCloud();
+          pushAllSettingsToCloud(prevServerPinHash || h);
         });
       } else {
         delete state.settings.adminPin;
       }
+      state.tables.forEach(t => {
+        if (typeof markTableDirty === 'function') markTableDirty(t.id, false);
+      });
       saveState(true, ui.activeTableId, true);
-      pushAllSettingsToCloud();
+      pushAllSettingsToCloud(prevServerPinHash || state.settings.adminPinHash || '');
       if (sb && navigator.onLine && Array.isArray(state.menu) && state.menu.length) {
         const rate = state.settings.exchangeRate || 4000;
         const nowIso = new Date().toISOString();
