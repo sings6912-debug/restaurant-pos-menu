@@ -391,7 +391,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v51</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v52</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -454,7 +454,7 @@
                   </button>
 
                   <!-- 2-Division Switcher -->
-                  <div class="inline-flex rounded-xl bg-bgPanel p-0.5 border border-white/10 text-[11px] sm:text-xs font-bold">
+                  <div class="inline-flex rounded-xl bg-bgPanel p-1 border border-white/10 text-xs sm:text-sm font-extrabold">
                     <button onclick="setUnitFilter('ALL')" data-uf="ALL" class="uf-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition">ទាំងអស់</button>
                     <button onclick="setUnitFilter('NOODLES')" data-uf="NOODLES" class="uf-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition">🌶️ មីហឹរ</button>
                     <button onclick="setUnitFilter('HOTPOT')" data-uf="HOTPOT" class="uf-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition">🍲 Hot Pot</button>
@@ -484,7 +484,7 @@
                 <!-- Search -->
                 <div class="relative flex-1 min-w-[140px] sm:max-w-xs">
                   <input id="pos-search" type="text" oninput="renderPosMenu()" placeholder="ស្វែងរកមុខម្ហូប... (Search)"
-                    class="w-full bg-bgPanel border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs sm:text-sm text-cream placeholder:text-cream/40 focus:outline-none focus:border-gold" />
+                    class="w-full bg-bgPanel border border-white/10 rounded-xl pl-9 pr-3 py-2 text-sm sm:text-base text-cream placeholder:text-cream/45 focus:outline-none focus:border-gold" />
                   <span class="absolute left-2.5 top-2 text-cream/40 text-xs">🔍</span>
                 </div>
               </div>
@@ -1182,12 +1182,12 @@
   <!-- Mobile Floating Cart Bar -->
   <div id="mobile-cart-bar" class="safe-bottom xl:hidden fixed bottom-0 left-0 right-0 z-30 bg-bgCard/95 backdrop-blur border-t border-gold/30 px-3 pt-3 flex items-center justify-between gap-3">
     <div onclick="scrollToCart()" class="cursor-pointer">
-      <div class="text-xs text-cream/60">កន្ត្រក <span id="mob-cart-count" class="text-gold font-bold">0</span> មុខ</div>
-      <div id="mob-cart-total" class="text-base font-bold text-goldBright">$0.00</div>
+      <div class="text-xs sm:text-sm text-cream/75">កន្ត្រក <span id="mob-cart-count" class="text-gold font-extrabold">0</span> មុខ</div>
+      <div id="mob-cart-total" class="text-lg sm:text-xl font-extrabold text-goldBright">$0.00</div>
     </div>
     <div class="flex gap-2">
-      <button onclick="sendToKitchen()" class="px-3 py-2 rounded-xl bg-bgPanel border border-gold/40 text-gold text-xs font-semibold">ផ្ទះបាយ</button>
-      <button onclick="openCheckoutModal('ALL')" class="px-4 py-2 rounded-xl bg-goldBright text-bgMain text-xs font-bold">គិតលុយ</button>
+      <button onclick="sendToKitchen()" class="px-3.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold text-sm font-bold">👨‍🍳 ផ្ទះបាយ</button>
+      <button onclick="openCheckoutModal('ALL')" class="px-5 py-2.5 rounded-xl bg-goldBright text-bgMain text-sm font-extrabold">💳 គិតលុយ</button>
     </div>
   </div>
 
@@ -1770,6 +1770,10 @@
       { id: 'WK_ND_02', name: 'មីហឹរឆ្អឹងជំនីជ្រូក', price: 2.75, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍜', image: '' },
       { id: 'WK_ND_03', name: 'មីហឹរគ្រឿងសមុទ្រ', price: 3.25, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦐', image: '' },
       { id: 'WK_ND_04', name: 'មីហឹរបង្កង', price: 5.00, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦞', image: '' },
+      { id: 'WK_HP_BEEF', name: 'ស៊ីឈ័នសាច់គោ', price: 2.50, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥩', image: '' },
+      { id: 'WK_HP_CHICKEN', name: 'ស៊ីឈ័នមាន់ខ្មៅ', price: 2.50, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
+      { id: 'WK_HP_SEAFOOD', name: 'ស៊ីឈ័នគ្រឿងសមុទ្រ', price: 3.00, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
+      { id: 'WK_HP_SPECIAL', name: 'ស៊ីឈ័នពិសេស', price: 3.75, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
       { id: 'WK_ADD_ND_01', name: 'ហតដក (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🌭', image: '' },
       { id: 'WK_ADD_ND_02', name: 'ប្រហិតត្រី (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍢', image: '' },
       { id: 'WK_ADD_ND_03', name: 'ផ្សិតម្ជុល (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍄', image: '' },
@@ -1778,28 +1782,8 @@
       { id: 'WK_ADD_ND_06', name: 'បង្គា (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦐', image: '' },
       { id: 'WK_ADD_ND_07', name: 'មឹក (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦑', image: '' },
       { id: 'WK_ADD_ND_08', name: 'បង្កង (ថែមមីហឹរ)', price: 2.50, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦞', image: '' },
-      { id: 'WK_SN_01', name: 'នំតាកូយ៉ាគី', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
-      { id: 'WK_SN_02', name: 'នំគីមប៉ាប់', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🍣', image: '' },
-      { id: 'WK_SN_HP_01', name: 'មីគាវ (HP)', price: 2.00, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
-      { id: 'WK_SN_HP_02', name: 'គាវចំហុយគ្រប់មុខ (HP)', price: 1.25, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
-      { id: 'WK_DR_ND_01', name: 'តែដោះគោ (មីហឹរ)', price: 1.25, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
-      { id: 'WK_DR_ND_02', name: 'តែអ៊ូខុង (មីហឹរ)', price: 1.25, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🍋', image: '' },
-      { id: 'WK_DR_ND_03', name: 'កូកា (មីហឹរ)', price: 1.00, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🥤', image: '' },
-      { id: 'WK_DR_ND_04', name: 'ស្ទីង (មីហឹរ)', price: 1.00, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🥤', image: '' },
-      { id: 'WK_HP_01', name: 'ស៊ុបល័រសាច់គោមីកញ្ចប់', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍲', image: '' },
-      { id: 'WK_HP_02', name: 'ស៊ុបល័រសាច់គោមីសួរ', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍲', image: '' },
-      { id: 'WK_HP_03', name: 'ស៊ុបល័រសាច់គោមីធ្វើដោយដៃ', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍲', image: '' },
-      { id: 'WK_HP_04', name: 'ស៊ុបល័រមាន់ខ្មៅមីកញ្ចប់', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
-      { id: 'WK_HP_05', name: 'ស៊ុបល័រមាន់ខ្មៅមីសួរ', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
-      { id: 'WK_HP_06', name: 'ស៊ុបល័រមាន់ខ្មៅមីធ្វើដោយដៃ', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
-      { id: 'WK_HP_07', name: 'ស៊ុបល័រគ្រឿងសមុទ្រមីកញ្ចប់', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
-      { id: 'WK_HP_08', name: 'ស៊ុបល័រគ្រឿងសមុទ្រមីសួរ', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
-      { id: 'WK_HP_09', name: 'ស៊ុបល័រគ្រឿងសមុទ្រមីធ្វើដោយដៃ', price: 3.25, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
-      { id: 'WK_HP_10', name: 'ស៊ុបល័រពិសេសមីកញ្ចប់', price: 3.75, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
-      { id: 'WK_HP_11', name: 'ស៊ុបល័រពិសេសមីសួរ', price: 3.75, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
-      { id: 'WK_HP_12', name: 'ស៊ុបល័រពិសេសមីធ្វើដោយដៃ', price: 4.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
       { id: 'WK_ADD_HP_01', name: 'ហតដក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🌭', image: '' },
-      { id: 'WK_ADD_HP_02', name: 'ប្រហិតក្តាមម៉ា (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦀', image: '' },
+      { id: 'WK_ADD_HP_02', name: 'ប្រហិតកាំប្រម៉ា (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍢', image: '' },
       { id: 'WK_ADD_HP_03', name: 'ប្រហិតសាច់គោមានស្នូល (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍡', image: '' },
       { id: 'WK_ADD_HP_04', name: 'មាន់ខ្មៅ (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
       { id: 'WK_ADD_HP_05', name: 'បង្គា (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
@@ -1812,17 +1796,25 @@
       { id: 'WK_ADD_HP_12', name: 'មីសួរ (HP)', price: 0.50, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥢', image: '' },
       { id: 'WK_ADD_HP_13', name: 'មីធ្វើដោយដៃ (HP)', price: 1.00, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👐', image: '' },
       { id: 'WK_ADD_HP_14', name: 'មឹក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦑', image: '' },
+      { id: 'WK_SN_01', name: 'នំតាកូយ៉ាគី', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
+      { id: 'WK_SN_02', name: 'នំគីមប៉ាប់', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🍣', image: '' },
+      { id: 'WK_SN_HP_01', name: 'មីគាវ (HP)', price: 2.00, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
+      { id: 'WK_SN_HP_02', name: 'គាវចំហុយគ្រប់មុខ (HP)', price: 1.25, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
+      { id: 'WK_DR_ND_01', name: 'តែដោះគោ (មីហឹរ)', price: 1.25, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
+      { id: 'WK_DR_ND_02', name: 'តែអ៊ូខុង (មីហឹរ)', price: 1.25, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🍋', image: '' },
+      { id: 'WK_DR_ND_03', name: 'កូកា (មីហឹរ)', price: 1.00, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🥤', image: '' },
+      { id: 'WK_DR_ND_04', name: 'ស្ទីង (មីហឹរ)', price: 1.00, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🥤', image: '' },
       { id: 'WK_DR_HP_01', name: 'តែត្រជាក់ចិន (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍵', image: '' },
-      { id: 'WK_DR_HP_02', name: 'តែម្លិះ (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍵', image: '' },
-      { id: 'WK_DR_HP_03', name: 'តែទឹកដោះគោក្រហម (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
-      { id: 'WK_DR_HP_04', name: 'តែទឹកដោះគោត្នោត (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
+      { id: 'WK_DR_HP_02', name: 'តែម្នាស់ (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍍', image: '' },
+      { id: 'WK_DR_HP_03', name: 'តែទឹកដោះគោត្រឡាច (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
+      { id: 'WK_DR_HP_04', name: 'តែទឹកដោះគោត្រាវ (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
       { id: 'WK_DR_HP_05', name: 'សូកូឡាដោះគោ (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍫', image: '' },
-      { id: 'WK_DR_HP_06', name: 'ទឹកស្មៅព្រឹក (HP)', price: 0.75, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🌿', image: '' },
-      { id: 'WK_DR_HP_07', name: 'តែក្រូចឆ្មារជីអង្កាម (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍋', image: '' },
-      { id: 'WK_DR_HP_08', name: 'Jinro passion cocktail (HP)', price: 3.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍹', image: '' },
-      { id: 'WK_DR_HP_09', name: 'Jinro pineapple cocktail (HP)', price: 3.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍍', image: '' },
-      { id: 'WK_DR_HP_10', name: 'Tsing Tao beer (HP)', price: 2.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍺', image: '' },
-      { id: 'WK_DR_HP_11', name: 'Cambodia beer (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍺', image: '' }
+      { id: 'WK_DR_HP_06', name: 'ទឹកម្ជូរព្រឹក (HP)', price: 0.75, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🌺', image: '' },
+      { id: 'WK_DR_HP_07', name: 'តែក្រូចឆ្មារទឹកឃ្មុំ (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍋', image: '' },
+      { id: 'WK_DR_HP_08', name: 'Jinro Passion Cocktail (HP)', price: 3.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍹', image: '' },
+      { id: 'WK_DR_HP_09', name: 'Jinro Pineapple Cocktail (HP)', price: 3.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍍', image: '' },
+      { id: 'WK_DR_HP_10', name: 'Tsing Tao Beer (HP)', price: 2.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍺', image: '' },
+      { id: 'WK_DR_HP_11', name: 'Cambodia Beer (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍺', image: '' }
     ];
 
     const DEFAULT_TABLES = [
@@ -1850,7 +1842,7 @@
       enableItemSplitBill: true,
       quickNotePresets: {
         noodle: ['អត់បន្លែ', 'ថែមបន្លែ', 'អត់សណ្តែកបណ្តុះ', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់', 'ថែមហឹរ', 'ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'សាច់គោសុទ្ធ', 'ហតដកសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ', 'អត់សាច់ជ្រូក', 'អត់គីមឈី', 'អត់មឹក', 'អត់បង្គា', 'អត់ហតដក'],
-        hotpot: ['ថែមទឹកស៊ុប', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់គ្រឿងក្នុង', 'ខ្ចប់'],
+        hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ថែមទឹកស៊ុប', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់'],
         addon: ['ស្រុះឆ្អិន', 'ដាក់ដាច់ដោយឡែក', 'ដាក់ចូលចាន/ឆ្នាំង', 'ខ្ចប់'],
         snack: ['ថែមទឹកជ្រលក់', 'អត់ម៉ាយ៉ូណេស', 'អត់សារ៉ាយ', 'ខ្ចប់'],
         drink: ['ទឹកកកតិច', 'អត់ទឹកកក', 'ផ្អែមតិច', 'មិនផ្អែម']
@@ -2165,7 +2157,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 51;
+    const APP_VERSION_NUM = 52;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2310,7 +2302,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=51', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=52', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -2853,7 +2845,7 @@
     }
 
     function renderPosCategories() {
-      const baseCats = ['មីហឹរ', 'Hot Pot (ស៊ុបល័រ)', 'គ្រឿងថែម មីហឹរ', 'គ្រឿងថែម Hot Pot', 'នំ / គាវ', 'ភេសជ្ជៈ មីហឹរ', 'ភេសជ្ជៈ Hot Pot'];
+      const baseCats = ['មីហឹរ', 'Hot Pot (ស៊ីឈ័ន)', 'គ្រឿងថែម មីហឹរ', 'គ្រឿងថែម Hot Pot', 'នំ / គាវ', 'ភេសជ្ជៈ មីហឹរ', 'ភេសជ្ជៈ Hot Pot'];
       const dynamicCats = state.menu.map(m => String(m.category || '').trim()).filter(Boolean);
       const merged = [];
       [...baseCats, ...dynamicCats].forEach(c => {
@@ -2864,7 +2856,7 @@
       el.innerHTML = cats.map(c => {
         const active = String(ui.activeCategory).toLowerCase() === String(c).toLowerCase();
         return `<button onclick="ui.activeCategory='${escJs(c)}'; renderPosMenu(); renderPosCategories();"
-          class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${active ? 'bg-goldBright text-bgMain shadow' : 'bg-bgCard text-cream/75 border border-white/10 hover:text-cream'}">
+          class="px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold whitespace-nowrap transition ${active ? 'bg-goldBright text-bgMain shadow' : 'bg-bgCard text-cream/85 border border-white/10 hover:text-cream'}">
           ${escHtml(c)}
         </button>`;
       }).join('');
@@ -2932,23 +2924,28 @@
         const drinkStockTag = isDrink
           ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${drinkStock <= 5 ? 'bg-red-500/20 text-red-300' : 'bg-sky-500/15 text-sky-300'}">🥤 ស្តុក ${drinkStock}</span>`
           : '';
+        const hpMap = getHotPotNoodlePricesKhr(m);
+        const khrLabel = hpMap
+          ? `${(hpMap['មីកញ្ចប់'] || 0).toLocaleString()}៛ - ${(hpMap['មីធ្វើដោយដៃ'] || 0).toLocaleString()}៛`
+          : fmtKHR(m.price);
         const thumb = m.image
-          ? `<img src="${escHtml(m.image)}" alt="" class="w-12 h-12 rounded-xl object-cover border border-white/15 bg-bgPanel shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-2xl">${escHtml(m.emoji || '🍜')}</span>`
-          : `<span class="text-2xl">${escHtml(m.emoji || '🍜')}</span>`;
+          ? `<img src="${escHtml(m.image)}" alt="" class="w-14 h-14 rounded-xl object-cover border border-white/15 bg-bgPanel shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-3xl">${escHtml(m.emoji || '🍜')}</span>`
+          : `<span class="text-3xl">${escHtml(m.emoji || '🍜')}</span>`;
         return `
-          <button onclick="addToCart('${escJs(m.id)}')" class="text-left bg-bgCard hover:bg-bgPanel border ${soldOut ? 'border-red-500/40 opacity-55' : 'border-white/10 hover:border-gold/50'} rounded-2xl p-2.5 flex flex-col justify-between gap-2 active:scale-[0.98] transition relative">
+          <button onclick="addToCart('${escJs(m.id)}')" class="text-left bg-bgCard hover:bg-bgPanel border ${soldOut ? 'border-red-500/40 opacity-55' : 'border-white/10 hover:border-gold/50'} rounded-2xl p-3 flex flex-col justify-between gap-2.5 active:scale-[0.98] transition relative min-h-[126px]">
             <div class="flex items-start justify-between gap-1.5">
               ${thumb}
               <div class="flex flex-col items-end gap-1">
-                <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${badgeCls}">${unitLabel}</span>
-                ${soldOut ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold">🔴 អស់</span>' : drinkStockTag}
+                <span class="text-xs px-2.5 py-0.5 rounded-full border font-extrabold ${badgeCls}">${unitLabel}</span>
+                ${soldOut ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold">🔴 អស់</span>' : drinkStockTag}
               </div>
             </div>
             <div>
-              <div class="font-bold text-xs sm:text-sm text-cream leading-snug line-clamp-2 ${soldOut ? 'line-through text-cream/55' : ''}">${escHtml(m.name)}</div>
-              <div class="flex items-center justify-between mt-1">
-                <span class="font-extrabold text-sm text-goldBright">${fmtUSD(m.price)}</span>
-                <span class="text-[10px] text-cream/45">${fmtKHR(m.price)}</span>
+              <div class="font-extrabold text-base sm:text-[17px] text-cream leading-snug line-clamp-2 ${soldOut ? 'line-through text-cream/55' : ''}">${escHtml(m.name)}</div>
+              ${hpMap ? '<div class="text-xs text-emerald-300 font-bold mt-0.5">🍜 រើសមី ៣ ប្រភេទក្នុងកន្ត្រក</div>' : ''}
+              <div class="flex flex-wrap items-baseline justify-between gap-1 mt-1.5">
+                <span class="font-extrabold text-base sm:text-lg text-goldBright">${fmtUSD(m.price)}</span>
+                <span class="text-xs sm:text-sm font-bold text-gold/90">${khrLabel}</span>
               </div>
             </div>
           </button>`;
@@ -2967,16 +2964,20 @@
         ? 'គ្រឿងថែមនឹងជាប់ជាមួយចាននេះផ្ទាល់ ដើម្បីឱ្យផ្ទះបាយដឹងច្បាស់'
         : 'ចុចបន្ថែមជាមុខដាច់ដោយឡែកចូលតុ';
 
-      const addons = state.menu.filter(m => /គ្រឿងថែម|addon|topping/i.test(String(m.category || '')));
+      let addons = state.menu.filter(m => /គ្រឿងថែម|addon|topping/i.test(String(m.category || '')));
+      if (targetBowl && targetBowl.businessUnit) {
+        const unitAddons = addons.filter(m => m.businessUnit === targetBowl.businessUnit);
+        if (unitAddons.length) addons = unitAddons;
+      }
       const list = addons.length ? addons : state.menu;
       document.getElementById('quick-addons-grid').innerHTML = list.map(m => `
         <button onclick="pickAddonFromModal('${escJs(m.id)}')"
-          class="bg-bgPanel hover:bg-white/10 border border-white/10 hover:border-amber-400/50 rounded-xl p-2.5 text-left flex flex-col gap-1.5 active:scale-95 transition">
-          <div class="flex items-center gap-2">
-            ${m.image ? `<img src="${escHtml(m.image)}" class="w-10 h-10 rounded-lg object-cover shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-xl">${escHtml(m.emoji || '🥢')}</span>` : `<span class="text-xl">${escHtml(m.emoji || '🥢')}</span>`}
+          class="bg-bgPanel hover:bg-white/10 border border-white/10 hover:border-amber-400/50 rounded-xl p-3 text-left flex flex-col gap-1.5 active:scale-95 transition">
+          <div class="flex items-center gap-2.5">
+            ${m.image ? `<img src="${escHtml(m.image)}" class="w-11 h-11 rounded-lg object-cover shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-2xl">${escHtml(m.emoji || '🥢')}</span>` : `<span class="text-2xl">${escHtml(m.emoji || '🥢')}</span>`}
             <div class="min-w-0">
-              <div class="text-xs font-bold text-cream truncate">${escHtml(m.name)}</div>
-              <div class="text-xs font-extrabold text-goldBright">${fmtUSD(m.price)}</div>
+              <div class="text-sm font-extrabold text-cream leading-snug line-clamp-2">${escHtml(m.name)}</div>
+              <div class="text-sm font-extrabold text-goldBright">${fmtKHR(m.price)} <span class="text-xs text-cream/60">(${fmtUSD(m.price)})</span></div>
             </div>
           </div>
         </button>`).join('');
@@ -3094,6 +3095,69 @@
     }
 
     // ==================== CART, SPICE 0-7, BROTHS & AUTO-MERGE ====================
+    const HOTPOT_NOODLE_PRICE_TABLE = {
+      WK_HP_BEEF:    { 'មីកញ្ចប់': 10000, 'មីសួរ': 10000, 'មីធ្វើដោយដៃ': 12000 },
+      WK_HP_CHICKEN: { 'មីកញ្ចប់': 10000, 'មីសួរ': 10000, 'មីធ្វើដោយដៃ': 12000 },
+      WK_HP_SEAFOOD: { 'មីកញ្ចប់': 12000, 'មីសួរ': 12000, 'មីធ្វើដោយដៃ': 13000 },
+      WK_HP_SPECIAL: { 'មីកញ្ចប់': 15000, 'មីសួរ': 15000, 'មីធ្វើដោយដៃ': 16000 }
+    };
+
+    function getHotPotNoodlePricesKhr(it) {
+      if (!it) return null;
+      const id = String(it.id || '');
+      if (HOTPOT_NOODLE_PRICE_TABLE[id]) return HOTPOT_NOODLE_PRICE_TABLE[id];
+      const nm = String(it.name || '');
+      // Only match base Sichuan Hot Pot bowls (not items that already baked the noodle type into name)
+      if (/(ស៊ីឈ័ន|សុីឈន័|ស៊ុបល័រ)/.test(nm) && !/(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/.test(nm)) {
+        if (/ពិសេស/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SPECIAL;
+        if (/គ្រឿងសមុទ្រ|សមុទ្យ/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SEAFOOD;
+        if (/មាន់ខ្មៅ/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_CHICKEN;
+        if (/សាច់គោ/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_BEEF;
+      }
+      return null;
+    }
+
+    function getSelectedHotPotNoodleType(it) {
+      if (!it) return '';
+      if (it.noodleType) return String(it.noodleType);
+      const m = String(it.note || '').match(/(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/);
+      return m ? m[1] : '';
+    }
+
+    function selectHotPotNoodleType(idx, noodleLabel) {
+      const table = getActiveTable();
+      const it = table.items[idx];
+      if (!it) return;
+      const priceMap = getHotPotNoodlePricesKhr(it);
+      const rate = state.settings.exchangeRate || 4000;
+      if (priceMap && priceMap[noodleLabel]) {
+        it.price = Number((priceMap[noodleLabel] / rate).toFixed(2));
+      }
+      it.noodleType = noodleLabel;
+      let parts = String(it.note || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(p => p && !/^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)$/.test(p));
+      parts.unshift(noodleLabel);
+      it.note = parts.join(', ');
+      if ((Number(it.sentQty) || 0) > 0) {
+        showToast(`⚠️ ចំណាំ៖ "${it.name}" ផ្ញើទៅផ្ទះបាយរួចហើយ — សូមប្រាប់ផ្ទះបាយបើប្តូរប្រភេទមី!`, 'info');
+      }
+      if (mergeDuplicateCartRows(table)) {
+        showToast('🔗 បានបូកបញ្ចូលមុខម្ហូបដូចគ្នាជាជួរតែមួយ!', 'info');
+      }
+      saveState(true, table.id, false);
+      renderCart();
+      renderInlineTableStrip();
+    }
+
+    function findMissingHotPotNoodleItem(items) {
+      return (Array.isArray(items) ? items : []).find(it => {
+        const pm = getHotPotNoodlePricesKhr(it);
+        return Boolean(pm && !getSelectedHotPotNoodleType(it));
+      }) || null;
+    }
+
     function getItemSignature(it) {
       const normNote = String(it.note || '')
         .split(',')
@@ -3108,7 +3172,8 @@
             .join('|')
         : '';
       const splitPart = (it.splitKey && !normNote && !normAddons) ? `||SPLIT:${it.splitKey}` : '';
-      return `${String(it.id)}||${normNote}||${normAddons}${splitPart}`;
+      const nt = getSelectedHotPotNoodleType(it);
+      return `${String(it.id)}||${nt}||${(Number(it.price) || 0).toFixed(2)}||${normNote}||${normAddons}${splitPart}`;
     }
 
     function mergeDuplicateCartRows(table) {
@@ -3221,6 +3286,7 @@
         sentQty: splitSent,
         isSplitBowl: true,
         splitKey: 'S' + Date.now() + Math.random().toString(36).slice(2, 5),
+        noodleType: '',
         note: '',
         addons: []
       });
@@ -3293,8 +3359,8 @@
         document.getElementById('note-item-sub').textContent = 'មីហឹរ — ជ្រើសកម្រិតហឹរ ឬកំណត់សម្គាល់បន្ថែម';
         chips = ['ហឹរ 0', 'ហឹរ 0.5', 'ហឹរ 1', 'ហឹរ 2', 'ហឹរ 3', 'ហឹរ 5', 'ហឹរ 7', ...presets.noodle];
       } else if (kind === 'HOTPOT') {
-        document.getElementById('note-item-sub').textContent = 'Hot Pot — ជ្រើសទឹកស៊ុប ឬកំណត់សម្គាល់បន្ថែម';
-        chips = ['ម៉ាឡា', 'ស៊ុបថ្លា', 'ផ្សិត', 'ប៉េងប៉ោះ', 'ឆ្នាំងភ្លោះ', ...presets.hotpot];
+        document.getElementById('note-item-sub').textContent = 'Hot Pot (ស៊ីឈ័ន) — ជ្រើសកំណត់សម្គាល់បន្ថែម';
+        chips = [...presets.hotpot];
       } else if (kind === 'ADDON') {
         document.getElementById('note-item-sub').textContent = 'គ្រឿងថែម — ជ្រើសរបៀបរៀបចំ (គ្មានកម្រិតហឹរ)';
         chips = [...presets.addon];
@@ -3444,39 +3510,68 @@
 
           const renderPresetPills = (arr, activeCls) => arr.map(tag => {
             const on = (it.note || '').includes(tag);
-            return `<button onclick="quickSetTag(${idx}, '${escJs(tag)}', null)" class="px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${on ? activeCls : 'bg-bgCard text-cream/70 border border-white/10 hover:border-gold/40'}">${escHtml(tag)}</button>`;
+            return `<button onclick="quickSetTag(${idx}, '${escJs(tag)}', null)" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${on ? activeCls : 'bg-bgCard text-cream/80 border border-white/10 hover:border-gold/40'}">${escHtml(tag)}</button>`;
           }).join('');
 
           let chipsHtml = '';
           if (kind === 'NOODLE') {
             const levels = ['0', '0.5', '1', '2', '3', '4', '5', '6', '7'];
-            chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
+            chipsHtml = `<div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
               ${levels.map(lv => {
                 const tag = 'ហឹរ ' + lv;
                 const on = (it.note || '').includes(tag);
-                return `<button onclick="quickSetTag(${idx}, '${tag}', /^ហឹរ\\s*\\d+(\\.\\d+)?$/i)" class="px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${on ? 'bg-noodle text-bgMain' : 'bg-bgCard text-cream/70 border border-white/10'}">${lv === '0' ? '0' : '🌶️' + lv}</button>`;
+                return `<button onclick="quickSetTag(${idx}, '${tag}', /^ហឹរ\\s*\\d+(\\.\\d+)?$/i)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${on ? 'bg-noodle text-bgMain shadow' : 'bg-bgCard text-cream/85 border border-white/15'}">${lv === '0' ? '0' : '🌶️ ' + lv}</button>`;
               }).join('')}
               ${renderPresetPills(notePresets.noodle, 'bg-goldBright text-bgMain')}
             </div>`;
           } else if (kind === 'HOTPOT') {
-            const broths = ['ម៉ាឡា', 'ស៊ុបថ្លា', 'ផ្សិត', 'ប៉េងប៉ោះ', 'ឆ្នាំងភ្លោះ'];
-            chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
-              ${broths.map(br => {
-                const on = (it.note || '').includes(br);
-                return `<button onclick="quickSetTag(${idx}, '${br}', /^(ម៉ាឡា|ស៊ុបថ្លា|ផ្សិត|ប៉េងប៉ោះ|ឆ្នាំងភ្លោះ)$/)" class="px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${on ? 'bg-hotpot text-bgMain' : 'bg-bgCard text-cream/70 border border-white/10'}">🍲${br}</button>`;
-              }).join('')}
-              ${renderPresetPills(notePresets.hotpot, 'bg-goldBright text-bgMain')}
-            </div>`;
+            const hpPrices = getHotPotNoodlePricesKhr(it);
+            const curNoodle = getSelectedHotPotNoodleType(it);
+            if (hpPrices) {
+              const hpOpts = [
+                { key: 'មីកញ្ចប់', icon: '🍜' },
+                { key: 'មីសួរ', icon: '🥢' },
+                { key: 'មីធ្វើដោយដៃ', icon: '👐' }
+              ];
+              chipsHtml = `
+                <div class="rounded-xl p-2 mt-0.5 border ${curNoodle ? 'bg-hotpot/10 border-hotpot/40' : 'bg-red-500/15 border-red-400/70'}">
+                  <div class="text-xs font-extrabold mb-1.5 ${curNoodle ? 'text-emerald-300' : 'text-red-300'}">
+                    ${curNoodle ? `✅ ប្រភេទមី៖ ${escHtml(curNoodle)}` : '⚠️ ចុចរើសប្រភេទមី (បង្ខំឱ្យរើស)៖'}
+                  </div>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    ${hpOpts.map(op => {
+                      const on = curNoodle === op.key;
+                      const khrP = hpPrices[op.key] || 0;
+                      return `<button onclick="selectHotPotNoodleType(${idx}, '${escJs(op.key)}')" class="px-2 py-2 rounded-lg text-xs sm:text-sm font-extrabold text-center transition leading-tight ${on ? 'bg-hotpot text-bgMain shadow ring-2 ring-emerald-200' : 'bg-bgCard text-cream border border-white/15 hover:border-hotpot'}">
+                        <div>${op.icon} ${escHtml(op.key)}</div>
+                        <div class="text-[11px] font-bold mt-0.5 ${on ? 'text-bgMain/85' : 'text-goldBright'}">${khrP.toLocaleString()}៛</div>
+                      </button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
+                  ${renderPresetPills(notePresets.hotpot, 'bg-goldBright text-bgMain')}
+                </div>`;
+            } else {
+              const broths = ['ម៉ាឡា', 'ស៊ុបថ្លា', 'ផ្សិត', 'ប៉េងប៉ោះ', 'ឆ្នាំងភ្លោះ'];
+              chipsHtml = `<div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
+                ${broths.map(br => {
+                  const on = (it.note || '').includes(br);
+                  return `<button onclick="quickSetTag(${idx}, '${br}', /^(ម៉ាឡា|ស៊ុបថ្លា|ផ្សិត|ប៉េងប៉ោះ|ឆ្នាំងភ្លោះ)$/)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${on ? 'bg-hotpot text-bgMain' : 'bg-bgCard text-cream/85 border border-white/15'}">🍲 ${br}</button>`;
+                }).join('')}
+                ${renderPresetPills(notePresets.hotpot, 'bg-goldBright text-bgMain')}
+              </div>`;
+            }
           } else if (kind === 'ADDON') {
-            chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
+            chipsHtml = `<div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
               ${renderPresetPills(notePresets.addon, 'bg-amber-400 text-bgMain')}
             </div>`;
           } else if (kind === 'SNACK') {
-            chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
+            chipsHtml = `<div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
               ${renderPresetPills(notePresets.snack, 'bg-pink-400 text-bgMain')}
             </div>`;
           } else if (kind === 'DRINK') {
-            chipsHtml = `<div class="flex items-center gap-1 overflow-x-auto pt-0.5">
+            chipsHtml = `<div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
               ${renderPresetPills(notePresets.drink, 'bg-sky-400 text-bgMain')}
             </div>`;
           }
@@ -3495,7 +3590,7 @@
           const nestedAddonsHtml = hasAddons
             ? `<div class="pl-2.5 border-l-2 border-amber-400/60 flex flex-col gap-1 mt-0.5">
                 ${it.addons.map((ad, aIdx) => `
-                  <div class="flex items-center justify-between gap-1.5 text-[11px] px-2 py-1 rounded-lg bg-amber-500/12 text-amber-100 border border-amber-400/30">
+                  <div class="flex items-center justify-between gap-1.5 text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-amber-500/12 text-amber-100 border border-amber-400/30 font-semibold">
                     <span class="truncate">+ ${escHtml(ad.name)} <b class="text-amber-300">(${fmtUSD(ad.price * ad.qty)})</b></span>
                     <div class="flex items-center gap-1 shrink-0">
                       <button onclick="updateNestedAddonQty(${idx}, ${aIdx}, -1)" class="w-5 h-5 rounded bg-bgCard text-cream font-bold leading-none">-</button>
@@ -3508,26 +3603,27 @@
             : '';
 
           return `
-            <div class="bg-bgPanel rounded-xl p-2.5 border border-white/5 flex flex-col gap-1.5">
-              <div class="flex items-center justify-between gap-1.5">
+            <div class="bg-bgPanel rounded-xl p-3 border border-white/10 flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0 flex-1 cursor-pointer" onclick="openNoteModal(${idx})">
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span>
-                    <span class="text-xs sm:text-sm font-bold text-cream truncate">${escHtml(it.name)}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotCls}"></span>
+                    <span class="text-base sm:text-[17px] font-extrabold text-cream truncate">${escHtml(it.name)}</span>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-cream/55">
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1 text-xs sm:text-sm text-cream/70 font-semibold">
                     ${priceBreakdownHtml}
-                    ${unsent > 0 ? `<span class="text-amber-400">• ថ្មី (${unsent})</span>` : `<span class="text-hotpot">• ផ្ញើរួច ✓</span>`}
-                    ${it.note ? `<span class="text-goldBright bg-gold/15 border border-gold/30 px-1.5 py-0.2 rounded">📝 ${escHtml(it.note)}</span>` : ''}
+                    <span class="text-gold/80 text-xs">(${fmtKHR(lineTotal)})</span>
+                    ${unsent > 0 ? `<span class="text-amber-400 font-bold">• ថ្មី (${unsent})</span>` : `<span class="text-hotpot font-bold">• ផ្ញើរួច ✓</span>`}
+                    ${it.note ? `<span class="text-goldBright bg-gold/15 border border-gold/30 px-2 py-0.5 rounded-md text-xs font-bold">📝 ${escHtml(it.note)}</span>` : ''}
                   </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  ${isMainDish ? `<button onclick="openQuickAddonsModal(${idx})" title="ថែមគ្រឿងថែមចូលចាននេះ" class="px-1.5 h-7 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] font-bold">+ថែម</button>` : ''}
-                  ${it.qty > 1 ? `<button onclick="splitCartBowl(${idx})" title="បំបែក ១ ចាន/ឆ្នាំង" class="w-6 h-7 rounded-lg bg-bgCard border border-amber-400/30 text-amber-300 text-[11px] font-bold">✂️</button>` : ''}
-                  <button onclick="openNoteModal(${idx})" title="កត់ចំណាំ" class="w-6 h-7 rounded-lg bg-bgCard border border-gold/25 text-gold text-[11px]">📝</button>
-                  <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-7 rounded-lg bg-bgCard border border-white/10 text-cream font-bold">-</button>
-                  <span class="w-5 text-center text-xs font-bold">${it.qty}</span>
-                  <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-7 rounded-lg bg-bgCard border border-white/10 text-cream font-bold">+</button>
+                  ${isMainDish ? `<button onclick="openQuickAddonsModal(${idx})" title="ថែមគ្រឿងថែមចូលចាននេះ" class="px-2 h-8 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 text-xs font-extrabold">+ថែម</button>` : ''}
+                  ${it.qty > 1 ? `<button onclick="splitCartBowl(${idx})" title="បំបែក ១ ចាន/ឆ្នាំង" class="w-7 h-8 rounded-lg bg-bgCard border border-amber-400/35 text-amber-300 text-xs font-bold">✂️</button>` : ''}
+                  <button onclick="openNoteModal(${idx})" title="កត់ចំណាំ" class="w-7 h-8 rounded-lg bg-bgCard border border-gold/30 text-gold text-xs">📝</button>
+                  <button onclick="updateCartQty(${idx}, -1)" class="w-8 h-8 rounded-lg bg-bgCard border border-white/15 text-cream text-base font-extrabold">-</button>
+                  <span class="w-6 text-center text-sm font-extrabold">${it.qty}</span>
+                  <button onclick="updateCartQty(${idx}, 1)" class="w-8 h-8 rounded-lg bg-bgCard border border-white/15 text-cream text-base font-extrabold">+</button>
                 </div>
               </div>
               ${nestedAddonsHtml}
@@ -3691,6 +3787,14 @@
     function sendToKitchen(silentIfNone = false, targetItems = null, opts = {}) {
       const table = getActiveTable();
       const itemsToProcess = Array.isArray(targetItems) ? targetItems : table.items;
+      if (!opts.skipPrint) {
+        const missingHp = findMissingHotPotNoodleItem(itemsToProcess.filter(it => (it.qty - (it.sentQty || 0)) > 0));
+        if (missingHp) {
+          showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHp.name}" ជាមុនសិន!`, 'error');
+          scrollToCart();
+          return [];
+        }
+      }
       const priorSentStations = new Set();
       table.items.forEach(it => {
         if ((it.sentQty || 0) > 0) {
@@ -3848,6 +3952,12 @@
       const table = getActiveTable();
       if (!table.items.length) {
         showToast('សូមជ្រើសរើសមុខម្ហូបមុនពេលគិតលុយ!', 'error');
+        return;
+      }
+      const missingHpCo = findMissingHotPotNoodleItem(getScopedCartItems(table.items, scope));
+      if (missingHpCo) {
+        showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHpCo.name}" មុនគិតលុយ!`, 'error');
+        scrollToCart();
         return;
       }
 
@@ -9050,6 +9160,6 @@ function importBackupJSON(e) {
 }
   </script>
   <div id="dedicated-print-root" class="hidden"></div>
-  <script src="wukong_pro_suite_v50.js?v=51"></script>
+  <script src="wukong_pro_suite_v50.js?v=52"></script>
 </body>
 </html>
