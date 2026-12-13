@@ -5,6 +5,11 @@ on:
     branches: [ main, master ]
     paths:
       - 'desktop-app/**'
+      - 'pos_2in1_wukong.html'
+      - 'wukong_order_sheet_a4.html'
+      - 'sw_2in1.js'
+      - 'manifest_2in1.json'
+      - '.github/workflows/build-windows-exe.yml'
   workflow_dispatch:
 
 permissions:
@@ -24,15 +29,12 @@ jobs:
         with:
           node-version: 20
 
-      - name: Copy latest POS & Pro Suite files into desktop-app/web
+      - name: Copy latest WuKong POS files into desktop-app/www
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path desktop-app/web | Out-Null
-          foreach ($f in @('pos_2in1_wukong.html','index.html','wukong_pro_suite_v50.js','print_2in1.js','sync_2in1.js','admin_2in1.js','sw_2in1.js','manifest_2in1.json','icon-192.png','icon-512.png')) {
-            if (Test-Path $f) { Copy-Item $f desktop-app/web/ -Force }
-          }
-          if (Test-Path 'wukong_pro_suite_v50.js') {
-            Copy-Item 'wukong_pro_suite_v50.js' desktop-app/wukong_pro_suite_v50.js -Force
+          New-Item -ItemType Directory -Force -Path desktop-app/www | Out-Null
+          foreach ($f in @('pos_2in1_wukong.html','wukong_order_sheet_a4.html','index.html','sw_2in1.js','manifest_2in1.json','icon-192.png','icon-512.png')) {
+            if (Test-Path $f) { Copy-Item $f desktop-app/www/ -Force }
           }
 
       - name: Auto-embed GitHub Repo & Version for Zero-Click Auto-Update
@@ -40,7 +42,7 @@ jobs:
         run: |
           $pkgPath = "desktop-app/package.json"
           $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-          $pkg.version = "3.5.${{ github.run_number }}"
+          $pkg.version = "3.6.${{ github.run_number }}"
           $pkg | Add-Member -NotePropertyName "githubRepo" -NotePropertyValue "${{ github.repository }}" -Force
           $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
 
@@ -61,6 +63,6 @@ jobs:
       - name: Publish GitHub Release (for Silent App Auto-Update)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.5.${{ github.run_number }}
-          name: WuKong POS v3.5.${{ github.run_number }}
+          tag_name: v3.6.${{ github.run_number }}
+          name: WuKong POS v3.6.${{ github.run_number }}
           files: desktop-app/dist/*.exe

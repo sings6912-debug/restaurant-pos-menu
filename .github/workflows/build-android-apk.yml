@@ -6,6 +6,7 @@ on:
     branches: [ main, master ]
     paths:
       - 'pos_2in1_wukong.html'
+      - 'wukong_order_sheet_a4.html'
       - 'manifest_2in1.json'
       - 'icon-192.png'
       - 'icon-512.png'
@@ -36,6 +37,8 @@ jobs:
           mkdir -p android-app/www
           cp pos_2in1_wukong.html android-app/www/index.html
           cp pos_2in1_wukong.html android-app/www/pos_2in1_wukong.html
+          [ -f wukong_order_sheet_a4.html ] && cp wukong_order_sheet_a4.html android-app/www/wukong_order_sheet_a4.html || true
+          [ -f sw_2in1.js ] && cp sw_2in1.js android-app/www/sw_2in1.js || true
           cp manifest_2in1.json android-app/www/manifest_2in1.json
           cp icon-192.png android-app/www/icon-192.png
           cp icon-512.png android-app/www/icon-512.png
