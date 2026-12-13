@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.5.0';
+const APP_ENGINE_VERSION = '3.6.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -52,7 +52,8 @@ let updaterWindow = null;
 let activePort = PREFERRED_PORT;
 let detectedWebRoot = null;
 let detectedEntryFile = null;
-let printQueue = Promise.resolve();
+let renderQueue = Promise.resolve();
+const printerTargetQueues = new Map();
 let lastUpdateState = {
   checking: false,
   downloading: false,
@@ -323,7 +324,7 @@ async function syncPosHtmlFromGitHub(cfg) {
   const repo = String((cfg && cfg.githubRepo) || '').trim();
   if (!repo || !repo.includes('/')) return false;
   const branches = ['main', 'master'];
-  const filesToSync = ['pos_2in1_wukong.html', 'wukong_pro_suite_v50.js', 'print_2in1.js', 'sync_2in1.js', 'admin_2in1.js'];
+  const filesToSync = ['pos_2in1_wukong.html', 'wukong_order_sheet_a4.html', 'sw_2in1.js', 'manifest_2in1.json'];
   const cacheDir = getPosCacheDir();
   let updatedAny = false;
   let activeBranch = '';
@@ -577,30 +578,51 @@ $bytes = [System.IO.File]::ReadAllBytes('${safeBin}')
   });
 }
 
-function sendRawToLanPrinter(ip, port, buffer) {
+function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 3000) {
+  const tMs = Math.max(1500, Math.min(6000, Number(timeoutMs) || 3000));
   const attemptConnect = () => new Promise((resolve, reject) => {
     const sock = new net.Socket();
     let settled = false;
+    let hardTimer = null;
     const done = (err) => {
       if (settled) return;
       settled = true;
+      if (hardTimer) clearTimeout(hardTimer);
+      try { sock.removeAllListeners(); } catch (_) {}
       try { sock.destroy(); } catch (_) {}
       if (err) reject(err);
       else resolve();
     };
-    sock.setTimeout(3500);
+    hardTimer = setTimeout(() => {
+      const e = new Error(`LAN printer offline/timeout at ${ip}:${port}`);
+      e.isTimeout = true;
+      done(e);
+    }, tMs + 2500);
+    sock.setTimeout(tMs);
     sock.setNoDelay(true);
-    sock.on('timeout', () => done(new Error(`LAN printer offline/timeout at ${ip}:${port}`)));
-    sock.on('error', (err) => done(new Error(`LAN error ${ip}:${port} (${err.message})`)));
+    sock.on('timeout', () => {
+      const e = new Error(`LAN printer offline/timeout at ${ip}:${port}`);
+      e.isTimeout = true;
+      done(e);
+    });
+    sock.on('error', (err) => {
+      const e = new Error(`LAN error ${ip}:${port} (${err.message})`);
+      e.code = err && err.code;
+      done(e);
+    });
     sock.connect(port, ip, () => {
+      sock.setTimeout(tMs + 1500);
       sock.write(buffer, () => {
-        sock.end();
-        setTimeout(() => done(null), 150);
+        try { sock.end(); } catch (_) {}
+        setTimeout(() => done(null), 120);
       });
     });
   });
 
-  return attemptConnect().catch(() => new Promise((r) => setTimeout(r, 250)).then(attemptConnect));
+  return attemptConnect().catch((err) => {
+    if (err && err.isTimeout) throw err;
+    return new Promise((r) => setTimeout(r, 200)).then(attemptConnect);
+  });
 }
 
 function scanLanPrinters() {
@@ -748,11 +770,14 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) 
     }
   });
 
-  try {
+  const runCapture = async () => {
     await win.loadFile(tmpHtml);
     win.webContents.setZoomFactor(2.0);
-    await win.webContents.executeJavaScript('document.fonts ? document.fonts.ready.then(() => true) : true').catch(() => {});
-    await new Promise((r) => setTimeout(r, 120));
+    await Promise.race([
+      win.webContents.executeJavaScript('document.fonts ? document.fonts.ready.then(() => true) : true').catch(() => {}),
+      new Promise((r) => setTimeout(r, 700))
+    ]);
+    await new Promise((r) => setTimeout(r, 90));
 
     const cssHeight = await win.webContents.executeJavaScript(
       'Math.max(100, Math.ceil((document.body && document.body.scrollHeight) || 240))'
@@ -762,15 +787,26 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) 
     if (useOffscreen && typeof win.webContents.invalidate === 'function') {
       win.webContents.invalidate();
     }
-    await new Promise((r) => setTimeout(r, 240));
+    await new Promise((r) => setTimeout(r, 180));
 
     const rawImg = await win.webContents.capturePage();
     const normImg = rawImg.resize({ width: 576 });
     const size = normImg.getSize();
     const bgra = normImg.toBitmap({ scaleFactor: 1.0 });
     return bgraToEscStar24(bgra, size.width, size.height, 576, enableBeep, isVoid);
+  };
+
+  let capTimer = null;
+  try {
+    return await Promise.race([
+      runCapture(),
+      new Promise((_, reject) => {
+        capTimer = setTimeout(() => reject(new Error('Receipt render timeout (8s)')), 8000);
+      })
+    ]);
   } finally {
-    try { win.destroy(); } catch (_) {}
+    if (capTimer) clearTimeout(capTimer);
+    try { if (!win.isDestroyed()) win.destroy(); } catch (_) {}
   }
 }
 
@@ -794,12 +830,12 @@ async function renderHtmlToEscPos(htmlContent, plainText, enableBeep, fontPx, is
   }
 }
 
-async function sendToSingleTarget(target, escBuf, enableBeep) {
+async function sendToSingleTarget(target, escBuf, timeoutMs = 3000) {
   const m = target.match(IP_REGEX);
   if (m) {
     const ip = m[1];
     const port = m[2] ? parseInt(m[2], 10) : 9100;
-    await sendRawToLanPrinter(ip, port, escBuf);
+    await sendRawToLanPrinter(ip, port, escBuf, timeoutMs);
     return `LAN ${ip}:${port}`;
   } else {
     const resolved = await resolveWindowsPrinterName(target);
@@ -808,12 +844,19 @@ async function sendToSingleTarget(target, escBuf, enableBeep) {
   }
 }
 
+function enqueueForTarget(target, fn) {
+  const key = String(target || 'default').trim().toLowerCase();
+  const prev = printerTargetQueues.get(key) || Promise.resolve();
+  const next = prev.then(fn, fn);
+  printerTargetQueues.set(key, next.catch(() => {}));
+  return next;
+}
+
 function collectPrintTargets(payload, cfg) {
   const rawPrinter = String((payload && payload.printer) || '').trim();
   const station = String((payload && (payload.station || payload.printerStation)) || '').trim().toUpperCase();
   const isSingleTest = Boolean(payload && payload.singleTest);
 
-  // Support comma-separated multiple printers inside any single station box!
   const targets = [];
   rawPrinter.split(/[,;]+/).forEach((part) => {
     const t = part.trim();
@@ -822,7 +865,6 @@ function collectPrintTargets(payload, cfg) {
     }
   });
 
-  // Auto fan-out to any ENABLED extra printers linked to this station or ALL (unless singleTest)
   if (!isSingleTest && cfg && Array.isArray(cfg.printersList)) {
     cfg.printersList.forEach((p) => {
       if (!p || p.enabled === false || !p.target) return;
@@ -838,38 +880,34 @@ function collectPrintTargets(payload, cfg) {
   return targets;
 }
 
-function enqueuePrint(payload, cfg) {
-  const job = async () => {
-    const html = (payload && (payload.html || payload.fullHtml)) || '';
-    const text = (payload && payload.text) || '';
-    const enableBeep = (payload && payload.beep !== undefined) ? Boolean(payload.beep) : Boolean(cfg.beepEnabled);
-    const isVoid = Boolean(payload && payload.isVoid);
-    const fontPx = (payload && payload.fontPx) || (cfg && cfg.receiptFontPx) || 15;
-    const targets = collectPrintTargets(payload, cfg);
-    if (!targets.length) throw new Error('គ្មានឈ្មោះម៉ាស៊ីនព្រីន ឬ IP ទេ');
+async function enqueuePrint(payload, cfg) {
+  const html = (payload && (payload.html || payload.fullHtml)) || '';
+  const text = (payload && payload.text) || '';
+  const enableBeep = (payload && payload.beep !== undefined) ? Boolean(payload.beep) : Boolean(cfg.beepEnabled);
+  const isVoid = Boolean(payload && payload.isVoid);
+  const fontPx = (payload && payload.fontPx) || (cfg && cfg.receiptFontPx) || 15;
+  const timeoutMs = Number(payload && payload.timeoutMs) || 3000;
+  const targets = collectPrintTargets(payload, cfg);
+  if (!targets.length) throw new Error('គ្មានឈ្មោះម៉ាស៊ីនព្រីន ឬ IP ទេ');
 
-    const escBuf = await renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid);
-    const okList = [];
-    const errList = [];
+  const renderTask = () => renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid);
+  const escBufPromise = renderQueue.then(renderTask, renderTask);
+  renderQueue = escBufPromise.catch(() => {});
+  const escBuf = await escBufPromise;
 
-    for (const target of targets) {
-      try {
-        const resLabel = await sendToSingleTarget(target, escBuf, enableBeep);
-        okList.push(resLabel);
-      } catch (e) {
-        errList.push(`${target}: ${e.message}`);
-      }
-    }
+  const okList = [];
+  const errList = [];
+  await Promise.all(targets.map((target) =>
+    enqueueForTarget(target, () => sendToSingleTarget(target, escBuf, timeoutMs))
+      .then((resLabel) => okList.push(resLabel))
+      .catch((e) => errList.push(`${target}: ${e.message}`))
+  ));
 
-    if (!okList.length && errList.length) {
-      throw new Error(errList.join(' | '));
-    }
-    const suffix = errList.length ? ` (Warning: ${errList.join('; ')})` : '';
-    return `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`;
-  };
-  const next = printQueue.then(job, job);
-  printQueue = next.catch(() => {});
-  return next;
+  if (!okList.length && errList.length) {
+    throw new Error(errList.join(' | '));
+  }
+  const suffix = errList.length ? ` (Warning: ${errList.join('; ')})` : '';
+  return `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`;
 }
 
 // ============================================================================
@@ -1624,6 +1662,7 @@ function buildAppMenu() {
     { label: '🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (ថែម / ថយ / ប៊ីប)', click: () => openPrinterManagerWindow() },
     { label: '🔄 ពិនិត្យ Update App (Auto-Update)', click: () => openUpdaterWindow() },
     { label: '⚡ ទាញកូដ POS ថ្មីពី GitHub ភ្លាម (មិនបាច់ដំឡើង .exe)', click: () => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}) },
+    { label: '🧹 សម្អាតជួរព្រីន (Reset Print Queue)', click: () => { renderQueue = Promise.resolve(); printerTargetQueues.clear(); dialog.showMessageBox(mainWindow, { type: 'info', title: 'WuKong POS', message: 'បានសម្អាតជួរព្រីនឡើងវិញរួចរាល់!' }); } },
     { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && mainWindow.webContents.reloadIgnoringCache() }
   ];
   if (detectedWebRoot && detectedEntryFile) {
@@ -1682,21 +1721,24 @@ function createMainWindow() {
     }
     if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
       mainWindow.webContents.executeJavaScript(buildInjectedPosPlugin(activePort)).catch(() => {});
-      const proCandidates = [
-        path.join(getPosCacheDir(), 'wukong_pro_suite_v50.js'),
-        path.join(__dirname, 'wukong_pro_suite_v50.js'),
-        path.join(__dirname, 'web', 'wukong_pro_suite_v50.js'),
-        path.join(process.resourcesPath || '', 'web', 'wukong_pro_suite_v50.js'),
-        path.join(__dirname, '..', 'wukong_pro_suite_v50.js')
-      ];
-      for (const pFile of proCandidates) {
-        try {
-          if (fs.existsSync(pFile)) {
-            mainWindow.webContents.executeJavaScript(fs.readFileSync(pFile, 'utf8')).catch(() => {});
-            break;
-          }
-        } catch (_) {}
-      }
+      mainWindow.webContents.executeJavaScript('Boolean(window.__WUKONG_PRO_SUITE_V50__)').then((alreadyInlined) => {
+        if (alreadyInlined) return;
+        const proCandidates = [
+          path.join(getPosCacheDir(), 'wukong_pro_suite_v50.js'),
+          path.join(__dirname, 'wukong_pro_suite_v50.js'),
+          path.join(__dirname, 'www', 'wukong_pro_suite_v50.js'),
+          path.join(process.resourcesPath || '', 'www', 'wukong_pro_suite_v50.js'),
+          path.join(__dirname, '..', 'wukong_pro_suite_v50.js')
+        ];
+        for (const pFile of proCandidates) {
+          try {
+            if (fs.existsSync(pFile)) {
+              mainWindow.webContents.executeJavaScript(fs.readFileSync(pFile, 'utf8')).catch(() => {});
+              break;
+            }
+          } catch (_) {}
+        }
+      }).catch(() => {});
     }
   });
 

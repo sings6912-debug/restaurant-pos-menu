@@ -12,6 +12,7 @@ if %errorlevel% neq 0 (
 echo [1/3] Copying latest WuKong 2-in-1 POS files into desktop-app\www\ ...
 if not exist "www" mkdir www
 copy /Y "..\pos_2in1_wukong.html" "www\pos_2in1_wukong.html" >nul
+if exist "..\wukong_order_sheet_a4.html" copy /Y "..\wukong_order_sheet_a4.html" "www\wukong_order_sheet_a4.html" >nul
 copy /Y "..\manifest_2in1.json" "www\manifest_2in1.json" >nul
 copy /Y "..\sw_2in1.js" "www\sw_2in1.js" >nul
 copy /Y "..\icon-192.png" "www\icon-192.png" >nul

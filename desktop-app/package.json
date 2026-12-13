@@ -1,6 +1,6 @@
 {
   "name": "wukong-pos-2in1-desktop",
-  "version": "1.28.0",
+  "version": "3.6.0",
   "description": "SKM POS 2-in-1 Desktop App (Spicy Noodle + Hot Pot) with Built-in Silent Khmer 5-Station Print Bridge",
   "main": "main.js",
   "scripts": {

@@ -365,6 +365,9 @@
             <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
             </button>
+            <button onclick="window.open('./wukong_order_sheet_a4.html', '_blank'); toggleSidebar(false);" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-amber-300 hover:bg-white/5 transition">
+              <span>📄</span> <span>ព្រីនតារាងកម្ម៉ង់ (2×A5 / A4)</span>
+            </button>
             <button onclick="openShiftCloseModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition mt-1">
               <span>✈️</span> <span>បិទបញ្ជីវេន (ផ្ញើ Telegram)</span>
             </button>
@@ -391,7 +394,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v54</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v55</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1782,6 +1785,40 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: MANDATORY DELETE PIN + VOID REASON ==================== -->
+  <div id="modal-delete-pin" class="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-red-500/45 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 id="dpin-title" class="font-bold text-red-300 text-sm sm:text-base">🔒 បញ្ចូល PIN ដើម្បីលុប</h3>
+        <button type="button" onclick="closeModal('modal-delete-pin')" class="text-cream/60 hover:text-white">✕</button>
+      </div>
+      <p id="dpin-msg" class="text-xs text-cream/75 mb-2.5 leading-relaxed"></p>
+      <input id="dpin-reason" type="text" placeholder="មូលហេតុលុប (ឧ. ភ្ញៀវដូរចិត្ត / ច្រឡំមី)..." class="hidden w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-xs text-cream mb-2.5 focus:outline-none focus:border-gold" />
+      <input id="dpin-input" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="••••"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();submitDeletePinModal();}"
+        class="pin-mask-input w-full text-center tracking-[0.5em] text-xl font-bold bg-bgPanel border border-red-400/35 rounded-xl py-2.5 mb-2 text-cream focus:outline-none focus:border-red-400" />
+      <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+        <button type="button" onclick="tapDeletePinKey('1')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">1</button>
+        <button type="button" onclick="tapDeletePinKey('2')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">2</button>
+        <button type="button" onclick="tapDeletePinKey('3')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">3</button>
+        <button type="button" onclick="tapDeletePinKey('4')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">4</button>
+        <button type="button" onclick="tapDeletePinKey('5')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">5</button>
+        <button type="button" onclick="tapDeletePinKey('6')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">6</button>
+        <button type="button" onclick="tapDeletePinKey('7')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">7</button>
+        <button type="button" onclick="tapDeletePinKey('8')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">8</button>
+        <button type="button" onclick="tapDeletePinKey('9')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">9</button>
+        <button type="button" onclick="tapDeletePinKey('C')" class="py-2 rounded-lg bg-red-500/15 border border-red-400/30 text-red-300 font-bold text-xs">សម្អាត</button>
+        <button type="button" onclick="tapDeletePinKey('0')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">0</button>
+        <button type="button" onclick="tapDeletePinKey('B')" class="py-2 rounded-lg bg-bgPanel border border-white/10 font-bold text-sm hover:bg-white/10">⌫</button>
+      </div>
+      <div id="dpin-error" class="text-xs text-red-400 text-center mb-2 hidden">លេខកូដ PIN មិនត្រឹមត្រូវទេ!</div>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeModal('modal-delete-pin')" class="flex-1 py-2.5 rounded-xl bg-bgPanel text-cream/80 text-xs font-bold">បោះបង់</button>
+        <button type="button" onclick="submitDeletePinModal()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs">✅ បញ្ជាក់លុប</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CUSTOM CONFIRM ==================== -->
   <div id="modal-confirm" class="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-red-500/30 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
@@ -2132,7 +2169,34 @@
         return { ok: false, message: `លេខកូដ PIN មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
       }
 
-      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, touchActivity, lock, verifyAndUnlock });
+      async function verifyPinOnly(enteredPin) {
+        const now = Date.now();
+        if (now < lockedUntilTs) {
+          const secs = Math.ceil((lockedUntilTs - now) / 1000);
+          return { ok: false, locked: true, message: `🔒 បញ្ចូលខុសច្រើនដង! សូមរង់ចាំ ${secs} វិនាទីទៀត។` };
+        }
+        const storedHash = await ensureMigrated();
+        const parts = storedHash.split(':');
+        if (parts.length !== 3) return { ok: false, message: 'លេខកូដ PIN មិនត្រឹមត្រូវទេ!' };
+        const candidate = await hashPin(enteredPin, parts[1]);
+        if (candidate === storedHash) {
+          failedAttempts = 0;
+          lockedUntilTs = 0;
+          persistLockState();
+          return { ok: true };
+        }
+        failedAttempts += 1;
+        if (failedAttempts >= MAX_FAILS) {
+          failedAttempts = 0;
+          lockedUntilTs = Date.now() + LOCKOUT_MS;
+          persistLockState();
+          return { ok: false, locked: true, message: '🔒 បញ្ចូល PIN ខុស ៥ ដង — ផ្អាក ៣០ វិនាទី!' };
+        }
+        persistLockState();
+        return { ok: false, message: `លេខកូដ PIN មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
+      }
+
+      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, touchActivity, lock, verifyAndUnlock, verifyPinOnly });
     })();
 
 
@@ -2203,7 +2267,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 54;
+    const APP_VERSION_NUM = 55;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2348,7 +2412,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=54', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=55', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3113,13 +3177,32 @@
       const tbl = getActiveTable();
       const bowl = tbl.items[bowlIdx];
       if (!bowl || !Array.isArray(bowl.addons) || !bowl.addons[addonIdx]) return;
-      if ((Number(bowl.sentQty) || 0) > 0) {
-        showToast(`⚠️ "${bowl.name}" ផ្ញើទៅផ្ទះបាយរួចហើយ — សូមប្រាប់ផ្ទះបាយបើកែគ្រឿងថែម!`, 'info');
+      const ad = bowl.addons[addonIdx];
+      if (delta < 0) {
+        openDeletePinModal({
+          title: '🔒 លុប / ដកគ្រឿងថែម (ត្រូវការ PIN)',
+          msg: `ដក "${ad.name}" ចេញពី "${bowl.name}" (${tbl.name})`,
+          showReason: true,
+          onApproved: async (reason) => {
+            if (!bowl.addons[addonIdx]) return;
+            const voidAddon = {
+              id: ad.id, name: `${ad.name} (ក្នុង ${bowl.name})`, qty: Math.abs(delta) * (Number(bowl.qty) || 1),
+              note: bowl.note || '', printerStation: bowl.printerStation || 'NOODLES', businessUnit: bowl.businessUnit || 'NOODLES'
+            };
+            bowl.addons[addonIdx].qty = (Number(bowl.addons[addonIdx].qty) || 1) + delta;
+            if (bowl.addons[addonIdx].qty <= 0) bowl.addons.splice(addonIdx, 1);
+            mergeDuplicateCartRows(tbl);
+            saveState(true, tbl.id, false);
+            renderCart();
+            renderInlineTableStrip();
+            if (typeof dispatchVoidTicketsToPrinters === 'function') {
+              await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
+            }
+          }
+        });
+        return;
       }
       bowl.addons[addonIdx].qty = (Number(bowl.addons[addonIdx].qty) || 1) + delta;
-      if (bowl.addons[addonIdx].qty <= 0) {
-        bowl.addons.splice(addonIdx, 1);
-      }
       mergeDuplicateCartRows(tbl);
       saveState(true, tbl.id, false);
       renderCart();
@@ -3129,15 +3212,28 @@
     function removeNestedAddon(bowlIdx, addonIdx) {
       const tbl = getActiveTable();
       const bowl = tbl.items[bowlIdx];
-      if (!bowl || !Array.isArray(bowl.addons)) return;
-      if ((Number(bowl.sentQty) || 0) > 0) {
-        showToast(`⚠️ "${bowl.name}" ផ្ញើទៅផ្ទះបាយរួចហើយ — សូមប្រាប់ផ្ទះបាយបើដកគ្រឿងថែម!`, 'info');
-      }
-      bowl.addons.splice(addonIdx, 1);
-      mergeDuplicateCartRows(tbl);
-      saveState(true, tbl.id, false);
-      renderCart();
-      renderInlineTableStrip();
+      if (!bowl || !Array.isArray(bowl.addons) || !bowl.addons[addonIdx]) return;
+      const ad = bowl.addons[addonIdx];
+      openDeletePinModal({
+        title: '🔒 លុបគ្រឿងថែម (ត្រូវការ PIN)',
+        msg: `លុប "${ad.name}" ×${ad.qty} ចេញពី "${bowl.name}" (${tbl.name})`,
+        showReason: true,
+        onApproved: async (reason) => {
+          if (!bowl.addons[addonIdx]) return;
+          const voidAddon = {
+            id: ad.id, name: `${ad.name} (ក្នុង ${bowl.name})`, qty: (Number(ad.qty) || 1) * (Number(bowl.qty) || 1),
+            note: bowl.note || '', printerStation: bowl.printerStation || 'NOODLES', businessUnit: bowl.businessUnit || 'NOODLES'
+          };
+          bowl.addons.splice(addonIdx, 1);
+          mergeDuplicateCartRows(tbl);
+          saveState(true, tbl.id, false);
+          renderCart();
+          renderInlineTableStrip();
+          if (typeof dispatchVoidTicketsToPrinters === 'function') {
+            await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
+          }
+        }
+      });
     }
 
     // ==================== CART, SPICE 0-7, BROTHS & AUTO-MERGE ====================
@@ -3285,30 +3381,92 @@
       renderBadges();
     }
 
+    let pendingDeletePinCallback = null;
+    function openDeletePinModal({ title, msg, showReason = true, onApproved }) {
+      pendingDeletePinCallback = onApproved;
+      document.getElementById('dpin-title').textContent = title || '🔒 បញ្ចូល PIN ដើម្បីលុប';
+      document.getElementById('dpin-msg').textContent = msg || 'តម្រូវឱ្យមានលេខកូដ PIN ម្ចាស់ហាងមុនពេលលុប។';
+      const rInp = document.getElementById('dpin-reason');
+      if (rInp) {
+        rInp.value = '';
+        rInp.classList.toggle('hidden', !showReason);
+      }
+      const pInp = document.getElementById('dpin-input');
+      if (pInp) pInp.value = '';
+      const err = document.getElementById('dpin-error');
+      if (err) err.classList.add('hidden');
+      openModal('modal-delete-pin');
+      setTimeout(() => { if (pInp) pInp.focus(); }, 80);
+    }
+
+    function tapDeletePinKey(k) {
+      const pInp = document.getElementById('dpin-input');
+      if (!pInp) return;
+      if (k === 'C') pInp.value = '';
+      else if (k === 'B') pInp.value = pInp.value.slice(0, -1);
+      else if (pInp.value.length < 8) pInp.value += k;
+      const err = document.getElementById('dpin-error');
+      if (err) err.classList.add('hidden');
+    }
+
+    async function submitDeletePinModal() {
+      const pInp = document.getElementById('dpin-input');
+      const rInp = document.getElementById('dpin-reason');
+      const errEl = document.getElementById('dpin-error');
+      const entered = (pInp ? pInp.value : '').trim();
+      const res = await AdminAuth.verifyPinOnly(entered);
+      if (!res.ok) {
+        if (errEl) {
+          errEl.textContent = res.message || 'លេខកូដ PIN មិនត្រឹមត្រូវទេ!';
+          errEl.classList.remove('hidden');
+        }
+        if (pInp) { pInp.value = ''; pInp.focus(); }
+        return;
+      }
+      const reason = (rInp ? rInp.value : '').trim();
+      const cb = pendingDeletePinCallback;
+      pendingDeletePinCallback = null;
+      closeModal('modal-delete-pin');
+      if (typeof cb === 'function') await cb(reason);
+    }
+
     function updateCartQty(idx, delta) {
       const table = getActiveTable();
       const it = table.items[idx];
       if (!it) return;
       const nextQty = it.qty + delta;
-      const applyChange = () => {
-        const wasSent = (it.sentQty || 0) > 0 && nextQty < (it.sentQty || 0);
-        const removedName = it.name;
-        it.qty = nextQty;
-        if (it.qty <= 0) table.items.splice(idx, 1);
-        else if (it.sentQty > it.qty) it.sentQty = it.qty;
-        saveState(true, table.id, false);
-        renderCart();
-        renderInlineTableStrip();
-        renderBadges();
-        if (wasSent) {
-          notifyOwnerTelegramSilent(`⚠️ ដកមុខម្ហូបដែលផ្ញើផ្ទះបាយរួច!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${removedName} (ដក ${Math.abs(delta)})`);
-        }
-      };
-      if (delta < 0 && (it.sentQty || 0) > 0 && nextQty < it.sentQty) {
-        showConfirm('⚠️ មុខម្ហូបផ្ញើផ្ទះបាយរួចហើយ!', `"${it.name}" បានបញ្ជូនទៅផ្ទះបាយរួចហើយ។ តើអ្នកពិតជាចង់ដកចេញមែនទេ?`, applyChange);
-      } else {
-        applyChange();
+      if (delta < 0) {
+        const removedQty = Math.abs(delta);
+        const snapshotItem = JSON.parse(JSON.stringify(it));
+        snapshotItem.qty = removedQty;
+        const wasSent = (it.sentQty || 0) > 0;
+        openDeletePinModal({
+          title: '🔒 លុប / ដកមុខម្ហូប (ត្រូវការ PIN)',
+          msg: `ដក "${it.name}" ×${removedQty}${it.note ? ' (' + it.note + ')' : ''} ពី ${table.name}${wasSent ? ' — នឹងព្រីនបុងឈូតចោល (VOID) ទៅចុងភៅដោយស្វ័យប្រវត្តិ!' : ' — តម្រូវឱ្យវាយលេខកូដ PIN ដើម្បីលុប។'}`,
+          showReason: true,
+          onApproved: async (reason) => {
+            const curItem = table.items[idx];
+            if (!curItem) return;
+            curItem.qty = curItem.qty + delta;
+            if (curItem.qty <= 0) table.items.splice(idx, 1);
+            else if (curItem.sentQty > curItem.qty) curItem.sentQty = curItem.qty;
+            saveState(true, table.id, false);
+            renderCart();
+            renderInlineTableStrip();
+            renderBadges();
+            if (typeof dispatchVoidTicketsToPrinters === 'function') {
+              await dispatchVoidTicketsToPrinters(table.name, [snapshotItem], reason);
+            }
+            notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូប (បញ្ជាក់ PIN)!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          }
+        });
+        return;
       }
+      it.qty = nextQty;
+      saveState(true, table.id, false);
+      renderCart();
+      renderInlineTableStrip();
+      renderBadges();
     }
 
     function splitCartBowl(idx) {
@@ -3681,19 +3839,25 @@
     function clearCurrentCartPrompt() {
       const table = getActiveTable();
       if (!table.items.length) return;
-      const hadSent = table.items.some(i => (i.sentQty || 0) > 0);
-      const sentSummary = table.items.filter(i => (i.sentQty || 0) > 0).map(i => `${i.name} x${i.sentQty}`).join(', ');
-      showConfirm(hadSent ? '⚠️ លុបបញ្ជីដែលផ្ញើផ្ទះបាយរួច?' : 'លុបបញ្ជីកុម្ម៉ង់?', `តើអ្នកចង់លុបមុខម្ហូបទាំងអស់ក្នុង ${table.name} មែនទេ?`, () => {
-        table.items = [];
-        table.discountVal = 0;
-        table.discountType = 'USD';
-        saveState(true, table.id, false);
-        renderCart();
-        renderInlineTableStrip();
-        renderBadges();
-        showToast('បានសម្អាតកន្ត្រករួចរាល់', 'info');
-        if (hadSent) {
-          notifyOwnerTelegramSilent(`⚠️ សម្អាតកន្ត្រកតុដែលផ្ញើផ្ទះបាយរួច!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n📋 មុខម្ហូប: ${sentSummary}`);
+      const snapshotItems = JSON.parse(JSON.stringify(table.items));
+      const allSummary = snapshotItems.map(i => `${i.name} ×${i.qty}`).join(', ');
+      openDeletePinModal({
+        title: '🔒 លុបកន្ត្រកតុទាំងមូល (ត្រូវការ PIN)',
+        msg: `លុបមុខម្ហូបទាំងអស់ (${snapshotItems.length} មុខ) ក្នុង ${table.name} — នឹងព្រីនបុងឈូតចោល (VOID) ទៅចុងភៅតាមផ្នែកនីមួយៗ!`,
+        showReason: true,
+        onApproved: async (reason) => {
+          table.items = [];
+          table.discountVal = 0;
+          table.discountType = 'USD';
+          saveState(true, table.id, false);
+          renderCart();
+          renderInlineTableStrip();
+          renderBadges();
+          showToast('🗑️ បានលុបកន្ត្រកតុ និងផ្ញើបុងឈូតចោលរួចរាល់', 'info');
+          if (typeof dispatchVoidTicketsToPrinters === 'function') {
+            await dispatchVoidTicketsToPrinters(table.name, snapshotItems, reason || 'លុបតុទាំងមូល');
+          }
+          notifyOwnerTelegramSilent(`❌ លុបកន្ត្រកតុទាំងមូល (បញ្ជាក់ PIN)!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n📋 មុខម្ហូប: ${allSummary}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
         }
       });
     }
@@ -3963,15 +4127,20 @@
         showToast(`⚠️ "${tbl.name}" កំពុងមានមុខម្ហូប! សូមគិតលុយ ឬផ្ទេរតុមុនពេលលុប។`, 'error');
         return;
       }
-      showConfirm('លុបតុចេញ?', `តើអ្នកពិតជាចង់លុប "${tbl.name}" ចេញពីបញ្ជីតុមែនទេ?`, () => {
-        state.tables = state.tables.filter(x => x.id !== tableId);
-        if (ui.activeTableId === tableId && state.tables[0]) {
-          ui.activeTableId = state.tables[0].id;
+      openDeletePinModal({
+        title: '🔒 លុបតុចេញពីប្រព័ន្ធ (ត្រូវការ PIN)',
+        msg: `បញ្ចូលលេខកូដ PIN ដើម្បីបញ្ជាក់ការលុប "${tbl.name}" ចេញពីបញ្ជីតុ។`,
+        showReason: false,
+        onApproved: () => {
+          state.tables = state.tables.filter(x => x.id !== tableId);
+          if (ui.activeTableId === tableId && state.tables[0]) {
+            ui.activeTableId = state.tables[0].id;
+          }
+          markTableDirty(tableId, true);
+          saveState(true, tableId, true);
+          renderAll();
+          showToast(`🗑️ បានលុប "${tbl.name}" រួចរាល់`, 'info');
         }
-        markTableDirty(tableId, true);
-        saveState(true, tableId, true);
-        renderAll();
-        showToast(`🗑️ បានលុប "${tbl.name}" រួចរាល់`, 'info');
       });
     }
 
@@ -4059,6 +4228,9 @@
           if (st !== 'CASHIER') {
             if (!unsentByStation[st]) unsentByStation[st] = [];
             unsentByStation[st].push({
+              id: it.id || '',
+              category: it.category || '',
+              businessUnit: it.businessUnit || '',
               name: it.name,
               qty: diff,
               note: it.note || '',
@@ -6190,6 +6362,113 @@ function groupKitchenTicketsByPrinter(tickets) {
   return Array.from(map.values());
 }
 
+const DEPT_TICKET_TITLES = {
+  NOODLES: 'ផ្នែក មីហឹរ — NOODLES',
+  HOTPOT:  'ផ្នែក HOT POT (ស៊ីឈ័ន)',
+  SNACKS:  'ផ្នែក នំ / គាវ — SNACKS',
+  DRINKS:  'ផ្នែក ភេសជ្ជៈ — DRINKS',
+  CASHIER: 'ផ្នែក គិតលុយ — CASHIER'
+};
+
+function getDeptTicketTitle(station) {
+  const st = String(station || 'NOODLES').toUpperCase();
+  return DEPT_TICKET_TITLES[st] || ('ផ្នែក ' + st);
+}
+
+function isMainBowlItemForTicket(it, station) {
+  if (!it) return false;
+  const st = String(station || '').toUpperCase();
+  const idStr = String(it.id || '').toUpperCase();
+  const cat = String(it.category || '');
+  const nm = String(it.name || '');
+  if (idStr.startsWith('WK_ADD_') || /គ្រឿងថែម|addon|topping|ថែមមីហឹរ|\(HP\)/i.test(cat + ' ' + nm)) {
+    if (!idStr.startsWith('WK_HP_') && !/^(ស៊ីឈ័ន|សុីឈន័|មីហឹរ)/.test(nm)) return false;
+  }
+  if (st === 'NOODLES') return idStr.startsWith('WK_ND_') || /^មីហឹរ/i.test(nm) || /^មីហឹរ$/i.test(cat.trim());
+  if (st === 'HOTPOT') return idStr.startsWith('WK_HP_') || /^(ស៊ីឈ័ន|សុីឈន័)/i.test(nm) || /hot\s*pot\s*\(/i.test(cat);
+  return false;
+}
+
+function parseKitchenItemDisplay(it, station) {
+  const st = String(station || '').toUpperCase();
+  const rawNote = String((it && it.note) || '').trim();
+  const parts = rawNote ? rawNote.split(',').map(s => s.trim()).filter(Boolean) : [];
+  let centerTag = '';
+  const remainParts = [];
+
+  parts.forEach(p => {
+    const spM = p.match(/^(?:ហឹរ|កម្រិត)\s*(\d+(?:\.\d+)?)$/i);
+    if (spM && !centerTag && st === 'NOODLES') {
+      centerTag = 'កម្រិត ' + spM[1];
+      return;
+    }
+    const hpM = p.match(/^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)$/);
+    if (hpM && !centerTag && st === 'HOTPOT') {
+      centerTag = hpM[1];
+      return;
+    }
+    remainParts.push(p);
+  });
+
+  const isBowl = isMainBowlItemForTicket(it, st);
+  const unitSuffix = isBowl ? ' ចាន' : (st === 'DRINKS' ? ' កែវ' : '');
+  return { centerTag, cleanNote: remainParts.join(', '), isBowl, unitSuffix };
+}
+
+function renderKitchenItemRowHtml(it, idx, station, isVoid = false) {
+  const parsed = parseKitchenItemDisplay(it, station);
+  const qty = Number(it.qty) || 1;
+  const strikeStyle = isVoid ? 'text-decoration:line-through; text-decoration-thickness:2.5px;' : '';
+  const addonsHtml = (Array.isArray(it.addons) && it.addons.length)
+    ? it.addons.map(a => `<div style="font-size:13.5px; font-weight:800; padding-left:10px; margin-top:2px; ${strikeStyle}">↳ + ${escHtml(a.name)} ×${(Number(a.qty) || 1) * qty}${qty > 1 ? ` (${a.qty}/ចាន)` : ''}</div>`).join('')
+    : '';
+  const noteHtml = parsed.cleanNote
+    ? `<div style="font-size:13.5px; font-weight:800; padding-left:10px; margin-top:2px; ${strikeStyle}">• ${escHtml(parsed.cleanNote)}</div>`
+    : '';
+  return `
+    <div style="padding:5px 0; border-bottom:1px dashed #000;">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:15px; font-weight:800; ${strikeStyle}">
+        <span style="flex:1; min-width:0;">${idx + 1}. ${escHtml(it.name)}</span>
+        ${parsed.centerTag ? `<span style="font-size:14.5px; font-weight:900; text-align:center; white-space:nowrap; padding:0 4px;">${escHtml(parsed.centerTag)}</span>` : ''}
+        <span style="font-size:16px; font-weight:900; white-space:nowrap; text-align:right;">× ${qty}${parsed.unitSuffix}</span>
+      </div>
+      ${noteHtml}
+      ${addonsHtml}
+    </div>`;
+}
+
+function buildKitchenSummaryFooterHtml(items, station) {
+  const st = String(station || '').toUpperCase();
+  const list = Array.isArray(items) ? items : [];
+  let bowlCount = 0;
+  let allQty = 0;
+  list.forEach(it => {
+    const q = Number(it.qty) || 1;
+    allQty += q;
+    if (isMainBowlItemForTicket(it, st)) bowlCount += q;
+  });
+  let label = 'សរុប៖';
+  let valueStr = `${allQty} មុខ`;
+  if (st === 'NOODLES') {
+    label = bowlCount > 0 ? 'សរុបចានមី៖' : 'សរុបគ្រឿងថែម៖';
+    valueStr = bowlCount > 0 ? `${bowlCount} ចាន` : `${allQty} មុខ`;
+  } else if (st === 'HOTPOT') {
+    label = bowlCount > 0 ? 'សរុបចាន Hot Pot៖' : 'សរុបគ្រឿងថែម HP៖';
+    valueStr = bowlCount > 0 ? `${bowlCount} ចាន` : `${allQty} មុខ`;
+  } else if (st === 'DRINKS') {
+    label = 'សរុបភេសជ្ជៈ៖';
+    valueStr = `${allQty} កែវ`;
+  } else if (st === 'SNACKS') {
+    label = 'សរុបនំ / គាវ៖';
+    valueStr = `${allQty} មុខ`;
+  }
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center; border-top:2px solid #000; border-bottom:2px solid #000; padding:5px 2px; margin-top:6px; font-size:16px; font-weight:900;">
+      <span>${label}</span>
+      <span>${valueStr}</span>
+    </div>`;
+}
+
 function buildGroupedKitchenTicketHtml(group) {
   if (!group || !Array.isArray(group.tickets) || !group.tickets.length) return '';
   if (group.tickets.length === 1) {
@@ -6198,43 +6477,105 @@ function buildGroupedKitchenTicketHtml(group) {
   const first = group.tickets[0];
   const isTakeaway = group.tickets.some(t => t.isTakeaway || /takeaway|ខ្ចប់/i.test(String(t.tableName || '')));
   const isAddonRound = group.tickets.some(t => Boolean(t.isAddonRound));
-  const stationBanner = group.stations.join(' + ');
+  const stationBanner = group.stations.map(s => getDeptTicketTitle(s)).join(' + ');
+  let totalBowlsAll = 0;
   const sectionsHtml = group.tickets.map(tk => {
-    const meta = STATION_META[tk.station] || { icon: '🍽️', label: tk.station };
+    const items = tk.items || [];
+    items.forEach(it => {
+      if (isMainBowlItemForTicket(it, tk.station)) totalBowlsAll += (Number(it.qty) || 1);
+    });
     return `
       <div style="margin-top:6px;">
-        <div class="print-dark-banner" style="background:#000; color:#fff; font-size:13px; font-weight:800; padding:2px 6px; margin-bottom:4px;">
-          ${meta.icon} ${escHtml(meta.label)}
+        <div class="print-dark-banner" style="background:#000; color:#fff; font-size:13px; font-weight:800; padding:3px 6px; margin-bottom:4px;">
+          ${escHtml(getDeptTicketTitle(tk.station))}
         </div>
-        ${(tk.items || []).map((it, idx) => `
-          <div style="padding:4px 0; border-bottom:1px dashed #000;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; font-size:15px; font-weight:800;">
-              <span>${idx + 1}. ${escHtml(it.name)}</span>
-              <span style="font-size:17px; white-space:nowrap;">× ${it.qty}</span>
-            </div>
-            ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `<div style="font-size:13.5px; font-weight:800; padding-left:10px; margin-top:2px;">↳ + ${escHtml(a.name)} ×${(Number(a.qty) || 1) * (Number(it.qty) || 1)} ${it.qty > 1 ? `(${a.qty}/ចាន)` : ''}</div>`).join('') : ''}
-            ${it.note ? `<div style="font-size:14.5px; font-weight:800; padding-left:10px; margin-top:2px;">★ ${escHtml(it.note)}</div>` : ''}
-          </div>
-        `).join('')}
+        ${items.map((it, idx) => renderKitchenItemRowHtml(it, idx, tk.station, false)).join('')}
+        ${buildKitchenSummaryFooterHtml(items, tk.station)}
       </div>`;
   }).join('');
 
   return `
     <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
-      <div style="text-align:center; border:2px solid #000; padding:4px 6px; margin-bottom:6px;">
-        <div style="font-size:15px; font-weight:800;">បញ្ជាផ្ទះបាយរួម — ${escHtml(stationBanner)}</div>
-        <div style="font-size:11px;">Printer: ${escHtml(group.printerName)}</div>
+      <div style="text-align:center; border:2px solid #000; padding:5px 6px; margin-bottom:6px;">
+        <div style="font-size:15px; font-weight:900;">${escHtml(stationBanner)}</div>
       </div>
       ${isTakeaway ? '<div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
       ${isAddonRound ? '<div style="text-align:center; border:2px dashed #000; font-size:14px; font-weight:800; padding:3px; margin-bottom:5px;">⚠️ ហៅថែម (ADD-ON ROUND)</div>' : ''}
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; border-bottom:1.5px solid #000; padding-bottom:4px;">
-        <span style="font-size:18px; font-weight:800;">${escHtml(first.tableName)}</span>
-        <span style="font-size:12px; font-weight:700;">${escHtml(first.time)}</span>
+        <span style="font-size:18px; font-weight:900;">${escHtml(first.tableName)}</span>
+        <span style="font-size:13px; font-weight:800;">${escHtml(first.time)}</span>
       </div>
-      <div style="padding-bottom:6px; border-bottom:1.5px dashed #000;">
-        ${sectionsHtml}
+      <div>${sectionsHtml}</div>
+      ${totalBowlsAll > 0 ? `<div style="display:flex; justify-content:space-between; font-size:16px; font-weight:900; padding-top:5px;"><span>សរុបចានទាំងអស់៖</span><span>${totalBowlsAll} ចាន</span></div>` : ''}
+    </div>`;
+}
+
+function buildDepartmentVoidTicketHtml(tableName, station, items, reason = '') {
+  const timeStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const title = getDeptTicketTitle(station);
+  const rowsHtml = (items || []).map((it, idx) => renderKitchenItemRowHtml(it, idx, station, true)).join('');
+  return `
+    <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
+      <div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; padding:6px; margin-bottom:6px;">
+        <div style="font-size:17px; font-weight:900;">❌ លុបចោល — ${escHtml(title)}</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #000; padding-bottom:4px; margin-bottom:5px;">
+        <span style="font-size:17px; font-weight:900;">${escHtml(tableName)} (PIN ✓)</span>
+        <span style="font-size:13px; font-weight:800;">${escHtml(timeStr)}</span>
+      </div>
+      <div>${rowsHtml}</div>
+      ${reason ? `<div style="font-size:13px; font-weight:800; margin-top:5px;">📝 មូលហេតុ៖ ${escHtml(reason)}</div>` : ''}
+      <div style="text-align:center; border-top:2px solid #000; border-bottom:2px solid #000; padding:5px 2px; margin-top:6px; font-size:15px; font-weight:900;">
+        ⚠️ ឈប់ធ្វើមុខម្ហូបនេះ (ភ្ញៀវលុបចោល)
       </div>
     </div>`;
+}
+
+async function dispatchVoidTicketsToPrinters(tableName, deletedItems, reason = '') {
+  const list = Array.isArray(deletedItems) ? deletedItems : [];
+  if (!list.length) return;
+  const byStation = {};
+  list.forEach(it => {
+    const st = (typeof getItemPrinterStation === 'function' ? getItemPrinterStation(it) : (it.printerStation || 'NOODLES')) || 'NOODLES';
+    if (st === 'CASHIER') return;
+    if (!byStation[st]) byStation[st] = [];
+    byStation[st].push(it);
+  });
+  const stations = Object.keys(byStation);
+  if (!stations.length) return;
+
+  if (!ui.bridgeConnected) {
+    await checkPrintBridge(false);
+  }
+
+  if (ui.bridgeConnected) {
+    const jobs = stations.map(st => {
+      const printerName = getNormalizedPrinterName(st);
+      const html = buildDepartmentVoidTicketHtml(tableName, st, byStation[st], reason);
+      return sendToLocalPrintBridge({
+        type: 'KITCHEN_VOID',
+        isVoid: true,
+        beep: true,
+        station: st,
+        printer: printerName,
+        html
+      });
+    });
+    const results = await Promise.allSettled(jobs);
+    const okCnt = results.filter(r => r.status === 'fulfilled' && r.value && r.value.ok).length;
+    if (okCnt > 0) {
+      showToast(`🖨️ បានព្រីនបុងឈូតចោល (VOID) ទៅផ្នែក ${stations.join(', ')} រួចរាល់!`, 'success');
+    }
+  } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+    stations.forEach(st => {
+      const html = buildDepartmentVoidTicketHtml(tableName, st, byStation[st], reason);
+      relayHtmlToCashierHost({ type: 'KITCHEN_VOID', station: st, tableName: tableName + ' [VOID]', html, silentToast: true });
+    });
+    showToast(`☁️ បានបញ្ជូនបុងឈូតចោល (VOID) ទៅម៉ាស៊ីន Cashier (${stations.join(', ')})!`, 'info');
+  } else if (state.settings.browserPrintKotFallback) {
+    const combined = stations.map(st => `<div class="ticket-page-break">${buildDepartmentVoidTicketHtml(tableName, st, byStation[st], reason)}</div>`).join('');
+    printHtmlViaRoot(combined);
+  }
 }
 
 function buildCombinedCashierAndKitchenHtml(cashierHtml, kitchenHtml) {
@@ -6277,17 +6618,19 @@ async function dispatchKitchenTicketsToPrinters(createdTickets, { tableName = ''
   if (!Array.isArray(createdTickets) || !createdTickets.length) return;
   const groups = groupKitchenTicketsByPrinter(createdTickets);
 
+  if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost || location.protocol !== 'https:')) {
+    await checkPrintBridge(false);
+  }
+
   if (ui.bridgeConnected) {
-    for (const grp of groups) {
-      await sendToLocalPrintBridge({
-        type: 'KITCHEN_TICKET',
-        printer: grp.printerName,
-        station: grp.stations.join('+'),
-        ticket: grp.tickets[0],
-        tickets: grp.tickets,
-        html: buildGroupedKitchenTicketHtml(grp)
-      });
-    }
+    await Promise.allSettled(groups.map(grp => sendToLocalPrintBridge({
+      type: 'KITCHEN_TICKET',
+      printer: grp.printerName,
+      station: grp.stations.join('+'),
+      ticket: grp.tickets[0],
+      tickets: grp.tickets,
+      html: buildGroupedKitchenTicketHtml(grp)
+    })));
   } else {
     // Relay via Cloud Print Queue so PC Print Host prints grouped by printer automatically!
     const jobId = 'JOB-' + nowTs + '-' + Math.random().toString(36).slice(2, 6);
@@ -6321,27 +6664,27 @@ async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = []) {
     }
   });
 
-  if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+  if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost || location.protocol !== 'https:')) {
     await checkPrintBridge(false);
   }
 
   if (ui.bridgeConnected) {
-    await sendToLocalPrintBridge({
-      type: 'CASHIER_RECEIPT',
-      printer: cashierPrinter,
-      invoice,
-      html: mergedCashierHtml
-    });
-    for (const grp of separateGroups) {
-      await sendToLocalPrintBridge({
+    await Promise.allSettled([
+      sendToLocalPrintBridge({
+        type: 'CASHIER_RECEIPT',
+        printer: cashierPrinter,
+        invoice,
+        html: mergedCashierHtml
+      }),
+      ...separateGroups.map(grp => sendToLocalPrintBridge({
         type: 'KITCHEN_TICKET',
         printer: grp.printerName,
         station: grp.stations.join('+'),
         ticket: grp.tickets[0],
         tickets: grp.tickets,
         html: buildGroupedKitchenTicketHtml(grp)
-      });
-    }
+      }))
+    ]);
     return { defaultStation: 'CASHIER' };
   } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
     const nowTs = Date.now();
@@ -6620,30 +6963,22 @@ async function handleIncomingCloudPrintJobs(sysObj) {
 function buildSingleKitchenTicketHtml(tk) {
   const isTakeaway = tk.isTakeaway || /takeaway|ខ្ចប់/i.test(String(tk.tableName || ''));
   const isAddonRound = Boolean(tk.isAddonRound);
+  const items = Array.isArray(tk.items) ? tk.items : [];
   return `
     <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
-      <div style="text-align:center; border:2px solid #000; padding:4px 6px; margin-bottom:6px;">
-        <div style="font-size:15px; font-weight:800;">បញ្ជាផ្ទះបាយ — ${escHtml(tk.station)}</div>
-        <div style="font-size:11px;">Printer: ${escHtml(tk.printerName || tk.station)}</div>
+      <div style="text-align:center; border:2px solid #000; padding:5px 6px; margin-bottom:6px;">
+        <div style="font-size:16px; font-weight:900;">${escHtml(getDeptTicketTitle(tk.station))}</div>
       </div>
       ${isTakeaway ? '<div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
       ${isAddonRound ? '<div style="text-align:center; border:2px dashed #000; font-size:14px; font-weight:800; padding:3px; margin-bottom:5px;">⚠️ ហៅថែម (ADD-ON ROUND)</div>' : ''}
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1.5px solid #000; padding-bottom:4px;">
-        <span style="font-size:18px; font-weight:800;">${escHtml(tk.tableName)}</span>
-        <span style="font-size:12px; font-weight:700;">${escHtml(tk.time)}</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; border-bottom:1.5px solid #000; padding-bottom:4px;">
+        <span style="font-size:18px; font-weight:900;">${escHtml(tk.tableName)}</span>
+        <span style="font-size:13px; font-weight:800;">${escHtml(tk.time)}</span>
       </div>
-      <div style="padding-bottom:6px; border-bottom:1.5px dashed #000;">
-        ${(tk.items || []).map((it, idx) => `
-          <div style="padding:5px 0; border-bottom:1px dashed #000;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; font-size:15px; font-weight:800;">
-              <span>${idx + 1}. ${escHtml(it.name)}</span>
-              <span style="font-size:17px; white-space:nowrap;">× ${it.qty}</span>
-            </div>
-            ${Array.isArray(it.addons) && it.addons.length ? it.addons.map(a => `<div style="font-size:13.5px; font-weight:800; padding-left:10px; margin-top:2px;">↳ + ${escHtml(a.name)} ×${(Number(a.qty) || 1) * (Number(it.qty) || 1)} ${it.qty > 1 ? `(${a.qty}/ចាន)` : ''}</div>`).join('') : ''}
-            ${it.note ? `<div style="font-size:14.5px; font-weight:800; padding-left:10px; margin-top:2px;">★ ${escHtml(it.note)}</div>` : ''}
-          </div>
-        `).join('')}
+      <div>
+        ${items.map((it, idx) => renderKitchenItemRowHtml(it, idx, tk.station, false)).join('')}
       </div>
+      ${buildKitchenSummaryFooterHtml(items, tk.station)}
     </div>`;
 }
 
@@ -7391,51 +7726,63 @@ async function checkPrintBridge(notify = false) {
 }
 
 async function sendToLocalPrintBridge(payload) {
-  if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+  if (!ui.bridgeConnected) {
     await checkPrintBridge(false);
   }
   if (!ui.bridgeConnected) return { ok: false, error: 'Print Bridge មិនទាន់ភ្ជាប់' };
-  try {
-    const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
-      ? `${location.origin}/print`
-      : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
-    const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
-    const rawHtml = payload && payload.html ? String(payload.html) : '';
-    const enrichedPayload = {
-      ...payload,
-      paperWidthMm: wMm,
-      html: rawHtml
-        ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
-        : '',
-      fullHtml: rawHtml ? buildStandalonePrintDoc(rawHtml) : '',
-      text: buildPlainTextFallback(payload)
-    };
+  const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
+    ? `${location.origin}/print`
+    : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
+  const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
+  const rawHtml = payload && payload.html ? String(payload.html) : '';
+  const enrichedPayload = {
+    ...payload,
+    timeoutMs: 3000,
+    paperWidthMm: wMm,
+    html: rawHtml
+      ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
+      : '',
+    fullHtml: rawHtml ? buildStandalonePrintDoc(rawHtml) : '',
+    text: buildPlainTextFallback(payload)
+  };
+  const bodyStr = JSON.stringify(enrichedPayload);
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
     const ctrl = new AbortController();
-    const timerId = setTimeout(() => ctrl.abort(), 8000);
-    let res;
+    const timerId = setTimeout(() => ctrl.abort(), 7000);
     try {
-      res = await fetch(url, {
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(enrichedPayload),
+        body: bodyStr,
         signal: ctrl.signal
       });
-    } finally {
       clearTimeout(timerId);
+      let data = { ok: res.ok };
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok || data.ok === false) {
+        const errMsg = data.error || `បរាជ័យព្រីនទៅ ${payload.printer || 'Printer'}`;
+        showToast(`⚠️ ${errMsg}`, 'error');
+        return { ok: false, error: errMsg };
+      }
+      return { ok: true, data };
+    } catch (e) {
+      clearTimeout(timerId);
+      const isTimeout = e && (e.name === 'AbortError' || /abort|timeout/i.test(String(e.message || '')));
+      if (isTimeout) {
+        showToast(`⚠️ ម៉ាស៊ីន ${payload.printer || 'Printer'} ឆ្លើយតបយឺត (Timeout) — ម៉ាស៊ីនផ្សេងនៅព្រីនធម្មតា!`, 'error');
+        return { ok: false, timeout: true, error: 'Printer timeout' };
+      }
+      if (attempt === 1) {
+        await new Promise(r => setTimeout(r, 250));
+        continue;
+      }
+      ui.bridgeConnected = false;
+      showToast('⚠️ ដាច់ការភ្ជាប់ Print Bridge — សូមពិនិត្យម៉ាស៊ីន Cashier!', 'error');
+      return { ok: false, error: (e && e.message) || 'Network error' };
     }
-    let data = { ok: res.ok };
-    try { data = await res.json(); } catch (_) {}
-    if (!res.ok || data.ok === false) {
-      const errMsg = data.error || `បរាជ័យព្រីនទៅ ${payload.printer || 'Printer'}`;
-      showToast(`⚠️ ${errMsg}`, 'error');
-      return { ok: false, error: errMsg };
-    }
-    return { ok: true, data };
-  } catch (e) {
-    ui.bridgeConnected = false;
-    showToast('⚠️ ដាច់ការភ្ជាប់ Print Bridge — សូមពិនិត្យម៉ាស៊ីន Cashier!', 'error');
-    return { ok: false, error: e.message || 'Network error' };
   }
+  return { ok: false, error: 'Print failed' };
 }
 
 async function testAll5Printers() {
@@ -10342,23 +10689,27 @@ function importBackupJSON(e) {
   }
 
   async function sendVoidTicketToStation(tableName, item, reason) {
+    playChime(true);
+    if (typeof dispatchVoidTicketsToPrinters === 'function') {
+      await dispatchVoidTicketsToPrinters(tableName, [item], reason);
+      return;
+    }
     const st = String((item && item.printerStation) || 'NOODLES').toUpperCase();
     const target = getStationPrinter(st);
     const html = buildVoidTicketHtml(tableName, item.name || 'មុខម្ហូប', item.qty || 1, reason, st);
-    playChime(true);
     try {
+      const ctrl = new AbortController();
+      const tId = setTimeout(() => ctrl.abort(), 5000);
       const r = await fetch(BRIDGE_BASE + '/print', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          printer: target,
-          station: st,
-          isVoid: true,
-          beep: true,
-          html: html,
+          printer: target, station: st, isVoid: true, beep: true, html: html,
           text: 'VOID CANCEL: ' + (item.qty || 1) + 'x ' + (item.name || '') + ' (' + tableName + ')'
-        })
+        }),
+        signal: ctrl.signal
       });
+      clearTimeout(tId);
       if (!r.ok) throw new Error('bridge error');
       toast('🖨️ បានព្រីនបុងលុប (ឈូតចោល) ទៅផ្នែក ' + st + ' រួចរាល់!', 'success');
     } catch (_) {
@@ -11157,7 +11508,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;">
-          <span>⚡ WuKong POS Pro v54</span>
+          <span>⚡ WuKong POS Pro v55</span>
           <span style="font-size:10px;color:#6ee7b7;">USB + LAN + Beep</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -11171,11 +11522,12 @@ function importBackupJSON(e) {
             <button type="button" data-wk-act="health" style="padding:7px;border-radius:9px;border:1px solid rgba(56,189,248,0.3);background:#172733;color:#7dd3fc;font-weight:700;font-size:11px;cursor:pointer;">📡 ឆែក LAN</button>
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
           </div>
+          <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.35);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
           <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🧹 រៀបចំម៉ឺនុយ ៤៩ មុខ (ស៊ីឈ័ន + មីហឹរ)</button>
         </div>
       </div>
       <button type="button" id="wk-v50-toggle" style="padding:10px 15px;border-radius:999px;border:2px solid #f59e0b;background:#241c17;color:#fbbf24;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
-        ⚡ មុខងារ Pro v54 ▴
+        ⚡ មុខងារ Pro v55 ▴
       </button>
     `;
     document.body.appendChild(bar);
@@ -11194,6 +11546,7 @@ function importBackupJSON(e) {
       payroll: openPayrollModal,
       health: checkLanPrintersHealth,
       screen2: openCustomerDisplayWindow,
+      ordersheet: function () { window.open('./wukong_order_sheet_a4.html', '_blank'); },
       menu2unit: installRecommended2UnitMenu
     };
 

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>តារាងកត់កម្ម៉ង់ WuKong — 2× A5 ក្នុង 1 ក្រដាស A4 (Hot Pot + មីហឹរ)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style id="page-orientation-style">
+    @page { size: A4 landscape; margin: 4mm; }
+  </style>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #e5e7eb;
+      color: #000;
+      font-family: 'Kantumruy Pro', 'Khmer OS Siemreap', 'Leelawadee UI', sans-serif;
+      font-size: 8.6px;
+      line-height: 1.2;
+    }
+    .toolbar {
+      max-width: 289mm;
+      margin: 0 auto 10px auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #1c1714;
+      color: #f5efe6;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .toolbar .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .toolbar button {
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      background: #2b2420;
+      color: #f5efe6;
+    }
+    .toolbar button.active {
+      background: #10b981;
+      color: #052e16;
+      border-color: #34d399;
+    }
+    .toolbar button.print-btn {
+      background: #e09f3e;
+      color: #120f0d;
+      border-color: #fbbf24;
+    }
+    /* 2-up A5 on A4 Landscape (289mm x 202mm printable area) */
+    .a4-landscape-sheet {
+      width: 289mm;
+      height: 201mm;
+      margin: 0 auto;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+      display: grid;
+      grid-template-columns: 1fr 0px 1fr;
+      overflow: hidden;
+    }
+    .cut-divider {
+      border-left: 1.5px dashed #000;
+      height: 100%;
+      position: relative;
+    }
+    .cut-divider::after {
+      content: '✂';
+      position: absolute;
+      top: 50%;
+      left: -6px;
+      transform: translateY(-50%) rotate(90deg);
+      background: #fff;
+      font-size: 11px;
+      padding: 2px 0;
+    }
+    .a5-slip {
+      padding: 3mm 3.6mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 201mm;
+      overflow: hidden;
+    }
+    /* Single A4 Portrait Mode */
+    body.mode-a4-single {
+      font-size: 11.2px;
+      line-height: 1.3;
+    }
+    body.mode-a4-single .a4-landscape-sheet {
+      width: 198mm;
+      height: auto;
+      min-height: 284mm;
+      grid-template-columns: 1fr;
+    }
+    body.mode-a4-single .cut-divider,
+    body.mode-a4-single .a5-slip.second-copy {
+      display: none !important;
+    }
+    body.mode-a4-single .a5-slip {
+      height: auto;
+      min-height: 284mm;
+      padding: 5mm 6mm;
+    }
+    body.mode-a4-single .shop-title { font-size: 14.5px; }
+    body.mode-a4-single .sec-bar { font-size: 11.5px; padding: 3px 8px; }
+    body.mode-a4-single th, body.mode-a4-single td { padding: 3px 5px; font-size: 10.5px; }
+    body.mode-a4-single .chk { width: 11px; height: 11px; }
+    body.mode-a4-single .slot { min-width: 74px; padding: 1.5px 5px; font-size: 10px; }
+    body.mode-a4-single .legend-box { font-size: 9.8px; padding: 4px 6px; }
+
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1.8px solid #000;
+      padding-bottom: 2px;
+      margin-bottom: 2.5px;
+    }
+    .shop-title {
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .meta-fields {
+      display: flex;
+      gap: 6px;
+      font-size: 8.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sec-bar {
+      background: #000;
+      color: #fff;
+      font-size: 8.8px;
+      font-weight: 800;
+      padding: 2px 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+    .sub-title {
+      font-size: 8.2px;
+      font-weight: 800;
+      background: #eaeaea;
+      border: 1px solid #000;
+      border-bottom: 0;
+      padding: 1px 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 2.5px;
+    }
+    th, td {
+      border: 1px solid #000;
+      padding: 1.3px 2.5px;
+      vertical-align: middle;
+    }
+    th {
+      background: #f2f2f2;
+      font-weight: 800;
+      font-size: 8px;
+      text-align: center;
+    }
+    .code {
+      font-weight: 800;
+      font-size: 7.5px;
+      text-align: center;
+      white-space: nowrap;
+      width: 24px;
+    }
+    .nm {
+      font-weight: 600;
+      font-size: 8px;
+    }
+    .pr {
+      font-weight: 700;
+      font-size: 7.8px;
+      text-align: right;
+      white-space: nowrap;
+      width: 22px;
+    }
+    .tk {
+      text-align: center;
+      width: 18px;
+    }
+    .chk {
+      display: inline-block;
+      width: 8.5px;
+      height: 8.5px;
+      border: 1.2px solid #000;
+      vertical-align: -1px;
+      margin-right: 1.5px;
+    }
+    .q {
+      display: inline-block;
+      width: 14px;
+      border-bottom: 1px solid #000;
+    }
+    .grid-hp {
+      display: grid;
+      grid-template-columns: 1.22fr 0.78fr;
+      gap: 4px;
+    }
+    .grid-nd {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5px;
+    }
+    .slot {
+      display: inline-block;
+      border: 1px solid #000;
+      padding: 0.5px 3px;
+      margin-right: 3px;
+      font-size: 7.8px;
+      font-weight: 700;
+      min-width: 52px;
+    }
+    .footer-row {
+      border: 1.2px solid #000;
+      padding: 2px 5px;
+      font-size: 8.3px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .legend-box {
+      border: 1px solid #000;
+      background: #f8f8f8;
+      padding: 2px 4px;
+      font-size: 7.4px;
+      line-height: 1.25;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .a4-landscape-sheet { box-shadow: none; margin: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>📄 <b>តារាងកត់កម្ម៉ង់ WuKong (Hot Pot ខាងលើ + មីហឹរ ខាងក្រោម)</b> — 1 ក្រដាស A4 កាត់បាន 2 សន្លឹក A5</div>
+    <div class="btns">
+      <button type="button" id="btn-mode-2a5" class="active" onclick="setPrintMode('2A5')">✂️ 2× A5 ក្នុង 1 A4 (កាត់ពាក់កណ្តាល)</button>
+      <button type="button" id="btn-mode-1a4" onclick="setPrintMode('1A4')">📄 1× A4 ពេញ</button>
+      <button type="button" class="print-btn" onclick="window.print()">🖨️ ព្រីនឥឡូវ</button>
+    </div>
+  </div>
+
+  <div class="a4-landscape-sheet">
+    <!-- COPY 1 (LEFT A5) -->
+    <div class="a5-slip">
+      <div class="top-header">
+        <div class="shop-title">តារាងកម្ម៉ង់ — HOT POT &amp; មីហឹរ (WuKong)</div>
+        <div class="meta-fields">
+          <span>តុ៖______</span>
+          <span>ភ្ញៀវ៖___</span>
+          <span>ម៉ោង៖_____</span>
+        </div>
+      </div>
+
+      <!-- SECTION 1: HOT POT (TOP) -->
+      <div class="sec-bar">
+        <span>១. ផ្នែក HOT POT (ស៊ីឈ័ន) — គ្រិស (✓) ឬសរសេរចំនួន</span>
+        <span>មានកូដកាត់</span>
+      </div>
+
+      <table class="hp-matrix">
+        <thead>
+          <tr>
+            <th style="width:30px;">កូដ</th>
+            <th style="width:94px;">សាច់ (ស៊ីឈ័ន)</th>
+            <th>មីកញ្ចប់(ក)</th>
+            <th>មីសួរ(ស)</th>
+            <th>មីធ្វើដៃ(ដ)</th>
+            <th style="width:58px;">ចំណាំ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="code">ស.គោ</td>
+            <td><b>១. សាច់គោ</b></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="code">ស.មខ</td>
+            <td><b>២. មាន់ខ្មៅ</b></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="code">ស.សម</td>
+            <td><b>៣. គ្រឿងសមុទ្រ</b></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td><span class="chk"></span>13k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="code">ស.ពស</td>
+            <td><b>៤. ពិសេស</b></td>
+            <td><span class="chk"></span>15k×<span class="q"></span></td>
+            <td><span class="chk"></span>15k×<span class="q"></span></td>
+            <td><span class="chk"></span>16k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-hp">
+        <div>
+          <div class="sub-title"><span>គ្រឿងថែម HOT POT (១៤ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">ថ1</td><td class="nm">ហតដក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ8</td><td class="nm">ឈាមទា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ2</td><td class="nm">ប្រហិតកាំប្រម៉ា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ9</td><td class="nm">ផ្សិតម្ជុល</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ3</td><td class="nm">ប្រហិតគោស្នូល</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ10</td><td class="nm">បន្លែ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ4</td><td class="nm">មាន់ខ្មៅ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ11</td><td class="nm">មីកញ្ចប់</td><td class="pr">2k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ5</td><td class="nm">បង្គា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ12</td><td class="nm">មីសួរ</td><td class="pr">2k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ6</td><td class="nm">សាច់គោ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ13</td><td class="nm">មីធ្វើដោយដៃ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ7</td><td class="nm">ប្រហិតគ្រប់មុខ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ14</td><td class="nm">មឹក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="sub-title"><span>FOOD (HOT POT)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">មគ</td><td class="nm">មីគាវ</td><td class="pr">8k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">គច</td><td class="nm">គាវចំហុយគ្រប់មុខ</td><td class="pr">5k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <div class="sub-title"><span>ភេសជ្ជៈ HOT POT (១១ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr><td class="code">ទ1</td><td class="nm">តែត្រជាក់ចិន</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ2</td><td class="nm">តែម្នាស់</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ3</td><td class="nm">តែដោះគោត្រឡាច</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ4</td><td class="nm">តែដោះគោត្រាវ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ5</td><td class="nm">សូកូឡាដោះគោ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ6</td><td class="nm">ទឹកម្ជូរព្រឹក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ7</td><td class="nm">តែក្រូចឆ្មារទឹកឃ្មុំ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ8</td><td class="nm">Jinro Passion</td><td class="pr">12k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ9</td><td class="nm">Jinro Pineapple</td><td class="pr">12k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ10</td><td class="nm">Tsing Tao Beer</td><td class="pr">8k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ11</td><td class="nm">Cambodia Beer</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION 2: SPICY NOODLES (BOTTOM) -->
+      <div class="sec-bar" style="margin-top:3px;">
+        <span>២. ផ្នែក មីហឹរ (SPICY NOODLES) — បំពេញកម្រិតហឹរ (0–7)</span>
+        <span>ដាក់ដាច់តាមកម្រិត</span>
+      </div>
+
+      <table class="noodle-table">
+        <thead>
+          <tr>
+            <th style="width:30px;">កូដ</th>
+            <th style="width:94px;">ឈ្មោះមីហឹរ</th>
+            <th style="width:32px;">តម្លៃ</th>
+            <th>កម្រិតហឹរ &amp; ចំនួនចាន</th>
+            <th style="width:68px;">ចំណាំ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="code">ម.គោ</td><td><b>១. មីហឹរសាច់គោ</b></td><td class="pr">11k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+          <tr>
+            <td class="code">ម.ជ្រ</td><td><b>២. មីហឹរឆ្អឹងជំនីជ្រូក</b></td><td class="pr">11k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+          <tr>
+            <td class="code">ម.សម</td><td><b>៣. មីហឹរគ្រឿងសមុទ្រ</b></td><td class="pr">13k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+          <tr>
+            <td class="code">ម.បក</td><td><b>៤. មីហឹរបង្កង</b></td><td class="pr">20k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-nd">
+        <div>
+          <div class="sub-title"><span>នំ &amp; ភេសជ្ជៈ មីហឹរ (៦ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">ន.តា</td><td class="nm">នំតាកូយ៉ាគី</td><td class="pr">9k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ត.អខ</td><td class="nm">តែអ៊ូខុង</td><td class="pr">5k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ន.គី</td><td class="nm">នំគីមប៉ាប់</td><td class="pr">9k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">កក</td><td class="nm">កូកា</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ត.ដគ</td><td class="nm">តែដោះគោ</td><td class="pr">5k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ស្ទ</td><td class="nm">ស្ទីង</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <div class="sub-title"><span>គ្រឿងថែម មីហឹរ (៨ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">មថ1</td><td class="nm">ហតដក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ5</td><td class="nm">សាច់គោ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">មថ2</td><td class="nm">ប្រហិតត្រី</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ6</td><td class="nm">បង្គា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">មថ3</td><td class="nm">ផ្សិតម្ជុល</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ7</td><td class="nm">មឹក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">មថ4</td><td class="nm">បន្លែ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ8</td><td class="nm">បង្កង</td><td class="pr">10k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="footer-row">
+        <span>សរុប Hot Pot៖ ____ ចាន</span>
+        <span>សរុប មីហឹរ៖ ____ ចាន</span>
+        <span>បុគ្គលិក៖ _________</span>
+      </div>
+      <div class="legend-box">
+        <b>កូដកាត់៖</b> <b>គស</b>=សាច់គោសុទ្ធ • <b>អប</b>=អត់បន្លែ • <b>អហ</b>=អត់ហតដក • <b>អខ</b>=អត់ខ្ទឹម • <b>សឆ</b>=ស្រុះឆ្អិន • <b>ខ្ចឆៅ/ឆ្អិន</b>=ខ្ចប់ • <b>ទដ</b>=ទឹកស៊ុបដាច់ • <b>10k</b>=10,000៛
+      </div>
+    </div>
+
+    <!-- CENTER CUT LINE -->
+    <div class="cut-divider"></div>
+
+    <!-- COPY 2 (RIGHT A5) -->
+    <div class="a5-slip second-copy">
+      <div class="top-header">
+        <div class="shop-title">តារាងកម្ម៉ង់ — HOT POT &amp; មីហឹរ (WuKong)</div>
+        <div class="meta-fields">
+          <span>តុ៖______</span>
+          <span>ភ្ញៀវ៖___</span>
+          <span>ម៉ោង៖_____</span>
+        </div>
+      </div>
+
+      <!-- SECTION 1: HOT POT (TOP) -->
+      <div class="sec-bar">
+        <span>១. ផ្នែក HOT POT (ស៊ីឈ័ន) — គ្រិស (✓) ឬសរសេរចំនួន</span>
+        <span>មានកូដកាត់</span>
+      </div>
+
+      <table class="hp-matrix">
+        <thead>
+          <tr>
+            <th style="width:30px;">កូដ</th>
+            <th style="width:94px;">សាច់ (ស៊ីឈ័ន)</th>
+            <th>មីកញ្ចប់(ក)</th>
+            <th>មីសួរ(ស)</th>
+            <th>មីធ្វើដៃ(ដ)</th>
+            <th style="width:58px;">ចំណាំ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="code">ស.គោ</td>
+            <td><b>១. សាច់គោ</b></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="code">ស.មខ</td>
+            <td><b>២. មាន់ខ្មៅ</b></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>10k×<span class="q"></span></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="code">ស.សម</td>
+            <td><b>៣. គ្រឿងសមុទ្រ</b></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td><span class="chk"></span>12k×<span class="q"></span></td>
+            <td><span class="chk"></span>13k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="code">ស.ពស</td>
+            <td><b>៤. ពិសេស</b></td>
+            <td><span class="chk"></span>15k×<span class="q"></span></td>
+            <td><span class="chk"></span>15k×<span class="q"></span></td>
+            <td><span class="chk"></span>16k×<span class="q"></span></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-hp">
+        <div>
+          <div class="sub-title"><span>គ្រឿងថែម HOT POT (១៤ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">ថ1</td><td class="nm">ហតដក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ8</td><td class="nm">ឈាមទា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ2</td><td class="nm">ប្រហិតកាំប្រម៉ា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ9</td><td class="nm">ផ្សិតម្ជុល</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ3</td><td class="nm">ប្រហិតគោស្នូល</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ10</td><td class="nm">បន្លែ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ4</td><td class="nm">មាន់ខ្មៅ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ11</td><td class="nm">មីកញ្ចប់</td><td class="pr">2k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ5</td><td class="nm">បង្គា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ12</td><td class="nm">មីសួរ</td><td class="pr">2k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ6</td><td class="nm">សាច់គោ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ13</td><td class="nm">មីធ្វើដោយដៃ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ថ7</td><td class="nm">ប្រហិតគ្រប់មុខ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ថ14</td><td class="nm">មឹក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="sub-title"><span>FOOD (HOT POT)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">មគ</td><td class="nm">មីគាវ</td><td class="pr">8k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">គច</td><td class="nm">គាវចំហុយគ្រប់មុខ</td><td class="pr">5k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <div class="sub-title"><span>ភេសជ្ជៈ HOT POT (១១ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr><td class="code">ទ1</td><td class="nm">តែត្រជាក់ចិន</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ2</td><td class="nm">តែម្នាស់</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ3</td><td class="nm">តែដោះគោត្រឡាច</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ4</td><td class="nm">តែដោះគោត្រាវ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ5</td><td class="nm">សូកូឡាដោះគោ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ6</td><td class="nm">ទឹកម្ជូរព្រឹក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ7</td><td class="nm">តែក្រូចឆ្មារទឹកឃ្មុំ</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ8</td><td class="nm">Jinro Passion</td><td class="pr">12k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ9</td><td class="nm">Jinro Pineapple</td><td class="pr">12k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ10</td><td class="nm">Tsing Tao Beer</td><td class="pr">8k</td><td class="tk"><span class="chk"></span></td></tr>
+              <tr><td class="code">ទ11</td><td class="nm">Cambodia Beer</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION 2: SPICY NOODLES (BOTTOM) -->
+      <div class="sec-bar" style="margin-top:3px;">
+        <span>២. ផ្នែក មីហឹរ (SPICY NOODLES) — បំពេញកម្រិតហឹរ (0–7)</span>
+        <span>ដាក់ដាច់តាមកម្រិត</span>
+      </div>
+
+      <table class="noodle-table">
+        <thead>
+          <tr>
+            <th style="width:30px;">កូដ</th>
+            <th style="width:94px;">ឈ្មោះមីហឹរ</th>
+            <th style="width:32px;">តម្លៃ</th>
+            <th>កម្រិតហឹរ &amp; ចំនួនចាន</th>
+            <th style="width:68px;">ចំណាំ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="code">ម.គោ</td><td><b>១. មីហឹរសាច់គោ</b></td><td class="pr">11k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+          <tr>
+            <td class="code">ម.ជ្រ</td><td><b>២. មីហឹរឆ្អឹងជំនីជ្រូក</b></td><td class="pr">11k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+          <tr>
+            <td class="code">ម.សម</td><td><b>៣. មីហឹរគ្រឿងសមុទ្រ</b></td><td class="pr">13k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+          <tr>
+            <td class="code">ម.បក</td><td><b>៤. មីហឹរបង្កង</b></td><td class="pr">20k</td>
+            <td><span class="slot">ក___×__</span><span class="slot">ក___×__</span></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-nd">
+        <div>
+          <div class="sub-title"><span>នំ &amp; ភេសជ្ជៈ មីហឹរ (៦ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">ន.តា</td><td class="nm">នំតាកូយ៉ាគី</td><td class="pr">9k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ត.អខ</td><td class="nm">តែអ៊ូខុង</td><td class="pr">5k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ន.គី</td><td class="nm">នំគីមប៉ាប់</td><td class="pr">9k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">កក</td><td class="nm">កូកា</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">ត.ដគ</td><td class="nm">តែដោះគោ</td><td class="pr">5k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">ស្ទ</td><td class="nm">ស្ទីង</td><td class="pr">4k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <div class="sub-title"><span>គ្រឿងថែម មីហឹរ (៨ មុខ)</span><span>✓</span></div>
+          <table class="tick-table">
+            <tbody>
+              <tr>
+                <td class="code">មថ1</td><td class="nm">ហតដក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ5</td><td class="nm">សាច់គោ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">មថ2</td><td class="nm">ប្រហិតត្រី</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ6</td><td class="nm">បង្គា</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">មថ3</td><td class="nm">ផ្សិតម្ជុល</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ7</td><td class="nm">មឹក</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+              <tr>
+                <td class="code">មថ4</td><td class="nm">បន្លែ</td><td class="pr">3k</td><td class="tk"><span class="chk"></span></td>
+                <td class="code">មថ8</td><td class="nm">បង្កង</td><td class="pr">10k</td><td class="tk"><span class="chk"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="footer-row">
+        <span>សរុប Hot Pot៖ ____ ចាន</span>
+        <span>សរុប មីហឹរ៖ ____ ចាន</span>
+        <span>បុគ្គលិក៖ _________</span>
+      </div>
+      <div class="legend-box">
+        <b>កូដកាត់៖</b> <b>គស</b>=សាច់គោសុទ្ធ • <b>អប</b>=អត់បន្លែ • <b>អហ</b>=អត់ហតដក • <b>អខ</b>=អត់ខ្ទឹម • <b>សឆ</b>=ស្រុះឆ្អិន • <b>ខ្ចឆៅ/ឆ្អិន</b>=ខ្ចប់ • <b>ទដ</b>=ទឹកស៊ុបដាច់ • <b>10k</b>=10,000៛
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setPrintMode(mode) {
+      const isSingle = mode === '1A4';
+      document.body.classList.toggle('mode-a4-single', isSingle);
+      document.getElementById('btn-mode-2a5').classList.toggle('active', !isSingle);
+      document.getElementById('btn-mode-1a4').classList.toggle('active', isSingle);
+      const st = document.getElementById('page-orientation-style');
+      if (st) st.textContent = isSingle ? '@page { size: A4 portrait; margin: 5mm; }' : '@page { size: A4 landscape; margin: 4mm; }';
+    }
+  </script>
+</body>
+</html>
