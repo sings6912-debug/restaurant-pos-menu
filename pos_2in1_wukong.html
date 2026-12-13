@@ -391,7 +391,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v52</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v53</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1281,25 +1281,71 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: ITEM NOTE (DYNAMIC QUICK NOTES) ==================== -->
-  <div id="modal-note" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-bgCard border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-2">
-        <h3 id="note-item-title" class="font-bold text-goldBright text-sm">កំណត់សម្គាល់មុខម្ហូប (Quick Note)</h3>
-        <button onclick="closeModal('modal-note')" class="text-cream/60 hover:text-white">✕</button>
+  <!-- ==================== MODAL: ITEM NOTE (ZERO-TYPING VISUAL NOTE BUILDER) ==================== -->
+  <div id="modal-note" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Fixed Header -->
+      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-bgPanel/60">
+        <div class="min-w-0">
+          <h3 id="note-item-title" class="font-extrabold text-goldBright text-base sm:text-lg truncate">កំណត់សម្គាល់មុខម្ហូប</h3>
+          <p id="note-item-sub" class="text-xs text-cream/65 truncate">ចុចជ្រើសប៊ូតុងងាយៗ — មិនបាច់វាយអក្សរទេ</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-note')" class="w-9 h-9 rounded-xl bg-bgPanel text-cream/75 hover:text-white text-lg font-bold shrink-0">✕</button>
       </div>
-      <p id="note-item-sub" class="text-[11px] text-cream/55 mb-2.5">ចុចជ្រើសជម្រើសរហ័ស ឬវាយកំណត់សម្គាល់ខាងក្រោម</p>
-      <div id="note-quick-chips" class="flex flex-wrap gap-1.5 mb-3 max-h-40 overflow-y-auto"></div>
-      <div class="flex items-center gap-1.5 mb-2">
-        <button type="button" onclick="prefixNoteInput('ថែម ')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold">+ បន្ថែម...</button>
-        <button type="button" onclick="prefixNoteInput('អត់')" class="text-xs px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300 font-bold">- មិនដាក់ / បន្ថយ...</button>
-        <button type="button" onclick="clearNoteInput()" class="ml-auto text-xs px-2 py-1 rounded-lg bg-bgPanel text-cream/60 hover:text-white">សម្អាត</button>
+
+      <!-- Scrollable Builder Area -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+        <!-- Quick Options (Spice / Noodle Type / Takeaway / Drink / Snack) -->
+        <div>
+          <div id="note-quick-label" class="text-xs font-extrabold text-gold mb-1.5">⚡ ជម្រើសរហ័ស</div>
+          <div id="note-quick-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Zero-Typing Ingredient Builder (Meats + Veggies with Action Modes: អត់ / បន្ថយ / សុទ្ធ / យកតែ) -->
+        <div id="note-ingredient-builder" class="space-y-2.5 pt-2.5 border-t border-white/10">
+          <div>
+            <div class="text-xs font-extrabold text-amber-300 mb-1.5">១. ចុចជ្រើសសកម្មភាព (រួចចុចសាច់ ឬបន្លែខាងក្រោម)៖</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button type="button" data-nmode="NO" onclick="setNoteBuilderMode('NO')" class="note-mode-btn py-2 px-2 rounded-xl border text-xs sm:text-sm font-extrabold transition">❌ មិនដាក់ (អត់)</button>
+              <button type="button" data-nmode="LESS" onclick="setNoteBuilderMode('LESS')" class="note-mode-btn py-2 px-2 rounded-xl border text-xs sm:text-sm font-extrabold transition">⬇️ បន្ថយ</button>
+              <button type="button" data-nmode="PURE" onclick="setNoteBuilderMode('PURE')" class="note-mode-btn py-2 px-2 rounded-xl border text-xs sm:text-sm font-extrabold transition">⭐ យក...សុទ្ធ</button>
+              <button type="button" data-nmode="ONLY" onclick="setNoteBuilderMode('ONLY')" class="note-mode-btn py-2 px-2 rounded-xl border text-xs sm:text-sm font-extrabold transition">✅ យកតែ...</button>
+            </div>
+            <div id="note-mode-hint" class="mt-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-red-500/15 border border-red-400/35 text-red-200">
+              🔴 ចុចសាច់ ឬបន្លែខាងក្រោម ➔ លោត «អត់...» ដោយស្វ័យប្រវត្តិ
+            </div>
+          </div>
+
+          <!-- Meats & Meatballs -->
+          <div>
+            <div class="text-xs font-extrabold text-noodle mb-1.5">🥩 សាច់ & ប្រហិត (ចុចរើសបានច្រើនមុខ)</div>
+            <div id="note-meat-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Vegetables & Seasoning -->
+          <div>
+            <div class="text-xs font-extrabold text-hotpot mb-1.5">🥬 បន្លែ & គ្រឿងផ្សំ (ចុចរើសបានច្រើនមុខ)</div>
+            <div id="note-veg-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
       </div>
-      <input id="note-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();saveItemNote();}" oninput="refreshNoteModalChipsUI()" placeholder="វាយកំណត់សម្គាល់ផ្សេងៗ (ឧ. ថែមសាច់, អត់ខ្ទឹម)..."
-        class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2.5 text-sm text-cream mb-4 focus:outline-none focus:border-gold" />
-      <div class="flex gap-2">
-        <button onclick="closeModal('modal-note')" class="flex-1 py-2.5 rounded-xl bg-bgPanel text-cream/80 text-sm">បោះបង់</button>
-        <button onclick="saveItemNote()" class="flex-1 py-2.5 rounded-xl bg-goldBright text-bgMain font-bold text-sm">រក្សាទុក</button>
+
+      <!-- Pinned Preview + Save Bar -->
+      <div class="p-3.5 border-t border-white/10 bg-bgPanel/70 shrink-0 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-cream/75">📋 កំណត់សម្គាល់ដែលបានរើស (ចុច × ដើម្បីដក)៖</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="undoLastNoteTag()" class="text-xs px-2.5 py-1 rounded-lg bg-bgCard border border-white/15 text-amber-300 font-bold hover:border-amber-400">⌫ លុបចុង</button>
+            <button type="button" onclick="clearNoteInput()" class="text-xs px-2.5 py-1 rounded-lg bg-bgCard border border-red-400/30 text-red-300 font-bold hover:border-red-400">សម្អាត</button>
+          </div>
+        </div>
+        <div id="note-selected-tags" class="flex flex-wrap gap-1.5 min-h-[28px] max-h-20 overflow-y-auto"></div>
+        <input id="note-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();saveItemNote();}" oninput="refreshNoteModalChipsUI()" placeholder="លទ្ធផលកំណត់សម្គាល់ (អាចចុចប៊ូតុងខាងលើ ឬវាយបន្ថែម)..."
+          class="w-full bg-bgMain border border-white/15 rounded-xl px-3 py-2 text-sm sm:text-base font-bold text-cream focus:outline-none focus:border-gold" />
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modal-note')" class="flex-1 py-2.5 rounded-xl bg-bgCard border border-white/15 text-cream/85 font-bold text-sm sm:text-base">បោះបង់</button>
+          <button type="button" onclick="saveItemNote()" class="flex-1 py-2.5 rounded-xl bg-goldBright text-bgMain font-extrabold text-sm sm:text-base shadow">💾 រក្សាទុក</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1841,8 +1887,8 @@
       enableKitchenTimer: true,
       enableItemSplitBill: true,
       quickNotePresets: {
-        noodle: ['អត់បន្លែ', 'ថែមបន្លែ', 'អត់សណ្តែកបណ្តុះ', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់', 'ថែមហឹរ', 'ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'សាច់គោសុទ្ធ', 'ហតដកសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ', 'អត់សាច់ជ្រូក', 'អត់គីមឈី', 'អត់មឹក', 'អត់បង្គា', 'អត់ហតដក'],
-        hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ថែមទឹកស៊ុប', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់'],
+        noodle: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'អត់បន្លែ', 'អត់ហតដក', 'អត់ខ្ទឹម', 'សាច់គោសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'ហតដកសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ'],
+        hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម'],
         addon: ['ស្រុះឆ្អិន', 'ដាក់ដាច់ដោយឡែក', 'ដាក់ចូលចាន/ឆ្នាំង', 'ខ្ចប់'],
         snack: ['ថែមទឹកជ្រលក់', 'អត់ម៉ាយ៉ូណេស', 'អត់សារ៉ាយ', 'ខ្ចប់'],
         drink: ['ទឹកកកតិច', 'អត់ទឹកកក', 'ផ្អែមតិច', 'មិនផ្អែម']
@@ -2157,7 +2203,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 52;
+    const APP_VERSION_NUM = 53;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2302,7 +2348,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=52', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=53', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3345,38 +3391,162 @@
       return 'NOODLE';
     }
 
+    const NOTE_MEAT_INGREDIENTS = [
+      'សាច់គោ', 'ឆ្អឹងជំនីជ្រូក', 'មាន់ខ្មៅ', 'សាច់ជ្រូក',
+      'បង្គា', 'មឹក', 'បង្កង', 'គ្រឿងសមុទ្រ',
+      'ហតដក', 'ប្រហិត', 'ប្រហិតត្រី', 'ប្រហិតសាច់គោ', 'ប្រហិតកាំប្រម៉ា', 'ឈាមទា'
+    ];
+
+    const NOTE_VEG_INGREDIENTS = [
+      'បន្លែ', 'ស្ពៃ', 'ពោត', 'ផ្សិតម្ជុល', 'សណ្តែកបណ្តុះ', 'គីមឈី',
+      'ខ្ទឹម', 'ខ្ទឹមស', 'ស្លឹកខ្ទឹម', 'ម្ទេស', 'ប្រៃ', 'ទឹកស៊ុប'
+    ];
+
+    const NOTE_ALL_INGREDIENTS = [...NOTE_MEAT_INGREDIENTS, ...NOTE_VEG_INGREDIENTS];
+
+    function getNotePartsFromInput() {
+      const raw = String(document.getElementById('note-input')?.value || '');
+      return raw.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    function setNotePartsToInput(parts) {
+      const inp = document.getElementById('note-input');
+      if (inp) inp.value = (Array.isArray(parts) ? parts : []).filter(Boolean).join(', ');
+      refreshNoteModalChipsUI();
+    }
+
+    function buildIngredientNoteText(ingredient, mode) {
+      const m = mode || ui.noteBuilderMode || 'NO';
+      if (m === 'LESS') return 'បន្ថយ' + ingredient;
+      if (m === 'PURE') return ingredient + 'សុទ្ធ';
+      if (m === 'ONLY') return 'យកតែ' + ingredient;
+      return 'អត់' + ingredient;
+    }
+
+    function setNoteBuilderMode(mode) {
+      const prevMode = ui.noteBuilderMode || 'NO';
+      ui.noteBuilderMode = mode;
+
+      // Smart convenience: if user picked an ingredient under ONLY ("យកតែសាច់គោ") or plain ("សាច់គោ")
+      // and then taps "⭐ យក...សុទ្ធ", automatically upgrade the last tag to "សាច់គោសុទ្ធ"!
+      if (mode === 'PURE' && prevMode !== 'PURE') {
+        const parts = getNotePartsFromInput();
+        if (parts.length) {
+          const last = parts[parts.length - 1];
+          const stripped = last.replace(/^យកតែ/, '').trim();
+          if (NOTE_ALL_INGREDIENTS.includes(stripped) && !last.endsWith('សុទ្ធ') && !/^(អត់|បន្ថយ)/.test(last)) {
+            parts[parts.length - 1] = stripped + 'សុទ្ធ';
+            setNotePartsToInput(parts);
+            return;
+          }
+        }
+      }
+      refreshNoteModalChipsUI();
+    }
+
+    function tapNoteIngredient(ingredient) {
+      const mode = ui.noteBuilderMode || 'NO';
+      const targetText = buildIngredientNoteText(ingredient, mode);
+      let parts = getNotePartsFromInput();
+      if (parts.includes(targetText)) {
+        parts = parts.filter(p => p !== targetText);
+      } else {
+        // Remove conflicting action on the exact same ingredient (e.g., can't be both អត់សាច់គោ and សាច់គោសុទ្ធ)
+        const conflicts = [
+          'អត់' + ingredient,
+          'បន្ថយ' + ingredient,
+          ingredient + 'សុទ្ធ',
+          'យកតែ' + ingredient
+        ];
+        parts = parts.filter(p => !conflicts.includes(p));
+        parts.push(targetText);
+      }
+      setNotePartsToInput(parts);
+    }
+
+    function removeNoteTagAt(tagIdx) {
+      const parts = getNotePartsFromInput();
+      if (tagIdx >= 0 && tagIdx < parts.length) {
+        parts.splice(tagIdx, 1);
+        setNotePartsToInput(parts);
+      }
+    }
+
+    function undoLastNoteTag() {
+      const parts = getNotePartsFromInput();
+      if (parts.length) {
+        parts.pop();
+        setNotePartsToInput(parts);
+      }
+    }
+
     function openNoteModal(idx) {
       const table = getActiveTable();
       const it = table.items[idx];
       if (!it) return;
       ui.editingNoteIdx = idx;
+      ui.noteBuilderMode = 'NO'; // Default to ❌ មិនដាក់ (អត់)
       const kind = getCartItemKind(it);
       const presets = getQuickNotePresets();
       document.getElementById('note-item-title').textContent = `កំណត់សម្គាល់៖ ${it.name}`;
 
+      const showBuilder = (kind === 'NOODLE' || kind === 'HOTPOT');
+      const builderEl = document.getElementById('note-ingredient-builder');
+      if (builderEl) builderEl.classList.toggle('hidden', !showBuilder);
+
       let chips = [];
+      const quickLbl = document.getElementById('note-quick-label');
       if (kind === 'NOODLE') {
-        document.getElementById('note-item-sub').textContent = 'មីហឹរ — ជ្រើសកម្រិតហឹរ ឬកំណត់សម្គាល់បន្ថែម';
-        chips = ['ហឹរ 0', 'ហឹរ 0.5', 'ហឹរ 1', 'ហឹរ 2', 'ហឹរ 3', 'ហឹរ 5', 'ហឹរ 7', ...presets.noodle];
+        document.getElementById('note-item-sub').textContent = 'មីហឹរ — ចុចកម្រិតហឹរ ឬជ្រើស អត់ / បន្ថយ / សុទ្ធ ខាងក្រោម (មិនបាច់វាយអក្សរ)';
+        if (quickLbl) quickLbl.textContent = '🌶️ កម្រិតហឹរ & របៀបខ្ចប់';
+        const spiceChips = ['ហឹរ 0', 'ហឹរ 0.5', 'ហឹរ 1', 'ហឹរ 2', 'ហឹរ 3', 'ហឹរ 4', 'ហឹរ 5', 'ហឹរ 6', 'ហឹរ 7'];
+        const extraPrep = ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់'];
+        // Keep any custom user presets from Settings that are NOT paid add-ons ("ថែម...")
+        const customSafe = (presets.noodle || []).filter(p => !/^ថែម/.test(p) && !spiceChips.includes(p) && !extraPrep.includes(p) && !/^(អត់|បន្ថយ|យកតែ)|សុទ្ធ$/.test(p));
+        chips = [...spiceChips, ...extraPrep, ...customSafe];
       } else if (kind === 'HOTPOT') {
-        document.getElementById('note-item-sub').textContent = 'Hot Pot (ស៊ីឈ័ន) — ជ្រើសកំណត់សម្គាល់បន្ថែម';
-        chips = [...presets.hotpot];
+        document.getElementById('note-item-sub').textContent = 'Hot Pot (ស៊ីឈ័ន) — ចុចប្រភេទមី ឬជ្រើស អត់ / បន្ថយ / សុទ្ធ ខាងក្រោម';
+        if (quickLbl) quickLbl.textContent = '🍲 ប្រភេទមី & របៀបខ្ចប់';
+        const hpPrices = getHotPotNoodlePricesKhr(it);
+        const noodleChips = hpPrices ? ['មីកញ្ចប់', 'មីសួរ', 'មីធ្វើដោយដៃ'] : [];
+        const prepChips = ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង'];
+        const customSafe = (presets.hotpot || []).filter(p => !/^ថែម/.test(p) && !noodleChips.includes(p) && !prepChips.includes(p) && !/^(អត់|បន្ថយ|យកតែ)|សុទ្ធ$/.test(p));
+        chips = [...noodleChips, ...prepChips, ...customSafe];
       } else if (kind === 'ADDON') {
-        document.getElementById('note-item-sub').textContent = 'គ្រឿងថែម — ជ្រើសរបៀបរៀបចំ (គ្មានកម្រិតហឹរ)';
+        document.getElementById('note-item-sub').textContent = 'គ្រឿងថែម — ចុចជ្រើសរបៀបរៀបចំ';
+        if (quickLbl) quickLbl.textContent = '🥢 របៀបរៀបចំគ្រឿងថែម';
         chips = [...presets.addon];
       } else if (kind === 'SNACK') {
-        document.getElementById('note-item-sub').textContent = 'នំ — ជ្រើស ថែមទឹកជ្រលក់ / អត់ម៉ាយ៉ូណេស (គ្មានស្រុះឆ្អិន/ហឹរ)';
-        chips = [...presets.snack];
+        document.getElementById('note-item-sub').textContent = 'នំ / គាវ — ចុចជ្រើសកំណត់សម្គាល់';
+        if (quickLbl) quickLbl.textContent = '🥟 កំណត់សម្គាល់នំ / គាវ';
+        chips = (presets.snack || []).filter(p => !/^ថែម/.test(p));
+        if (!chips.includes('ដាក់ទឹកជ្រលក់ដាច់')) chips.push('ដាក់ទឹកជ្រលក់ដាច់');
+        if (!chips.includes('អត់ទឹកជ្រលក់')) chips.push('អត់ទឹកជ្រលក់');
       } else {
-        document.getElementById('note-item-sub').textContent = 'ភេសជ្ជៈ — ជ្រើស ទឹកកក / ផ្អែម';
+        document.getElementById('note-item-sub').textContent = 'ភេសជ្ជៈ — ចុចជ្រើស ទឹកកក / កម្រិតផ្អែម';
+        if (quickLbl) quickLbl.textContent = '🥤 កម្រិតទឹកកក & ភាពផ្អែម';
         chips = [...presets.drink];
       }
 
       const box = document.getElementById('note-quick-chips');
-      box.innerHTML = chips.map(tag => {
-        const isOn = String(it.note || '').includes(tag);
-        return `<button type="button" data-note-tag="${escHtml(tag)}" onclick="appendNote('${escJs(tag)}')" class="note-chip-btn text-xs px-2.5 py-1 rounded-lg border transition ${isOn ? 'bg-goldBright text-bgMain border-transparent font-bold' : 'bg-bgPanel text-cream border-white/10 hover:border-gold'}">${escHtml(tag)}</button>`;
-      }).join('');
+      box.innerHTML = chips.map(tag => `
+        <button type="button" data-note-tag="${escHtml(tag)}" onclick="appendNote('${escJs(tag)}')" class="note-chip-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition bg-bgPanel text-cream border-white/15 hover:border-gold">${escHtml(tag)}</button>
+      `).join('');
+
+      if (showBuilder) {
+        const meatBox = document.getElementById('note-meat-chips');
+        const vegBox  = document.getElementById('note-veg-chips');
+        if (meatBox) {
+          meatBox.innerHTML = NOTE_MEAT_INGREDIENTS.map(ing => `
+            <button type="button" data-note-ing="${escHtml(ing)}" onclick="tapNoteIngredient('${escJs(ing)}')" class="note-ing-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition bg-bgPanel text-cream border-white/15 hover:border-gold">${escHtml(ing)}</button>
+          `).join('');
+        }
+        if (vegBox) {
+          vegBox.innerHTML = NOTE_VEG_INGREDIENTS.map(ing => `
+            <button type="button" data-note-ing="${escHtml(ing)}" onclick="tapNoteIngredient('${escJs(ing)}')" class="note-ing-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition bg-bgPanel text-cream border-white/15 hover:border-gold">${escHtml(ing)}</button>
+          `).join('');
+        }
+      }
 
       document.getElementById('note-input').value = it.note || '';
       refreshNoteModalChipsUI();
@@ -3384,45 +3554,120 @@
     }
 
     function refreshNoteModalChipsUI() {
-      const val = String(document.getElementById('note-input')?.value || '');
-      const parts = val.split(',').map(s => s.trim()).filter(Boolean);
+      const parts = getNotePartsFromInput();
+      const mode = ui.noteBuilderMode || 'NO';
+
+      // 1. Highlight top quick chips
       document.querySelectorAll('#note-quick-chips .note-chip-btn').forEach(btn => {
         const tag = btn.getAttribute('data-note-tag') || '';
         const isOn = parts.includes(tag);
-        btn.className = `note-chip-btn text-xs px-2.5 py-1 rounded-lg border transition ${isOn ? 'bg-goldBright text-bgMain border-transparent font-bold' : 'bg-bgPanel text-cream border-white/10 hover:border-gold'}`;
+        btn.className = `note-chip-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition ${isOn ? 'bg-goldBright text-bgMain border-transparent shadow' : 'bg-bgPanel text-cream border-white/15 hover:border-gold'}`;
       });
-    }
 
-    function prefixNoteInput(prefix) {
-      const inp = document.getElementById('note-input');
-      if (!inp) return;
-      const cur = inp.value.trim();
-      inp.value = cur ? `${cur}, ${prefix}` : prefix;
-      inp.focus();
+      // 2. Highlight active Mode button + hint banner
+      const modeStyles = {
+        NO:   { active: 'bg-red-500 text-white border-red-300 shadow',     hintCls: 'bg-red-500/15 border-red-400/40 text-red-200',     hint: '🔴 កំពុងរើស «មិនដាក់ (អត់)» ➔ ចុចសាច់ ឬបន្លែ ➔ លោត «អត់...» អូតូ (ដាក់ , អូតូ)' },
+        LESS: { active: 'bg-amber-500 text-bgMain border-amber-200 shadow', hintCls: 'bg-amber-500/15 border-amber-400/40 text-amber-200', hint: '🟠 កំពុងរើស «បន្ថយ» ➔ ចុចសាច់ ឬបន្លែ ➔ លោត «បន្ថយ...» អូតូ (ដាក់ , អូតូ)' },
+        PURE: { active: 'bg-emerald-500 text-bgMain border-emerald-200 shadow', hintCls: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200', hint: '⭐ កំពុងរើស «សុទ្ធ» ➔ ចុចសាច់ ឬប្រហិត ➔ លោត «...សុទ្ធ» អូតូ (ឧ. សាច់គោសុទ្ធ)' },
+        ONLY: { active: 'bg-sky-500 text-bgMain border-sky-200 shadow',    hintCls: 'bg-sky-500/15 border-sky-400/40 text-sky-200',     hint: '🟢 កំពុងរើស «យកតែ» ➔ ចុចសាច់ ឬប្រហិត ➔ លោត «យកតែ...» អូតូ (ដាក់ , អូតូ)' }
+      };
+      document.querySelectorAll('.note-mode-btn').forEach(btn => {
+        const bm = btn.getAttribute('data-nmode');
+        btn.className = `note-mode-btn py-2 px-2 rounded-xl border text-xs sm:text-sm font-extrabold transition ${bm === mode ? modeStyles[bm].active : 'bg-bgPanel text-cream/80 border-white/15 hover:border-gold'}`;
+      });
+      const hintEl = document.getElementById('note-mode-hint');
+      if (hintEl && modeStyles[mode]) {
+        hintEl.className = `mt-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border ${modeStyles[mode].hintCls}`;
+        hintEl.textContent = modeStyles[mode].hint;
+      }
+
+      // 3. Highlight Meat & Veg ingredient buttons based on current mode
+      const ingActiveCls = {
+        NO:   'bg-red-500/90 text-white border-red-300 shadow',
+        LESS: 'bg-amber-500 text-bgMain border-amber-200 shadow',
+        PURE: 'bg-emerald-500 text-bgMain border-emerald-200 shadow',
+        ONLY: 'bg-sky-500 text-bgMain border-sky-200 shadow'
+      }[mode] || 'bg-goldBright text-bgMain border-transparent';
+
+      document.querySelectorAll('.note-ing-btn').forEach(btn => {
+        const ing = btn.getAttribute('data-note-ing') || '';
+        const expected = buildIngredientNoteText(ing, mode);
+        const isCurrentModeOn = parts.includes(expected);
+        const hasAnyOtherAction = !isCurrentModeOn && (
+          parts.includes('អត់' + ing) ||
+          parts.includes('បន្ថយ' + ing) ||
+          parts.includes(ing + 'សុទ្ធ') ||
+          parts.includes('យកតែ' + ing)
+        );
+        if (isCurrentModeOn) {
+          btn.className = `note-ing-btn text-sm px-3 py-1.5 rounded-xl border font-extrabold transition ${ingActiveCls}`;
+        } else if (hasAnyOtherAction) {
+          btn.className = 'note-ing-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition bg-gold/20 text-goldBright border-gold/60';
+        } else {
+          btn.className = 'note-ing-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition bg-bgPanel text-cream border-white/15 hover:border-gold';
+        }
+      });
+
+      // 4. Render removable tag pills so staff can delete any single tag in 1 tap (no keyboard!)
+      const tagsBox = document.getElementById('note-selected-tags');
+      if (tagsBox) {
+        if (!parts.length) {
+          tagsBox.innerHTML = '<span class="text-xs text-cream/40 italic">មិនទាន់មានកំណត់សម្គាល់ទេ — ចុចប៊ូតុងខាងលើដើម្បីរើស</span>';
+        } else {
+          tagsBox.innerHTML = parts.map((p, i) => {
+            let pCls = 'bg-gold/20 border-gold/45 text-goldBright';
+            if (/^អត់/.test(p)) pCls = 'bg-red-500/20 border-red-400/50 text-red-200';
+            else if (/^បន្ថយ/.test(p)) pCls = 'bg-amber-500/20 border-amber-400/50 text-amber-200';
+            else if (/សុទ្ធ$/.test(p)) pCls = 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200';
+            else if (/^យកតែ/.test(p)) pCls = 'bg-sky-500/20 border-sky-400/50 text-sky-200';
+            return `<button type="button" onclick="removeNoteTagAt(${i})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs sm:text-sm font-extrabold ${pCls} hover:opacity-80 transition">
+              <span>${escHtml(p)}</span>
+              <span class="text-xs opacity-80">✕</span>
+            </button>`;
+          }).join('');
+        }
+      }
     }
 
     function clearNoteInput() {
-      const inp = document.getElementById('note-input');
-      if (inp) { inp.value = ''; inp.focus(); }
-      refreshNoteModalChipsUI();
+      setNotePartsToInput([]);
     }
 
     function appendNote(txt) {
-      const inp = document.getElementById('note-input');
-      let parts = String(inp.value || '').split(',').map(s => s.trim()).filter(Boolean);
+      let parts = getNotePartsFromInput();
+      const isSpice = /^ហឹរ\s*\d+(\.\d+)?$/i.test(txt);
+      const isHpNoodle = /^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)$/.test(txt);
+
       if (parts.includes(txt)) {
         parts = parts.filter(p => p !== txt);
       } else {
-        parts.push(txt);
+        if (isSpice) parts = parts.filter(p => !/^ហឹរ\s*\d+(\.\d+)?$/i.test(p));
+        if (isHpNoodle) parts = parts.filter(p => !/^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)$/.test(p));
+        if (isSpice || isHpNoodle) parts.unshift(txt);
+        else parts.push(txt);
       }
-      inp.value = parts.join(', ');
-      refreshNoteModalChipsUI();
+      setNotePartsToInput(parts);
     }
 
     function saveItemNote() {
       const table = getActiveTable();
       if (ui.editingNoteIdx !== null && table.items[ui.editingNoteIdx]) {
-        table.items[ui.editingNoteIdx].note = document.getElementById('note-input').value.trim();
+        const it = table.items[ui.editingNoteIdx];
+        const newNote = document.getElementById('note-input').value.trim();
+        it.note = newNote;
+
+        // If user selected/changed a Hot Pot noodle type inside the Note Modal, auto-sync price too!
+        const hpPrices = getHotPotNoodlePricesKhr(it);
+        if (hpPrices) {
+          const m = newNote.match(/(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/);
+          if (m) {
+            const nt = m[1];
+            it.noodleType = nt;
+            const rate = state.settings.exchangeRate || 4000;
+            if (hpPrices[nt]) it.price = Number((hpPrices[nt] / rate).toFixed(2));
+          }
+        }
+
         if (mergeDuplicateCartRows(table)) {
           showToast('🔗 បានបូកបញ្ចូលមុខម្ហូបដូចគ្នាជាជួរតែមួយ!', 'info');
         }
@@ -9160,6 +9405,6 @@ function importBackupJSON(e) {
 }
   </script>
   <div id="dedicated-print-root" class="hidden"></div>
-  <script src="wukong_pro_suite_v50.js?v=52"></script>
+  <script src="wukong_pro_suite_v50.js?v=53"></script>
 </body>
 </html>

@@ -185,10 +185,11 @@
   ];
 
   const QUICK_NOTES_KM = [
-    'ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ខ្ចប់ទាំងអស់',
-    'សាច់គោសុទ្ធ', 'ហតដកសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ',
-    'អត់សាច់ជ្រូក', 'អត់គីមឈី', 'អត់មឹក', 'អត់បង្គា', 'អត់ហតដក',
-    'អត់បន្លែ', 'អត់ស្ពៃ', 'អត់ពោត', 'អត់ផ្សិតម្ជុល', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់'
+    'ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង',
+    'សាច់គោសុទ្ធ', 'មាន់ខ្មៅសុទ្ធ', 'ហតដកសុទ្ធ', 'ប្រហិតសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ',
+    'អត់បន្លែ', 'អត់ស្ពៃ', 'អត់ពោត', 'អត់ផ្សិតម្ជុល', 'អត់គីមឈី', 'អត់ខ្ទឹម',
+    'អត់សាច់ជ្រូក', 'អត់មឹក', 'អត់បង្គា', 'អត់ហតដក', 'អត់ឈាមទា',
+    'បន្ថយបន្លែ', 'បន្ថយប្រៃ', 'បន្ថយទឹកស៊ុប'
   ];
 
   function getActiveCartRef() {
@@ -1748,7 +1749,7 @@
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;">
-          <span>⚡ WuKong POS Pro v52</span>
+          <span>⚡ WuKong POS Pro v53</span>
           <span style="font-size:10px;color:#6ee7b7;">USB + LAN + Beep</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -1766,7 +1767,7 @@
         </div>
       </div>
       <button type="button" id="wk-v50-toggle" style="padding:10px 15px;border-radius:999px;border:2px solid #f59e0b;background:#241c17;color:#fbbf24;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
-        ⚡ មុខងារ Pro v52 ▴
+        ⚡ មុខងារ Pro v53 ▴
       </button>
     `;
     document.body.appendChild(bar);
