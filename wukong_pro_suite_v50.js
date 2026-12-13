@@ -40,8 +40,26 @@
       .replace(/"/g, '&quot;');
   }
 
+  function getState() {
+    try { return (typeof state !== 'undefined' && state) ? state : window.state; } catch (_) { return window.state; }
+  }
+  function getUi() {
+    try { return (typeof ui !== 'undefined' && ui) ? ui : window.ui; } catch (_) { return window.ui; }
+  }
+  function getAdminAuth() {
+    try { return (typeof AdminAuth !== 'undefined' && AdminAuth) ? AdminAuth : window.AdminAuth; } catch (_) { return window.AdminAuth; }
+  }
+  function getSb() {
+    try { return (typeof sb !== 'undefined' && sb) ? sb : window.sb; } catch (_) { return window.sb; }
+  }
+  function getBranchId() {
+    try { return (typeof BRANCH_ID !== 'undefined' && BRANCH_ID) ? BRANCH_ID : 'WuKong'; } catch (_) { return 'WuKong'; }
+  }
+
   function toast(msg, type) {
-    if (typeof window.showToast === 'function') {
+    if (typeof showToast === 'function') {
+      showToast(msg, type || 'info');
+    } else if (typeof window.showToast === 'function') {
       window.showToast(msg, type || 'info');
     } else {
       console.log('[WuKong v50]', msg);
@@ -49,7 +67,8 @@
   }
 
   function getRate() {
-    return (window.state && state.settings && Number(state.settings.exchangeRate)) || 4000;
+    const st = getState();
+    return (st && st.settings && Number(st.settings.exchangeRate)) || 4000;
   }
 
   function fmtUsd(v) {
@@ -61,7 +80,8 @@
   }
 
   function isAdminUnlocked() {
-    return Boolean(window.AdminAuth && typeof window.AdminAuth.isUnlocked === 'function' && window.AdminAuth.isUnlocked());
+    const auth = getAdminAuth();
+    return Boolean(auth && typeof auth.isUnlocked === 'function' && auth.isUnlocked());
   }
 
   function playChime(urgent) {
@@ -88,8 +108,9 @@
 
   function getStationPrinter(station) {
     const st = String(station || 'NOODLES').toUpperCase();
-    if (window.state && state.settings && state.settings.printers && state.settings.printers[st]) {
-      return state.settings.printers[st];
+    const curS = getState();
+    if (curS && curS.settings && curS.settings.printers && curS.settings.printers[st]) {
+      return curS.settings.printers[st];
     }
     const defaults = {
       CASHIER: '80mm Series Printer',
@@ -103,8 +124,10 @@
 
   function saveStateSafely() {
     try {
-      if (typeof window.saveState === 'function') window.saveState();
-      if (typeof window.renderAll === 'function') window.renderAll();
+      if (typeof saveState === 'function') saveState(true);
+      else if (typeof window.saveState === 'function') window.saveState(true);
+      if (typeof renderAll === 'function') renderAll();
+      else if (typeof window.renderAll === 'function') window.renderAll();
     } catch (_) {}
   }
 
@@ -166,16 +189,20 @@
   ];
 
   function getActiveCartRef() {
-    if (!window.state) return null;
-    if (window.ui && ui.activeTableId && Array.isArray(state.tables)) {
-      const tb = state.tables.find(function (t) { return String(t.id) === String(ui.activeTableId); });
+    const st = getState();
+    const u = getUi();
+    if (!st) return null;
+    if (u && u.activeTableId && Array.isArray(st.tables)) {
+      const tb = st.tables.find(function (t) { return String(t.id) === String(u.activeTableId); });
       if (tb) {
         if (!Array.isArray(tb.items)) tb.items = [];
         return { container: tb, items: tb.items, tableName: tb.name || ('តុ ' + tb.id) };
       }
     }
-    if (Array.isArray(state.cart)) {
-      return { container: state, items: state.cart, tableName: 'កុម្ម៉ង់ផ្ទាល់' };
+    if (Array.isArray(st.tables) && st.tables.length) {
+      const first = st.tables[0];
+      if (!Array.isArray(first.items)) first.items = [];
+      return { container: first, items: first.items, tableName: first.name || ('តុ ' + first.id) };
     }
     return null;
   }
@@ -353,7 +380,8 @@
   // 2. PRESET 2-UNIT MENU SYNC (Hot Pot + Dumplings + 2-Unit Drinks & Add-ons)
   // ==========================================================================
   function installRecommended2UnitMenu() {
-    if (!window.state || !Array.isArray(state.menu)) {
+    const st = getState();
+    if (!st || !Array.isArray(st.menu)) {
       toast('⚠️ រកមិនឃើញបញ្ជីម៉ឺនុយក្នុង POS ទេ!', 'error');
       return;
     }
@@ -383,23 +411,51 @@
     ];
 
     let added = 0;
+    const addedRows = [];
+    const nowIso = new Date().toISOString();
+    const branchId = getBranchId();
     presets.forEach(function (p) {
-      if (!state.menu.some(function (m) { return String(m.id) === p.id || m.name === p.name; })) {
-        state.menu.push({
+      if (!st.menu.some(function (m) { return String(m.id) === p.id || m.name === p.name; })) {
+        const priceUsd = Number((p.khr / rate).toFixed(2));
+        const emoji = p.printerStation === 'DRINKS' ? '🧋' : (p.printerStation === 'SNACKS' ? '🥟' : '🍲');
+        st.menu.push({
           id: p.id,
           customId: p.id,
           name: p.name,
           category: p.category,
-          price: Number((p.khr / rate).toFixed(4)),
+          price: priceUsd,
           cost: 0,
           stock: 999,
+          emoji: emoji,
+          image: '',
           businessUnit: p.businessUnit,
           printerStation: p.printerStation
+        });
+        addedRows.push({
+          id: p.id,
+          branch_id: branchId,
+          custom_id: p.id,
+          name: p.name,
+          category: p.category,
+          cost: 0,
+          price: priceUsd,
+          riel: p.khr,
+          qty: 999,
+          unit: '',
+          image: '',
+          description: '',
+          business_unit: p.businessUnit,
+          printer_station: p.printerStation,
+          updated_at: nowIso
         });
         added++;
       }
     });
     saveStateSafely();
+    const sbClient = getSb();
+    if (addedRows.length && sbClient && navigator.onLine) {
+      try { sbClient.from('pos_products').upsert(addedRows, { onConflict: 'id' }).catch(function () {}); } catch (_) {}
+    }
     toast(added > 0 ? ('✅ បានបន្ថែមមុខម្ហូប Hot Pot + គាវ + ភេសជ្ជៈ ' + added + ' មុខរួចរាល់!') : 'ℹ️ មុខម្ហូបទាំងអស់មានស្រាប់ក្នុងម៉ឺនុយហើយ!', 'success');
   }
 
@@ -434,7 +490,7 @@
     const html = buildVoidTicketHtml(tableName, item.name || 'មុខម្ហូប', item.qty || 1, reason, st);
     playChime(true);
     try {
-      await fetch(BRIDGE_BASE + '/print', {
+      const r = await fetch(BRIDGE_BASE + '/print', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -446,9 +502,15 @@
           text: 'VOID CANCEL: ' + (item.qty || 1) + 'x ' + (item.name || '') + ' (' + tableName + ')'
         })
       });
+      if (!r.ok) throw new Error('bridge error');
       toast('🖨️ បានព្រីនបុងលុប (ឈូតចោល) ទៅផ្នែក ' + st + ' រួចរាល់!', 'success');
     } catch (_) {
-      toast('⚠️ មិនអាចផ្ញើបុងលុបទៅម៉ាស៊ីនព្រីន ' + target + ' បានទេ', 'error');
+      if (typeof relayHtmlToCashierHost === 'function') {
+        relayHtmlToCashierHost({ type: 'KITCHEN_TICKET', station: st, tableName: tableName + ' [VOID]', html: html });
+        toast('☁️ បានផ្ញើបុងលុប (VOID) ទៅម៉ាស៊ីន Cashier PC ដើម្បីព្រីនហើយ!', 'success');
+      } else {
+        toast('⚠️ មិនអាចផ្ញើបុងលុបទៅម៉ាស៊ីនព្រីន ' + target + ' បានទេ', 'error');
+      }
     }
   }
 
@@ -515,8 +577,11 @@
       modal.body.querySelector('#wk-confirm-void').onclick = async function () {
         if (!isAdminUnlocked()) {
           let pinOk = false;
-          if (window.AdminAuth && typeof window.AdminAuth.verifyPin === 'function') {
-            pinOk = await window.AdminAuth.verifyPin(enteredPin);
+          const auth = getAdminAuth();
+          if (auth && typeof auth.verifyAndUnlock === 'function') {
+            const res = await auth.verifyAndUnlock(enteredPin);
+            pinOk = Boolean(res && res.ok);
+            if (pinOk && typeof updateRoleUI === 'function') updateRoleUI();
           } else {
             pinOk = (enteredPin === '1234');
           }
@@ -544,7 +609,8 @@
   // 4. TABLE PRO TOOLS (ផ្គួបតុ Join + ប្តូរតុ Change + បំបែកបុង Split Bill)
   // ==========================================================================
   function openTableToolsModal() {
-    if (!window.state || !Array.isArray(state.tables)) {
+    const st = getState(); const u = getUi();
+    if (!st || !Array.isArray(st.tables)) {
       toast('⚠️ មិនទាន់មានទិន្នន័យតុទេ!', 'error');
       return;
     }
@@ -552,7 +618,7 @@
     const modal = createOverlayModal('🪑 ឧបករណ៍តុរហ័ស (ផ្គួបតុ Join • ប្តូរតុ Change • បំបែកបុង Split Bill)');
     const rate = getRate();
 
-    const busyTables = state.tables.filter(function (t) { return Array.isArray(t.items) && t.items.length > 0; });
+    const busyTables = st.tables.filter(function (t) { return Array.isArray(t.items) && t.items.length > 0; });
     const activeRef = getActiveCartRef();
     const activeItems = (activeRef && activeRef.items) || [];
     const activeTotalUsd = activeItems.reduce(function (s, i) { return s + (Number(i.price) || 0) * (Number(i.qty) || 1); }, 0);
@@ -566,7 +632,7 @@
               ${busyTables.map(function (t) { return `<option value="${esc(t.id)}">ពី៖ ${esc(t.name || ('តុ ' + t.id))} (${t.items.length} មុខ)</option>`; }).join('') || '<option value="">គ្មានតុមានភ្ញៀវ</option>'}
             </select>
             <select id="wk-tb-to" class="px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-white">
-              ${state.tables.map(function (t) { return `<option value="${esc(t.id)}">ទៅ៖ ${esc(t.name || ('តុ ' + t.id))} (${(t.items || []).length} មុខ)</option>`; }).join('')}
+              ${st.tables.map(function (t) { return `<option value="${esc(t.id)}">ទៅ៖ ${esc(t.name || ('តុ ' + t.id))} (${(t.items || []).length} មុខ)</option>`; }).join('')}
             </select>
             <button type="button" id="wk-tb-exec" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-extrabold">✅ ប្តូរ / ផ្គួបតុ</button>
           </div>
@@ -591,7 +657,7 @@
             </div>
             <div class="flex gap-2">
               <select id="wk-sp-dest" class="flex-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-white text-xs">
-                ${state.tables.map(function (t) { return `<option value="${esc(t.id)}">ផ្ទេរទៅ៖ ${esc(t.name || ('តុ ' + t.id))}</option>`; }).join('')}
+                ${st.tables.map(function (t) { return `<option value="${esc(t.id)}">ផ្ទេរទៅ៖ ${esc(t.name || ('តុ ' + t.id))}</option>`; }).join('')}
               </select>
               <button type="button" id="wk-sp-move" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs">✂️ បំបែកមុខម្ហូប</button>
             </div>
@@ -612,13 +678,13 @@
         toast('⚠️ សូមជ្រើសតុដើម និងតុគោលដៅឱ្យខុសគ្នា!', 'error');
         return;
       }
-      const fromTb = state.tables.find(function (t) { return String(t.id) === String(fromId); });
-      const toTb = state.tables.find(function (t) { return String(t.id) === String(toId); });
+      const fromTb = st.tables.find(function (t) { return String(t.id) === String(fromId); });
+      const toTb = st.tables.find(function (t) { return String(t.id) === String(toId); });
       if (!fromTb || !toTb) return;
       if (!Array.isArray(toTb.items)) toTb.items = [];
       toTb.items = toTb.items.concat(fromTb.items || []);
       fromTb.items = [];
-      if (window.ui) ui.activeTableId = toTb.id;
+      if (u) u.activeTableId = toTb.id;
       saveStateSafely();
       toast('✅ បានផ្ទេរ / ផ្គួបតុជោគជ័យ!', 'success');
       closeOverlayModal();
@@ -628,7 +694,7 @@
     if (moveBtn && activeRef) {
       moveBtn.onclick = function () {
         const destId = modal.body.querySelector('#wk-sp-dest').value;
-        const destTb = state.tables.find(function (t) { return String(t.id) === String(destId); });
+        const destTb = st.tables.find(function (t) { return String(t.id) === String(destId); });
         const checked = Array.from(modal.body.querySelectorAll('.wk-sp-chk:checked')).map(function (c) { return Number(c.value); }).sort(function (a, b) { return b - a; });
         if (!destTb || !checked.length) {
           toast('⚠️ សូមគ្រីសមុខម្ហូបយ៉ាងតិច ១ មុខ!', 'error');
@@ -650,9 +716,10 @@
   // 5. EXCEL-STYLE DAILY SHIFT CLOSING (ដូចរូប 27937.jpg + 2-Unit Split + Telegram)
   // ==========================================================================
   function computeTodayStats() {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const orders = (window.state && Array.isArray(state.orders)) ? state.orders : [];
-    const expenses = (window.state && Array.isArray(state.expenses)) ? state.expenses : [];
+    const stObj = getState();
+    const todayStr = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate() : new Date().toISOString().slice(0, 10);
+    const orders = (stObj && Array.isArray(stObj.invoices)) ? stObj.invoices : ((stObj && Array.isArray(stObj.orders)) ? stObj.orders : []);
+    const expenses = (stObj && Array.isArray(stObj.expenses)) ? stObj.expenses : [];
     const rate = getRate();
 
     let noodleRev = 0, hotpotRev = 0, cashUsd = 0, abaUsd = 0;
@@ -702,7 +769,7 @@
   function openExcelClosingModal() {
     closeOverlayModal();
     const st = computeTodayStats();
-    const shopName = (window.state && state.settings && state.settings.shopName) || 'មីហឹរ សាខាបឹងឡាង';
+    const stObj = getState(); const shopName = (stObj && stObj.settings && stObj.settings.shopName) || 'មីហឹរ សាខាបឹងឡាង';
     const modal = createOverlayModal('📋 បិទបញ្ជីប្រចាំថ្ងៃ (ទម្រង់ Excel + បំបែក មីហឹរ / Hot Pot + ផ្ញើ Telegram)');
 
     modal.body.innerHTML = `
@@ -818,8 +885,9 @@
 
     modal.body.querySelector('#cl-send-tg').onclick = async function () {
       const v = getValues();
-      const token = (window.state && state.settings && state.settings.tgToken) || '';
-      const chatId = (window.state && state.settings && state.settings.tgChatId) || '';
+      const sCfg = (getState() && getState().settings) || {};
+      const token = sCfg.telegramToken || sCfg.tgToken || '';
+      const chatId = sCfg.telegramChatId || sCfg.tgChatId || '';
       const msg = [
         '📊 *បិទបញ្ជីប្រចាំថ្ងៃ ' + st.todayStr + '*',
         '🏪 ' + shopName,
@@ -1047,7 +1115,7 @@
     let toDate = today;
 
     function render() {
-      const orders = (window.state && Array.isArray(state.orders)) ? state.orders : [];
+      const stObj = getState(); const orders = (stObj && Array.isArray(stObj.invoices)) ? stObj.invoices : ((stObj && Array.isArray(stObj.orders)) ? stObj.orders : []);
       const filtered = orders.filter(function (o) {
         const d = String(o.date || o.createdAt || '').slice(0, 10);
         if (!d) return true;
@@ -1227,7 +1295,8 @@
     if (document.getElementById('wk-v50-pro-bar')) return;
     const bar = document.createElement('div');
     bar.id = 'wk-v50-pro-bar';
-    bar.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:9990;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:"Kantumruy Pro","Leelawadee UI",sans-serif;';
+    const isMobileView = window.innerWidth < 1280;
+    bar.style.cssText = 'position:fixed;bottom:' + (isMobileView ? '82px' : '14px') + ';right:12px;z-index:9990;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:"Kantumruy Pro","Leelawadee UI",sans-serif;';
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;">
@@ -1290,7 +1359,7 @@
   }
 
   function patchExistingPosBridge() {
-    if (typeof window.sendToLocalPrintBridge === 'function' && !window.sendToLocalPrintBridge.__wkV50) {
+    if (typeof sendToLocalPrintBridge === 'function' && !sendToLocalPrintBridge.__wkV50) {
       const orig = window.sendToLocalPrintBridge;
       const wrapped = async function (payload) {
         const p = Object.assign({ beep: true }, payload || {});

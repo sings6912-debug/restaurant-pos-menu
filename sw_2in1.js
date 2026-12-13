@@ -1,7 +1,8 @@
 const CACHE_PREFIX = 'wukong-pos-2in1-';
-const CACHE_NAME = 'wukong-pos-2in1-v49';
+const CACHE_NAME = 'wukong-pos-2in1-v50';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
+  './wukong_pro_suite_v50.js',
   './manifest_2in1.json',
   './icon-192.png',
   './icon-512.png'
@@ -82,6 +83,22 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isSameOrigin = url.origin === self.location.origin;
+
+  // 1b. Network-First for WuKong Pro Suite plugin JS so phone/PWA updates arrive immediately
+  if (url.pathname.endsWith('/wukong_pro_suite_v50.js') || url.pathname === '/wukong_pro_suite_v50.js') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('./wukong_pro_suite_v50.js', copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match('./wukong_pro_suite_v50.js'))
+    );
+    return;
+  }
 
   // 2. Stale-while-revalidate for WuKong static icons/manifest & external CDN scripts/fonts
   const isWuKongStatic = /\/(manifest_2in1\.json|icon-192\.png|icon-512\.png)$/i.test(url.pathname);
