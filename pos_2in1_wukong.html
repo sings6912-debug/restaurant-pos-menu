@@ -319,8 +319,8 @@
               <p class="text-[11px] text-cream/60 truncate">មីហឹរ + Hot Pot (<span id="sb-branch-lbl">WuKong</span>)</p>
             </div>
           </div>
-          <button onclick="toggleDesktopSidebar()" title="លាក់របារចំហៀង" class="hidden lg:flex p-1.5 rounded-lg bg-bgPanel border border-white/10 text-gold hover:bg-white/10 text-xs shrink-0">◀</button>
-          <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-cream/60 hover:text-white shrink-0">✕</button>
+          <button onclick="toggleDesktopSidebar()" title="លាក់របារចំហៀង" class="hidden lg:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-bgPanel border border-gold/35 text-goldBright hover:bg-white/10 text-xs font-bold shrink-0">◀ លាក់</button>
+          <button onclick="toggleSidebar(false)" class="lg:hidden px-2 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/80 hover:text-white text-xs font-bold shrink-0">✕ បិទ</button>
         </div>
 
         <!-- Cloud & Print Status -->
@@ -352,8 +352,8 @@
               <span>🪑</span> <span>គ្រប់គ្រងតុ (Tables)</span>
               <span id="nav-occupied-badge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-noodle/20 text-noodle font-semibold hidden">0</span>
             </button>
-            <button onclick="switchTab('kitchen')" data-tab="kitchen" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <span>🖨️</span> <span>ជួរផ្ទះបាយ ៥ ម៉ាស៊ីន</span>
+            <button id="nav-kitchen-btn" onclick="switchTab('kitchen')" data-tab="kitchen" class="nav-btn hidden flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+              <span>📺</span> <span>TV ផ្ទះបាយ (ជួរ ៥ ម៉ាស៊ីន)</span>
               <span id="nav-kitchen-badge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-gold/20 text-gold font-semibold hidden">0</span>
             </button>
             <button onclick="switchTab('expenses')" data-tab="expenses" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
@@ -364,9 +364,6 @@
             </button>
             <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
-            </button>
-            <button onclick="window.open('./wukong_order_sheet_a4.html', '_blank'); toggleSidebar(false);" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-amber-300 hover:bg-white/5 transition">
-              <span>📄</span> <span>ព្រីនតារាងកម្ម៉ង់ (2×A5 / A4)</span>
             </button>
             <button onclick="openShiftCloseModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition mt-1">
               <span>✈️</span> <span>បិទបញ្ជីវេន (ផ្ញើ Telegram)</span>
@@ -394,7 +391,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v55</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v56</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -409,11 +406,11 @@
     <!-- Main Content Area -->
     <main class="flex-1 min-w-0 p-2.5 sm:p-4 lg:p-5 pb-24 lg:pb-6">
 
-      <!-- Desktop Reopen Sidebar Strip (shown whenever sidebar is hidden on non-POS views) -->
+      <!-- Desktop Sidebar Toggle Strip (visible on non-POS views so user can always hide/show sidebar) -->
       <div id="desktop-reopen-bar" class="hidden items-center gap-2 mb-3">
         <button onclick="toggleDesktopSidebar()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-goldBright text-bgMain font-bold text-xs hover:opacity-90 active:scale-95 transition shadow">
           <span>☰</span>
-          <span>បើករបារម៉ឺនុយ</span>
+          <span id="reopen-sidebar-lbl">លាក់របារ</span>
         </button>
         <button onclick="switchTab('pos')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bgCard border border-gold/35 text-gold font-bold text-xs hover:bg-white/10 transition">
           <span>🛒</span>
@@ -433,7 +430,7 @@
               <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button onclick="toggleDesktopSidebar()" title="លាក់ / បើករបារខាងឆ្វេង"
-                    class="hidden lg:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-bgPanel border border-white/15 text-gold hover:bg-white/10 text-xs font-bold transition">
+                    class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-bgPanel border border-gold/45 text-goldBright hover:bg-white/10 text-xs font-extrabold transition">
                     <span>☰</span>
                     <span id="pos-sidebar-toggle-lbl">លាក់របារ</span>
                   </button>
@@ -529,9 +526,10 @@
           <div id="pos-cart-panel" class="xl:col-span-4 bg-bgCard rounded-2xl border border-white/10 flex flex-col xl:sticky xl:top-4 max-h-[91vh]">
             <div class="p-3 border-b border-white/10 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <h2 class="font-bold text-sm sm:text-base text-goldBright flex items-center gap-1.5">
+                <h2 class="font-bold text-sm sm:text-base text-goldBright flex items-center gap-1.5 flex-wrap">
                   <span>🧾 បញ្ជីកុម្ម៉ង់</span>
                   <span id="cart-table-badge" class="text-xs px-2 py-0.5 rounded-lg bg-bgPanel text-cream border border-white/10">T1</span>
+                  <span id="cart-bill-status-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 font-extrabold">🧾 រង់ចាំបង់លុយ</span>
                 </h2>
                 <p class="text-[11px] text-cream/50 truncate">ចុច «+ថែម» ភ្ជាប់គ្រឿងថែមតាមចាន ឬ «✂️» បំបែកចាន</p>
               </div>
@@ -583,15 +581,15 @@
               </div>
 
               <div class="flex flex-col gap-2">
-                <button onclick="openCheckBillPreview()" class="w-full py-2 px-3 rounded-xl bg-bgCard hover:bg-white/10 border border-sky-400/35 text-sky-300 font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
-                  <span>🧾</span> <span>ព្រីនបុងពិនិត្យតម្លៃ (Check Bill + QR)</span>
+                <button onclick="openCheckBillPreview()" class="w-full py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow">
+                  <span>🧾</span> <span>ព្រីនបុងជូនភ្ញៀវមើល (មិនទាន់បិទតុ)</span>
                 </button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="sendToKitchen()" class="py-2.5 px-2.5 rounded-xl bg-bgCard hover:bg-white/10 border border-gold/40 text-gold font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
                     <span>👨‍🍳</span> <span>បញ្ជូនផ្ទះបាយ</span>
                   </button>
-                  <button onclick="openCheckoutModal('ALL')" class="py-2.5 px-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
-                    <span>💳</span> <span>គិតលុយ & ព្រីន</span>
+                  <button onclick="openCheckoutModal('ALL')" class="py-2.5 px-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
+                    <span>✅</span> <span>ទទួលលុយ & បិទតុ</span>
                   </button>
                 </div>
               </div>
@@ -991,6 +989,22 @@
               <input id="tog-khr-notes" type="checkbox" onchange="toggleFeatureSwitch('enableKhrQuickNotes', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
             </label>
 
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-sky-400/30 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-sky-300">📺 បង្ហាញផ្ទាំង TV ផ្ទះបាយ (Kitchen Display / ជួរ ៥ ម៉ាស៊ីន)</div>
+                <div class="text-[11px] text-cream/55">បិទសិនបើហាងមិនទាន់មាន TV ផ្ទះបាយ — អាចបើកវិញពេលក្រោយបាន (ម៉ាស៊ីនព្រីនផ្ទះបាយនៅដើរធម្មតា)</div>
+              </div>
+              <input id="tog-kitchen-display" type="checkbox" onchange="toggleFeatureSwitch('enableKitchenDisplay', this.checked)" class="w-5 h-5 accent-sky-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-cream">🔇 បិទសំឡេងចុចលើកុំព្យូទ័រទាំងស្រុង (ពេលចាក់ចម្រៀងតាម PC)</div>
+                <div class="text-[11px] text-cream/55">លំនាំដើមឮតែសំឡេងចុចស្រាលៗ — បើបើកជម្រើសនេះនឹងបិទសំឡេងលើ PC ទាំងអស់</div>
+              </div>
+              <input id="tog-mute-pc-sound" type="checkbox" onchange="toggleFeatureSwitch('mutePcSound', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
+            </label>
+
             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
               <div>
                 <div class="text-xs sm:text-sm font-bold text-cream">⏱️ ប្រព័ន្ធចាប់ម៉ោងធ្វើម្ហូបផ្ទះបាយ (Kitchen Prep Timer)</div>
@@ -1188,9 +1202,10 @@
       <div class="text-xs sm:text-sm text-cream/75">កន្ត្រក <span id="mob-cart-count" class="text-gold font-extrabold">0</span> មុខ</div>
       <div id="mob-cart-total" class="text-lg sm:text-xl font-extrabold text-goldBright">$0.00</div>
     </div>
-    <div class="flex gap-2">
-      <button onclick="sendToKitchen()" class="px-3.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold text-sm font-bold">👨‍🍳 ផ្ទះបាយ</button>
-      <button onclick="openCheckoutModal('ALL')" class="px-5 py-2.5 rounded-xl bg-goldBright text-bgMain text-sm font-extrabold">💳 គិតលុយ</button>
+    <div class="flex gap-1.5">
+      <button onclick="sendToKitchen()" class="px-2.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold text-xs sm:text-sm font-bold">👨‍🍳 ផ្ទះបាយ</button>
+      <button onclick="openCheckBillPreview()" class="px-2.5 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold">🧾 មើលបុង</button>
+      <button onclick="openCheckoutModal('ALL')" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 text-bgMain text-xs sm:text-sm font-extrabold">✅ បិទតុ</button>
     </div>
   </div>
 
@@ -1776,10 +1791,10 @@
       </div>
       <div class="grid grid-cols-2 gap-2 mt-3.5">
         <button onclick="printCheckBillNow()" class="py-2.5 rounded-xl bg-sky-500 text-bgMain font-extrabold text-xs sm:text-sm hover:bg-sky-400">
-          🖨️ ព្រីនបុងពិនិត្យតម្លៃ
+          🖨️ ព្រីនជូនភ្ញៀវ (រក្សាតុ)
         </button>
-        <button onclick="closeModal('modal-checkbill'); openCheckoutModal('ALL');" class="py-2.5 rounded-xl bg-gradient-to-r from-goldBright to-noodle text-bgMain font-extrabold text-xs sm:text-sm">
-          💳 បន្តទៅគិតលុយ
+        <button onclick="closeModal('modal-checkbill'); openCheckoutModal('ALL');" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm">
+          ✅ ទទួលលុយ & បិទតុ
         </button>
       </div>
     </div>
@@ -1921,8 +1936,10 @@
       shopQR: '',
       bridgeUrl: 'http://localhost:9100/print',
       enableKhrQuickNotes: true,
+      enableKitchenDisplay: false,
       enableKitchenTimer: true,
       enableItemSplitBill: true,
+      mutePcSound: false,
       quickNotePresets: {
         noodle: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'អត់បន្លែ', 'អត់ហតដក', 'អត់ខ្ទឹម', 'សាច់គោសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'ហតដកសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ'],
         hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម'],
@@ -2267,7 +2284,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 55;
+    const APP_VERSION_NUM = 56;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2412,7 +2429,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=55', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=56', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -2629,8 +2646,9 @@
     }
 
     let sharedAudioCtx = null;
-    function playChimeSound() {
+    function playSoftClick() {
       try {
+        if (state && state.settings && state.settings.mutePcSound) return;
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
@@ -2641,19 +2659,21 @@
         }
         const ctx = sharedAudioCtx;
         const now = ctx.currentTime;
-        [880, 1174.66].forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + i * 0.14);
-          gain.gain.setValueAtTime(0.18, now + i * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.35);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + i * 0.14);
-          osc.stop(now + i * 0.14 + 0.36);
-        });
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(780, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.018);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.022);
       } catch (_) {}
+    }
+    function playChimeSound() {
+      playSoftClick();
     }
 
     function showToast(msg, type = 'success') {
@@ -2724,18 +2744,22 @@
 
     function updateDesktopReopenBar() {
       const bar = document.getElementById('desktop-reopen-bar');
+      const rLbl = document.getElementById('reopen-sidebar-lbl');
+      const pLbl = document.getElementById('pos-sidebar-toggle-lbl');
+      const labelTxt = ui.desktopSidebarHidden ? 'បើករបារម៉ឺនុយ' : 'លាក់របារ';
+      if (pLbl) pLbl.textContent = window.innerWidth < 1024 ? 'ម៉ឺនុយ' : labelTxt;
+      if (rLbl) rLbl.textContent = labelTxt;
       if (!bar) return;
-      const show = ui.desktopSidebarHidden && ui.activeTab !== 'pos';
+      const show = ui.activeTab !== 'pos';
       bar.className = show ? 'hidden lg:flex items-center gap-2 mb-3' : 'hidden';
     }
 
-    function toggleDesktopSidebar() {
-      if (window.innerWidth < 1024) { toggleSidebar(); return; }
-      ui.desktopSidebarHidden = !ui.desktopSidebarHidden;
+    function toggleDesktopSidebar(forceHidden = null) {
+      if (window.innerWidth < 1024 && forceHidden === null) { toggleSidebar(); return; }
+      ui.desktopSidebarHidden = (forceHidden !== null) ? Boolean(forceHidden) : !ui.desktopSidebarHidden;
       const sbEl = document.getElementById('sidebar');
-      const lbl = document.getElementById('pos-sidebar-toggle-lbl');
       if (sbEl) sbEl.classList.toggle('desktop-hidden', ui.desktopSidebarHidden);
-      if (lbl) lbl.textContent = ui.desktopSidebarHidden ? 'បើករបារ' : 'លាក់របារ';
+      try { localStorage.setItem(`SKM_SIDEBAR_HIDDEN_${BRANCH_ID}`, ui.desktopSidebarHidden ? '1' : '0'); } catch (_) {}
       updateDesktopReopenBar();
     }
 
@@ -2885,16 +2909,19 @@
       const list = state.tables.filter(t => ui.tableZone === 'ALL' || (t.zone || 'FLOOR1') === ui.tableZone);
       grid.innerHTML = list.map(t => {
         const occ = t.items.length > 0;
+        const waitPay = occ && Boolean(t.billPrinted);
         const act = t.id === ui.activeTableId;
         const tot = occ ? calcCartTotals(t.items, true, t).total : 0;
         const shortLbl = getTableShortLabel(t);
+        const boxCls = waitPay
+          ? 'bg-sky-500/20 border-sky-400 text-sky-100'
+          : (occ ? 'bg-noodle/15 border-noodle/60 text-cream' : 'bg-bgPanel/80 border-white/10 text-cream/75 hover:border-gold/40');
         return `
-          <button onclick="selectTable('${escJs(t.id)}', true)" title="${escHtml(t.name || t.id)}"
-            class="px-2 py-1.5 rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center
-            ${occ ? 'bg-noodle/15 border-noodle/60 text-cream' : 'bg-bgPanel/80 border-white/10 text-cream/75 hover:border-gold/40'}
-            ${act ? 'ring-2 ring-goldBright bg-goldBright/15' : ''}">
-            <span class="text-[11px] font-bold truncate w-full">${escHtml(shortLbl)}</span>
-            <span class="text-[10px] font-semibold ${occ ? 'text-goldBright' : 'text-cream/35'}">${occ ? fmtUSD(tot) : 'ទំនេរ'}</span>
+          <button onclick="selectTable('${escJs(t.id)}', true)" title="${escHtml(t.name || t.id)}${waitPay ? ' (ព្រីនបុងរួច - រង់ចាំលុយ)' : ''}"
+            class="px-2 py-1.5 rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center ${boxCls}
+            ${act ? 'ring-2 ring-goldBright' : ''}">
+            <span class="text-[11px] font-bold truncate w-full">${waitPay ? '🧾 ' : ''}${escHtml(shortLbl)}</span>
+            <span class="text-[10px] font-semibold ${waitPay ? 'text-sky-300' : (occ ? 'text-goldBright' : 'text-cream/35')}">${occ ? fmtUSD(tot) : 'ទំនេរ'}</span>
           </button>`;
       }).join('');
     }
@@ -3374,6 +3401,7 @@
           addons: []
         });
       }
+      table.billPrinted = false;
       mergeDuplicateCartRows(table);
       saveState(true);
       renderCart();
@@ -3424,6 +3452,7 @@
         return;
       }
       const reason = (rInp ? rInp.value : '').trim();
+      playSoftClick();
       const cb = pendingDeletePinCallback;
       pendingDeletePinCallback = null;
       closeModal('modal-delete-pin');
@@ -3656,8 +3685,8 @@
       const quickLbl = document.getElementById('note-quick-label');
       if (kind === 'NOODLE') {
         document.getElementById('note-item-sub').textContent = 'មីហឹរ — ចុចកម្រិតហឹរ ឬជ្រើស អត់ / បន្ថយ / សុទ្ធ ខាងក្រោម (មិនបាច់វាយអក្សរ)';
-        if (quickLbl) quickLbl.textContent = '🌶️ កម្រិតហឹរ & របៀបខ្ចប់';
-        const spiceChips = ['ហឹរ 0', 'ហឹរ 0.5', 'ហឹរ 1', 'ហឹរ 2', 'ហឹរ 3', 'ហឹរ 4', 'ហឹរ 5', 'ហឹរ 6', 'ហឹរ 7'];
+        if (quickLbl) quickLbl.textContent = '🍜 កម្រិត & របៀបខ្ចប់';
+        const spiceChips = ['កម្រិត 0', 'កម្រិត 0.5', 'កម្រិត 1', 'កម្រិត 2', 'កម្រិត 3', 'កម្រិត 4', 'កម្រិត 5', 'កម្រិត 6', 'កម្រិត 7'];
         const extraPrep = ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់'];
         // Keep any custom user presets from Settings that are NOT paid add-ons ("ថែម...")
         const customSafe = (presets.noodle || []).filter(p => !/^ថែម/.test(p) && !spiceChips.includes(p) && !extraPrep.includes(p) && !/^(អត់|បន្ថយ|យកតែ)|សុទ្ធ$/.test(p));
@@ -3793,13 +3822,13 @@
 
     function appendNote(txt) {
       let parts = getNotePartsFromInput();
-      const isSpice = /^ហឹរ\s*\d+(\.\d+)?$/i.test(txt);
+      const isSpice = /^(?:កម្រិត|ហឹរ)\s*\d+(\.\d+)?$/i.test(txt);
       const isHpNoodle = /^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)$/.test(txt);
 
       if (parts.includes(txt)) {
         parts = parts.filter(p => p !== txt);
       } else {
-        if (isSpice) parts = parts.filter(p => !/^ហឹរ\s*\d+(\.\d+)?$/i.test(p));
+        if (isSpice) parts = parts.filter(p => !/^(?:កម្រិត|ហឹរ)\s*\d+(\.\d+)?$/i.test(p));
         if (isHpNoodle) parts = parts.filter(p => !/^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)$/.test(p));
         if (isSpice || isHpNoodle) parts.unshift(txt);
         else parts.push(txt);
@@ -3849,6 +3878,7 @@
           table.items = [];
           table.discountVal = 0;
           table.discountType = 'USD';
+          table.billPrinted = false;
           saveState(true, table.id, false);
           renderCart();
           renderInlineTableStrip();
@@ -3891,6 +3921,8 @@
       }
       document.getElementById('pos-active-table-label').textContent = table.name;
       document.getElementById('cart-table-badge').textContent = getTableShortLabel(table);
+      const billBadgeEl = document.getElementById('cart-bill-status-badge');
+      if (billBadgeEl) billBadgeEl.classList.toggle('hidden', !(table.items.length > 0 && table.billPrinted));
       document.getElementById('pos-rate-display').textContent = `${(state.settings.exchangeRate || 4000).toLocaleString()}៛/$1`;
 
       const qSel = document.getElementById('pos-quick-table-select');
@@ -3925,13 +3957,13 @@
           let chipsHtml = '';
           if (kind === 'NOODLE') {
             const levels = ['0', '0.5', '1', '2', '3', '4', '5', '6', '7'];
-            chipsHtml = `<div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
+            const curParts = String(it.note || '').split(',').map(s => s.trim()).filter(Boolean);
+            chipsHtml = `<div class="grid grid-cols-3 sm:grid-cols-5 gap-1 pt-1">
               ${levels.map(lv => {
-                const tag = 'ហឹរ ' + lv;
-                const on = (it.note || '').includes(tag);
-                return `<button onclick="quickSetTag(${idx}, '${tag}', /^ហឹរ\\s*\\d+(\\.\\d+)?$/i)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${on ? 'bg-noodle text-bgMain shadow' : 'bg-bgCard text-cream/85 border border-white/15'}">${lv === '0' ? '0' : '🌶️ ' + lv}</button>`;
+                const tag = 'កម្រិត ' + lv;
+                const on = curParts.some(p => p === tag || p === ('ហឹរ ' + lv));
+                return `<button onclick="quickSetTag(${idx}, '${tag}', /^(?:កម្រិត|ហឹរ)\\s*\\d+(\\.\\d+)?$/i)" class="px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold text-center whitespace-nowrap transition ${on ? 'bg-noodle text-bgMain shadow ring-1 ring-amber-200' : 'bg-bgCard text-cream/90 border border-white/15 hover:border-noodle/60'}">${tag}</button>`;
               }).join('')}
-              ${renderPresetPills(notePresets.noodle, 'bg-goldBright text-bgMain')}
             </div>`;
           } else if (kind === 'HOTPOT') {
             const hpPrices = getHotPotNoodlePricesKhr(it);
@@ -4149,13 +4181,14 @@
       const grid = document.getElementById('tables-grid');
       grid.innerHTML = state.tables.map(t => {
         const occupied = t.items.length > 0;
+        const waitPay = occupied && Boolean(t.billPrinted);
         const totals = calcCartTotals(t.items, true, t);
         const active = t.id === ui.activeTableId;
         const zLbl = zoneLabels[t.zone || 'FLOOR1'] || 'ជាន់ក្រោម';
         return `
           <div onclick="selectTable('${escJs(t.id)}', false)" role="button" tabindex="0"
             class="p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between min-h-[118px]
-            ${occupied ? 'bg-noodle/10 border-noodle/50' : 'bg-bgCard border-white/10 hover:border-gold/40'}
+            ${waitPay ? 'bg-sky-500/15 border-sky-400/70' : (occupied ? 'bg-noodle/10 border-noodle/50' : 'bg-bgCard border-white/10 hover:border-gold/40')}
             ${active ? 'ring-2 ring-goldBright' : ''}">
             <div class="flex items-start justify-between gap-1.5">
               <div class="min-w-0">
@@ -4176,8 +4209,8 @@
                      <div class="text-[11px] text-cream/60">${t.items.reduce((s, i) => s + i.qty, 0)} មុខ</div>`
                   : `<div class="text-xs text-cream/40">ចុចដើម្បីបើកតុ</div>`}
               </div>
-              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${occupied ? 'bg-noodle text-bgMain' : 'bg-bgPanel text-cream/50'}">
-                ${occupied ? 'កំពុងអង្គុយ' : 'ទំនេរ'}
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${waitPay ? 'bg-sky-400 text-bgMain font-extrabold' : (occupied ? 'bg-noodle text-bgMain' : 'bg-bgPanel text-cream/50')}">
+                ${waitPay ? '🧾 រង់ចាំលុយ' : (occupied ? 'កំពុងអង្គុយ' : 'ទំនេរ')}
               </span>
             </div>
           </div>`;
@@ -4669,6 +4702,7 @@
       if (!table.items.length) {
         table.discountVal = 0;
         table.discountType = 'USD';
+        table.billPrinted = false;
         const dInp = document.getElementById('cart-discount-val');
         if (dInp) dInp.value = '0';
       } else if ((table.discountType || 'USD') === 'USD' && (parseFloat(table.discountVal) || 0) > 0) {
@@ -4802,6 +4836,7 @@
     }
 
     function renderAll() {
+      applyFeatureVisibility();
       renderBadges();
       updateRoleUI();
       if (ui.activeTab === 'pos') {
@@ -4845,6 +4880,12 @@
         showToast(`⚠️ ឯកសារម៉ូឌុលមិនទាន់ទាញបាន៖ ${missingMods.join(', ')} (សូមដាក់ជិត pos_2in1_wukong.html)`, 'error');
       }
 
+      try {
+        if (window.innerWidth >= 1024 && localStorage.getItem(`SKM_SIDEBAR_HIDDEN_${BRANCH_ID}`) === '1') {
+          toggleDesktopSidebar(true);
+        }
+      } catch (_) {}
+      applyFeatureVisibility();
       switchTab('pos');
       const appEnv = (typeof isRunningInNativeApp === 'function')
         ? isRunningInNativeApp()
@@ -5148,6 +5189,7 @@ async function flushDirtyOpenTablesNow() {
         items: localTbl.items,
         discountVal: parseFloat(localTbl.discountVal) || 0,
         discountType: localTbl.discountType || 'USD',
+        billPrinted: Boolean(localTbl.billPrinted),
         updatedAt: snapTs
       };
     } else {
@@ -5281,14 +5323,17 @@ function applyRemoteTablesSnapshot(sysObj) {
       const remoteItems = remoteEntry && Array.isArray(remoteEntry.items) ? remoteEntry.items : [];
       const remoteDiscVal = remoteEntry ? (parseFloat(remoteEntry.discountVal) || 0) : 0;
       const remoteDiscType = (remoteEntry && remoteEntry.discountType) || 'USD';
+      const remoteBillPrinted = Boolean(remoteEntry && remoteEntry.billPrinted);
       if (
         JSON.stringify(t.items) !== JSON.stringify(remoteItems) ||
         (parseFloat(t.discountVal) || 0) !== remoteDiscVal ||
-        (t.discountType || 'USD') !== remoteDiscType
+        (t.discountType || 'USD') !== remoteDiscType ||
+        Boolean(t.billPrinted) !== remoteBillPrinted
       ) {
         t.items = remoteItems;
         t.discountVal = remoteDiscVal;
         t.discountType = remoteDiscType;
+        t.billPrinted = remoteBillPrinted;
         t.updatedAt = (remoteEntry && remoteEntry.updatedAt) || Date.now();
         changed = true;
       }
@@ -5348,7 +5393,9 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   }
   if (Array.isArray(sSet.soldOutIds2in1)) state.settings.soldOutIds = sSet.soldOutIds2in1.map(String);
   if (typeof sSet.enableKhrQuickNotes === 'boolean') state.settings.enableKhrQuickNotes = sSet.enableKhrQuickNotes;
+  if (typeof sSet.enableKitchenDisplay === 'boolean') state.settings.enableKitchenDisplay = sSet.enableKitchenDisplay;
   if (typeof sSet.enableKitchenTimer === 'boolean') state.settings.enableKitchenTimer = sSet.enableKitchenTimer;
+  if (typeof sSet.mutePcSound === 'boolean') state.settings.mutePcSound = sSet.mutePcSound;
   if (typeof sSet.enableItemSplitBill === 'boolean') state.settings.enableItemSplitBill = sSet.enableItemSplitBill;
   if (typeof sSet.browserPrintKotFallback === 'boolean') state.settings.browserPrintKotFallback = sSet.browserPrintKotFallback;
   if (typeof sSet.showReceiptLogo === 'boolean') state.settings.showReceiptLogo = sSet.showReceiptLogo;
@@ -7148,7 +7195,14 @@ async function printCheckBillNow() {
   const htmlStr = box ? box.innerHTML : '';
   if (!htmlStr) return;
   const tbl = getActiveTable();
-  if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
+  if (tbl && tbl.items && tbl.items.length) {
+    tbl.billPrinted = true;
+    saveState(true, tbl.id, false);
+    renderInlineTableStrip();
+    renderCart();
+    if (ui.activeTab === 'tables') renderTables();
+  }
+  if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
     await checkPrintBridge(false);
   }
   if (ui.bridgeConnected) {
@@ -7157,11 +7211,17 @@ async function printCheckBillNow() {
       printer: state.settings.printers.CASHIER,
       html: htmlStr
     });
-    if (r && r.ok) showToast('🧾 បានបាញ់ព្រីនបុងពិនិត្យតម្លៃទៅម៉ាស៊ីន Cashier រួចរាល់!', 'success');
+    if (r && r.ok) {
+      closeModal('modal-checkbill');
+      showToast(`🧾 បានព្រីនបុងជូនភ្ញៀវមើល (${tbl ? tbl.name : ''}) — តុនៅបើករង់ចាំបង់លុយ!`, 'success');
+    }
   } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
     relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tbl ? tbl.name : '', html: htmlStr });
+    closeModal('modal-checkbill');
   } else {
     printHtmlViaRoot(htmlStr);
+    closeModal('modal-checkbill');
+    showToast(`🧾 កំពុងព្រីនបុងជូនភ្ញៀវ (${tbl ? tbl.name : ''}) — តុនៅបើករង់ចាំបង់លុយ!`, 'info');
   }
 }
 
@@ -9441,7 +9501,9 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     telegramBotToken: state.settings.telegramToken,
     telegramChatId: state.settings.telegramChatId,
     enableKhrQuickNotes: state.settings.enableKhrQuickNotes !== false,
+    enableKitchenDisplay: Boolean(state.settings.enableKitchenDisplay),
     enableKitchenTimer: state.settings.enableKitchenTimer !== false,
+    mutePcSound: Boolean(state.settings.mutePcSound),
     enableItemSplitBill: state.settings.enableItemSplitBill !== false,
     browserPrintKotFallback: Boolean(state.settings.browserPrintKotFallback),
     showReceiptLogo: state.settings.showReceiptLogo !== false,
@@ -9490,10 +9552,20 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
   }
 }
 
+function applyFeatureVisibility() {
+  const showKitchenTv = Boolean(state.settings && state.settings.enableKitchenDisplay);
+  const kBtn = document.getElementById('nav-kitchen-btn');
+  if (kBtn) kBtn.classList.toggle('hidden', !showKitchenTv);
+  if (!showKitchenTv && ui.activeTab === 'kitchen') {
+    switchTab('pos');
+  }
+}
+
 function toggleFeatureSwitch(key, val) {
   if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែការកំណត់!', 'error');
   state.settings[key] = Boolean(val);
   saveState(false);
+  applyFeatureVisibility();
   pushAllSettingsToCloud();
   showToast(`✅ បាន${val ? 'បើក' : 'បិទ'}មុខងារនេះរួចរាល់!`, 'success');
 }
@@ -9515,6 +9587,10 @@ function renderSettings() {
   document.getElementById('set-tg-chat').value = s.telegramChatId || '';
 
   document.getElementById('tog-khr-notes').checked = s.enableKhrQuickNotes !== false;
+  const kdTog = document.getElementById('tog-kitchen-display');
+  if (kdTog) kdTog.checked = Boolean(s.enableKitchenDisplay);
+  const mpTog = document.getElementById('tog-mute-pc-sound');
+  if (mpTog) mpTog.checked = Boolean(s.mutePcSound);
   document.getElementById('tog-kitchen-timer').checked = s.enableKitchenTimer !== false;
   document.getElementById('tog-item-split').checked = s.enableItemSplitBill !== false;
   document.getElementById('tog-browser-kot').checked = Boolean(s.browserPrintKotFallback);
@@ -9839,26 +9915,10 @@ function importBackupJSON(e) {
     return Boolean(auth && typeof auth.isUnlocked === 'function' && auth.isUnlocked());
   }
 
-  function playChime(urgent) {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const now = ctx.currentTime;
-      const notes = urgent ? [660, 520, 660, 520] : [880, 1174.66];
-      notes.forEach(function (freq, i) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = urgent ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.11);
-        gain.gain.setValueAtTime(0.16, now + i * 0.11);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.15);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.11);
-        osc.stop(now + i * 0.11 + 0.16);
-      });
-    } catch (_) {}
+  function playChime() {
+    if (typeof window.playSoftClick === 'function') {
+      window.playSoftClick();
+    }
   }
 
   function getStationPrinter(station) {
@@ -11498,18 +11558,18 @@ function importBackupJSON(e) {
     return { wrap: wrap, body: wrap.querySelector('#wk-v50-body') };
   }
 
-  // Collapsible zero-clutter top-right Pro Drawer button (respects clean cashier UI)
+  // Draggable zero-clutter Pro ⚡ Launcher (move anywhere on screen so it NEVER blocks bottom buttons!)
   function mountCompactProLauncher() {
     if (document.getElementById('wk-v50-pro-bar')) return;
+    const POS_KEY = 'wukong_pro_fab_pos_v56';
     const bar = document.createElement('div');
     bar.id = 'wk-v50-pro-bar';
-    const isMobileView = window.innerWidth < 1280;
-    bar.style.cssText = 'position:fixed;bottom:' + (isMobileView ? '82px' : '14px') + ';right:12px;z-index:9990;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:"Kantumruy Pro","Leelawadee UI",sans-serif;';
+    bar.style.cssText = 'position:fixed;z-index:9990;font-family:"Kantumruy Pro","Leelawadee UI",sans-serif;touch-action:none;user-select:none;';
     bar.innerHTML = `
-      <div id="wk-v50-drawer" style="display:none;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
-        <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;">
-          <span>⚡ WuKong POS Pro v55</span>
-          <span style="font-size:10px;color:#6ee7b7;">USB + LAN + Beep</span>
+      <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
+        <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+          <span>⚡ WuKong POS Pro v56</span>
+          <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
           <button type="button" data-wk-act="hotpot" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.3);background:#33271e;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">🍲 កុម្ម៉ង់ Hot Pot (សាច់ ➔ មី ៣ ប្រភេទ)</button>
@@ -11518,24 +11578,143 @@ function importBackupJSON(e) {
           <button type="button" data-wk-act="closing" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📋 បិទបញ្ជីប្រចាំថ្ងៃ (ទម្រង់ Excel)</button>
           <button type="button" data-wk-act="sales" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📊 របាយការណ៍លក់ & ចំនួនចាន (Staff)</button>
           <button type="button" data-wk-act="payroll" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">💼 បញ្ជីប្រាក់ខែបុគ្គលិក (Excel)</button>
+          <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <button type="button" data-wk-act="health" style="padding:7px;border-radius:9px;border:1px solid rgba(56,189,248,0.3);background:#172733;color:#7dd3fc;font-weight:700;font-size:11px;cursor:pointer;">📡 ឆែក LAN</button>
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
           </div>
-          <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.35);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
           <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🧹 រៀបចំម៉ឺនុយ ៤៩ មុខ (ស៊ីឈ័ន + មីហឹរ)</button>
         </div>
       </div>
-      <button type="button" id="wk-v50-toggle" style="padding:10px 15px;border-radius:999px;border:2px solid #f59e0b;background:#241c17;color:#fbbf24;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
-        ⚡ មុខងារ Pro v55 ▴
+      <button type="button" id="wk-v50-toggle" title="ចុចដើម្បីបើក ឬ អូសដើម្បីរំកិលទីតាំង" style="padding:8px 13px;border-radius:999px;border:2px solid #f59e0b;background:rgba(36,28,23,0.94);color:#fbbf24;font-weight:800;font-size:12.5px;cursor:grab;box-shadow:0 6px 20px rgba(0,0,0,0.5);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">
+        <span>⚡ Pro</span><span style="font-size:11px;opacity:0.75;">✥</span>
       </button>
     `;
     document.body.appendChild(bar);
 
+    const toggleBtn = bar.querySelector('#wk-v50-toggle');
     const drawer = bar.querySelector('#wk-v50-drawer');
-    bar.querySelector('#wk-v50-toggle').onclick = function () {
-      drawer.style.display = drawer.style.display === 'none' ? 'block' : 'none';
-    };
+
+    function clampPos(x, y) {
+      const bw = toggleBtn.offsetWidth || 92;
+      const bh = toggleBtn.offsetHeight || 38;
+      const maxX = Math.max(8, window.innerWidth - bw - 8);
+      const maxY = Math.max(8, window.innerHeight - bh - 8);
+      return {
+        x: Math.max(8, Math.min(maxX, x)),
+        y: Math.max(8, Math.min(maxY, y))
+      };
+    }
+
+    function applyPos(x, y, persist) {
+      const p = clampPos(x, y);
+      bar.style.left = p.x + 'px';
+      bar.style.top = p.y + 'px';
+      if (persist) {
+        try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch (_) {}
+      }
+      if (drawer.style.display === 'block') positionDrawer();
+    }
+
+    function positionDrawer() {
+      const rect = toggleBtn.getBoundingClientRect();
+      const dw = Math.min(270, window.innerWidth - 16);
+      const dh = drawer.offsetHeight || 360;
+      let left = rect.right - dw;
+      if (left < 8) left = rect.left;
+      if (left + dw > window.innerWidth - 8) left = window.innerWidth - dw - 8;
+      if (left < 8) left = 8;
+
+      let top = rect.top - dh - 8;
+      if (top < 8) top = rect.bottom + 8;
+      if (top + dh > window.innerHeight - 8) top = Math.max(8, window.innerHeight - dh - 8);
+
+      drawer.style.left = left + 'px';
+      drawer.style.top = top + 'px';
+    }
+
+    let initX = window.innerWidth < 1280 ? (window.innerWidth - 102) : 14;
+    let initY = window.innerWidth < 1280 ? 64 : (window.innerHeight - 54);
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+        initX = saved.x;
+        initY = saved.y;
+      }
+    } catch (_) {}
+    applyPos(initX, initY, false);
+
+    let dragging = false;
+    let moved = false;
+    let startClientX = 0, startClientY = 0, origLeft = 0, origTop = 0;
+
+    function onDragStart(clientX, clientY) {
+      dragging = true;
+      moved = false;
+      startClientX = clientX;
+      startClientY = clientY;
+      origLeft = parseFloat(bar.style.left) || 0;
+      origTop = parseFloat(bar.style.top) || 0;
+      toggleBtn.style.cursor = 'grabbing';
+    }
+
+    function onDragMove(clientX, clientY) {
+      if (!dragging) return;
+      const dx = clientX - startClientX;
+      const dy = clientY - startClientY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+      if (moved) {
+        applyPos(origLeft + dx, origTop + dy, false);
+      }
+    }
+
+    function onDragEnd() {
+      if (!dragging) return;
+      dragging = false;
+      toggleBtn.style.cursor = 'grab';
+      if (moved) {
+        applyPos(parseFloat(bar.style.left) || 0, parseFloat(bar.style.top) || 0, true);
+      }
+    }
+
+    toggleBtn.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      onDragStart(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', function (e) { onDragMove(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', onDragEnd);
+
+    toggleBtn.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches[0]) return;
+      onDragStart(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', function (e) {
+      if (!dragging || !e.touches || !e.touches[0]) return;
+      onDragMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', onDragEnd);
+
+    window.addEventListener('resize', function () {
+      applyPos(parseFloat(bar.style.left) || 0, parseFloat(bar.style.top) || 0, false);
+    });
+
+    toggleBtn.addEventListener('click', function (e) {
+      if (moved) {
+        e.preventDefault();
+        e.stopPropagation();
+        moved = false;
+        return;
+      }
+      const willOpen = drawer.style.display === 'none';
+      drawer.style.display = willOpen ? 'block' : 'none';
+      if (willOpen) positionDrawer();
+    });
+
+    document.addEventListener('click', function (e) {
+      if (drawer.style.display === 'block' && !bar.contains(e.target)) {
+        drawer.style.display = 'none';
+      }
+    });
 
     const actions = {
       hotpot: openHotPotModal,

@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.6.0';
+const APP_ENGINE_VERSION = '3.6.1';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -1132,24 +1132,9 @@ function buildInjectedPosPlugin(port) {
   let didInitialSync = false;
 
   function playCashierChime() {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const now = ctx.currentTime;
-      [880, 1174.66].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.1);
-        gain.gain.setValueAtTime(0.18, now + i * 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.15);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.1);
-        osc.stop(now + i * 0.1 + 0.16);
-      });
-    } catch (_) {}
+    if (typeof window.playSoftClick === 'function') {
+      window.playSoftClick();
+    }
   }
 
   function patchBridgeFunctions() {
