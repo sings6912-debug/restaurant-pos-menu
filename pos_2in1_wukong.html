@@ -362,6 +362,9 @@
             <button onclick="openRecentReceiptsModal(); toggleSidebar(false);" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-cream/80 hover:bg-white/5 transition">
               <span>🧾</span> <span>បុងចាស់ៗ (ព្រីនឡើងវិញ)</span>
             </button>
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+              <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
+            </button>
             <button onclick="openShiftCloseModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition mt-1">
               <span>✈️</span> <span>បិទបញ្ជីវេន (ផ្ញើ Telegram)</span>
             </button>
@@ -375,9 +378,6 @@
             <span id="admin-lock-icon">🔓</span>
           </div>
           <nav class="flex flex-col gap-1">
-            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
-            </button>
             <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>🍲</span> <span>មុខម្ហូប & ស្តុក (Menu)</span>
             </button>
@@ -391,7 +391,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v50</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v51</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1766,20 +1766,63 @@
     }
 
     const DEFAULT_MENU = [
-      { id: 'WK_001', name: 'មីហឹរសាច់គោ', price: 2.50, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 50, emoji: '🍜', image: '' },
-      { id: 'WK_002', name: 'មីហឹរឆ្អឹងជំនីជ្រូក', price: 2.50, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 50, emoji: '🍜', image: '' },
-      { id: 'WK_003', name: 'មីហឹរគ្រឿងសមុទ្រ', price: 3.00, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 50, emoji: '🦐', image: '' },
-      { id: 'WK_004', name: 'មីហឹរបង្កង', price: 5.00, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 30, emoji: '🦞', image: '' },
-      { id: 'WK_011', name: 'ស៊ុបហឹរសាច់គោ (Beef Hotpot)', price: 6.00, category: 'Hotpot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 30, emoji: '🍲', image: '' },
-      { id: 'WK_012', name: 'ស៊ុបហឹរឆ្អឹងជំនីជ្រូក (Pork Ribs Hotpot)', price: 6.00, category: 'Hotpot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 30, emoji: '🍲', image: '' },
-      { id: 'WK_013', name: 'ស៊ុបហឹរគ្រឿងសមុទ្រ (Seafood Hotpot)', price: 7.50, category: 'Hotpot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 30, emoji: '🦀', image: '' },
-      { id: 'WK_015', name: 'ស៊ុបហឹរបង្កងពិសេស (Lobster Hotpot)', price: 12.00, category: 'Hotpot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 20, emoji: '🦞', image: '' },
-      { id: 'WK_005', name: 'នំតាកូយ៉ាគី', price: 2.00, category: 'នំ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 40, emoji: '🥟', image: '' },
-      { id: 'WK_006', name: 'នំគីមប៉ាប់', price: 2.00, category: 'នំ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 40, emoji: '🍣', image: '' },
-      { id: 'WK_007', name: 'តែដោះគោ', price: 1.00, category: 'ភេសជ្ជៈ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 80, emoji: '🧋', image: '' },
-      { id: 'WK_008', name: 'តែអ៊ូខុង', price: 1.00, category: 'ភេសជ្ជៈ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 80, emoji: '🍋', image: '' },
-      { id: 'WK_009', name: 'កូកា', price: 1.00, category: 'ភេសជ្ជៈ', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 80, emoji: '🥤', image: '' },
-      { id: 'WK_010', name: 'ស្ទីង', price: 1.00, category: 'ភេសជ្ជៈ', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 80, emoji: '🥤', image: '' },
+      { id: 'WK_ND_01', name: 'មីហឹរសាច់គោ', price: 2.75, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍜', image: '' },
+      { id: 'WK_ND_02', name: 'មីហឹរឆ្អឹងជំនីជ្រូក', price: 2.75, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍜', image: '' },
+      { id: 'WK_ND_03', name: 'មីហឹរគ្រឿងសមុទ្រ', price: 3.25, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦐', image: '' },
+      { id: 'WK_ND_04', name: 'មីហឹរបង្កង', price: 5.00, category: 'មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦞', image: '' },
+      { id: 'WK_ADD_ND_01', name: 'ហតដក (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🌭', image: '' },
+      { id: 'WK_ADD_ND_02', name: 'ប្រហិតត្រី (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍢', image: '' },
+      { id: 'WK_ADD_ND_03', name: 'ផ្សិតម្ជុល (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍄', image: '' },
+      { id: 'WK_ADD_ND_04', name: 'បន្លែ (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🥬', image: '' },
+      { id: 'WK_ADD_ND_05', name: 'សាច់គោ (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🥩', image: '' },
+      { id: 'WK_ADD_ND_06', name: 'បង្គា (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦐', image: '' },
+      { id: 'WK_ADD_ND_07', name: 'មឹក (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦑', image: '' },
+      { id: 'WK_ADD_ND_08', name: 'បង្កង (ថែមមីហឹរ)', price: 2.50, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦞', image: '' },
+      { id: 'WK_SN_01', name: 'នំតាកូយ៉ាគី', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
+      { id: 'WK_SN_02', name: 'នំគីមប៉ាប់', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🍣', image: '' },
+      { id: 'WK_SN_HP_01', name: 'មីគាវ (HP)', price: 2.00, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
+      { id: 'WK_SN_HP_02', name: 'គាវចំហុយគ្រប់មុខ (HP)', price: 1.25, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
+      { id: 'WK_DR_ND_01', name: 'តែដោះគោ (មីហឹរ)', price: 1.25, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
+      { id: 'WK_DR_ND_02', name: 'តែអ៊ូខុង (មីហឹរ)', price: 1.25, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🍋', image: '' },
+      { id: 'WK_DR_ND_03', name: 'កូកា (មីហឹរ)', price: 1.00, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🥤', image: '' },
+      { id: 'WK_DR_ND_04', name: 'ស្ទីង (មីហឹរ)', price: 1.00, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🥤', image: '' },
+      { id: 'WK_HP_01', name: 'ស៊ុបល័រសាច់គោមីកញ្ចប់', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍲', image: '' },
+      { id: 'WK_HP_02', name: 'ស៊ុបល័រសាច់គោមីសួរ', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍲', image: '' },
+      { id: 'WK_HP_03', name: 'ស៊ុបល័រសាច់គោមីធ្វើដោយដៃ', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍲', image: '' },
+      { id: 'WK_HP_04', name: 'ស៊ុបល័រមាន់ខ្មៅមីកញ្ចប់', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
+      { id: 'WK_HP_05', name: 'ស៊ុបល័រមាន់ខ្មៅមីសួរ', price: 2.50, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
+      { id: 'WK_HP_06', name: 'ស៊ុបល័រមាន់ខ្មៅមីធ្វើដោយដៃ', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
+      { id: 'WK_HP_07', name: 'ស៊ុបល័រគ្រឿងសមុទ្រមីកញ្ចប់', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
+      { id: 'WK_HP_08', name: 'ស៊ុបល័រគ្រឿងសមុទ្រមីសួរ', price: 3.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
+      { id: 'WK_HP_09', name: 'ស៊ុបល័រគ្រឿងសមុទ្រមីធ្វើដោយដៃ', price: 3.25, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
+      { id: 'WK_HP_10', name: 'ស៊ុបល័រពិសេសមីកញ្ចប់', price: 3.75, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
+      { id: 'WK_HP_11', name: 'ស៊ុបល័រពិសេសមីសួរ', price: 3.75, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
+      { id: 'WK_HP_12', name: 'ស៊ុបល័រពិសេសមីធ្វើដោយដៃ', price: 4.00, category: 'Hot Pot (ស៊ុបល័រ)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
+      { id: 'WK_ADD_HP_01', name: 'ហតដក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🌭', image: '' },
+      { id: 'WK_ADD_HP_02', name: 'ប្រហិតក្តាមម៉ា (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦀', image: '' },
+      { id: 'WK_ADD_HP_03', name: 'ប្រហិតសាច់គោមានស្នូល (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍡', image: '' },
+      { id: 'WK_ADD_HP_04', name: 'មាន់ខ្មៅ (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
+      { id: 'WK_ADD_HP_05', name: 'បង្គា (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
+      { id: 'WK_ADD_HP_06', name: 'សាច់គោ (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥩', image: '' },
+      { id: 'WK_ADD_HP_07', name: 'ប្រហិតគ្រប់មុខ (HP)', price: 1.00, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍢', image: '' },
+      { id: 'WK_ADD_HP_08', name: 'ឈាមទា (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥢', image: '' },
+      { id: 'WK_ADD_HP_09', name: 'ផ្សិតម្ជុល (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍄', image: '' },
+      { id: 'WK_ADD_HP_10', name: 'បន្លែ (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥬', image: '' },
+      { id: 'WK_ADD_HP_11', name: 'មីកញ្ចប់ (HP)', price: 0.50, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍜', image: '' },
+      { id: 'WK_ADD_HP_12', name: 'មីសួរ (HP)', price: 0.50, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥢', image: '' },
+      { id: 'WK_ADD_HP_13', name: 'មីធ្វើដោយដៃ (HP)', price: 1.00, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👐', image: '' },
+      { id: 'WK_ADD_HP_14', name: 'មឹក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦑', image: '' },
+      { id: 'WK_DR_HP_01', name: 'តែត្រជាក់ចិន (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍵', image: '' },
+      { id: 'WK_DR_HP_02', name: 'តែម្លិះ (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍵', image: '' },
+      { id: 'WK_DR_HP_03', name: 'តែទឹកដោះគោក្រហម (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
+      { id: 'WK_DR_HP_04', name: 'តែទឹកដោះគោត្នោត (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
+      { id: 'WK_DR_HP_05', name: 'សូកូឡាដោះគោ (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍫', image: '' },
+      { id: 'WK_DR_HP_06', name: 'ទឹកស្មៅព្រឹក (HP)', price: 0.75, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🌿', image: '' },
+      { id: 'WK_DR_HP_07', name: 'តែក្រូចឆ្មារជីអង្កាម (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍋', image: '' },
+      { id: 'WK_DR_HP_08', name: 'Jinro passion cocktail (HP)', price: 3.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍹', image: '' },
+      { id: 'WK_DR_HP_09', name: 'Jinro pineapple cocktail (HP)', price: 3.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍍', image: '' },
+      { id: 'WK_DR_HP_10', name: 'Tsing Tao beer (HP)', price: 2.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍺', image: '' },
+      { id: 'WK_DR_HP_11', name: 'Cambodia beer (HP)', price: 1.00, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS', stock: 100, emoji: '🍺', image: '' }
     ];
 
     const DEFAULT_TABLES = [
@@ -1806,7 +1849,7 @@
       enableKitchenTimer: true,
       enableItemSplitBill: true,
       quickNotePresets: {
-        noodle: ['អត់បន្លែ', 'ថែមបន្លែ', 'អត់សណ្តែកបណ្តុះ', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់', 'ថែមហឹរ'],
+        noodle: ['អត់បន្លែ', 'ថែមបន្លែ', 'អត់សណ្តែកបណ្តុះ', 'អត់ខ្ទឹម', 'ទឹកស៊ុបដាច់', 'ថែមហឹរ', 'ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'សាច់គោសុទ្ធ', 'ហតដកសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ', 'អត់សាច់ជ្រូក', 'អត់គីមឈី', 'អត់មឹក', 'អត់បង្គា', 'អត់ហតដក'],
         hotpot: ['ថែមទឹកស៊ុប', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់គ្រឿងក្នុង', 'ខ្ចប់'],
         addon: ['ស្រុះឆ្អិន', 'ដាក់ដាច់ដោយឡែក', 'ដាក់ចូលចាន/ឆ្នាំង', 'ខ្ចប់'],
         snack: ['ថែមទឹកជ្រលក់', 'អត់ម៉ាយ៉ូណេស', 'អត់សារ៉ាយ', 'ខ្ចប់'],
@@ -2122,7 +2165,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 50;
+    const APP_VERSION_NUM = 51;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2267,7 +2310,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=50', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=51', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -2621,7 +2664,7 @@
     }
 
     function switchTab(tab) {
-      const adminTabs = ['dashboard', 'menu', 'settings'];
+      const adminTabs = ['menu', 'settings'];
       if (adminTabs.includes(tab) && !AdminAuth.isUnlocked()) {
         ui.pendingAdminTab = tab;
         document.getElementById('pin-input').value = '';
@@ -2656,7 +2699,7 @@
         AdminAuth.lock();
         showToast('បានចាក់សោត្រឡប់ទៅផ្ទាំងបុគ្គលិកវិញ', 'info');
         updateRoleUI();
-        if (['dashboard', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
+        if (['menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
       } else {
         toggleSidebar(false);
         ui.pendingAdminTab = 'dashboard';
@@ -2810,7 +2853,7 @@
     }
 
     function renderPosCategories() {
-      const baseCats = ['មីហឹរ', 'Hotpot', 'គ្រឿងថែម', 'ភេសជ្ជៈ', 'នំ'];
+      const baseCats = ['មីហឹរ', 'Hot Pot (ស៊ុបល័រ)', 'គ្រឿងថែម មីហឹរ', 'គ្រឿងថែម Hot Pot', 'នំ / គាវ', 'ភេសជ្ជៈ មីហឹរ', 'ភេសជ្ជៈ Hot Pot'];
       const dynamicCats = state.menu.map(m => String(m.category || '').trim()).filter(Boolean);
       const merged = [];
       [...baseCats, ...dynamicCats].forEach(c => {
@@ -4308,7 +4351,7 @@
         document.addEventListener(evt, () => AdminAuth.touchActivity(), { passive: true });
       });
       setInterval(() => {
-        if (!AdminAuth.isUnlocked() && ['dashboard', 'menu', 'settings'].includes(ui.activeTab)) {
+        if (!AdminAuth.isUnlocked() && ['menu', 'settings'].includes(ui.activeTab)) {
           updateRoleUI();
           switchTab('pos');
           showToast('🔒 បានចាក់សោផ្ទាំងម្ចាស់ហាងស្វ័យប្រវត្តិ (មិនប្រើលើស ១៥ នាទី)', 'info');
@@ -5981,7 +6024,7 @@ const processedCloudPrintIds = new Set();
 function isSnackItem(cat, name) {
   const c = String(cat || '').trim();
   const n = String(name || '').trim();
-  if (/^នំ|គីមប៉ាប់|តាកូយ៉ាគី|takoyaki|kimbap/i.test(n)) return true;
+  if (/^នំ|គីមប៉ាប់|តាកូយ៉ាគី|takoyaki|kimbap|មីគាវ|គាវ/i.test(n)) return true;
   if (/គ្រឿងថែម|addon|topping/i.test(c)) return false;
   return /^នំ|នំ|snack|cake/i.test(c);
 }
@@ -6552,7 +6595,6 @@ function buildStandalonePrintDoc(innerHtml) {
 </head>
 <body>
   <div class="print-sheet">${innerHtml || ''}</div>
-  <script src="wukong_pro_suite_v50.js?v=50"></script>
 </body>
 </html>`;
 }
@@ -7688,9 +7730,8 @@ function renderExpenses() {
 function deleteExpense(id) {
   const exp = state.expenses.find(e => String(e.id) === String(id));
   if (!exp) return;
-  const isPastDay = getLocalIsoDate(exp.date) < getLocalIsoDate();
-  if (isPastDay && !AdminAuth.isUnlocked()) {
-    showToast('🔒 ចំណាយថ្ងៃចាស់ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុប!', 'error');
+  if (!AdminAuth.isUnlocked()) {
+    showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបចំណាយ!', 'error');
     return;
   }
   showConfirm('លុបចំណាយ?', `តើអ្នកចង់លុប "${exp.desc}" (${fmtUSD(exp.amount)}) ចេញទាំងក្នុងម៉ាស៊ីន និង Cloud មែនទេ?`, async () => {
@@ -9009,5 +9050,6 @@ function importBackupJSON(e) {
 }
   </script>
   <div id="dedicated-print-root" class="hidden"></div>
+  <script src="wukong_pro_suite_v50.js?v=51"></script>
 </body>
 </html>

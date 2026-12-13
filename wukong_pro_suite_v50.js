@@ -168,17 +168,20 @@
   ];
 
   const HOTPOT_ADDONS = [
-    { name: 'ថែមសាច់គោ (HP)', khr: 4000 },
-    { name: 'ថែមមាន់ខ្មៅ (HP)', khr: 4000 },
-    { name: 'ថែមគ្រឿងសមុទ្រ (HP)', khr: 5000 },
-    { name: 'ថែមហតដក (HP)', khr: 2000 },
-    { name: 'ថែមប្រហិតត្រី (HP)', khr: 2000 },
-    { name: 'ថែមមឹក (HP)', khr: 3000 },
-    { name: 'ថែមបង្គា (HP)', khr: 3000 },
-    { name: 'ថែមបន្លែ/ផ្សិត (HP)', khr: 2000 },
-    { name: 'ថែមមីកញ្ចប់ (HP)', khr: 2000 },
-    { name: 'ថែមមីសួរ (HP)', khr: 2000 },
-    { name: 'ថែមមីធ្វើដោយដៃ (HP)', khr: 3000 }
+    { name: 'ហតដក (HP)', khr: 3000 },
+    { name: 'ប្រហិតក្តាមម៉ា (HP)', khr: 3000 },
+    { name: 'ប្រហិតសាច់គោមានស្នូល (HP)', khr: 3000 },
+    { name: 'មាន់ខ្មៅ (HP)', khr: 3000 },
+    { name: 'បង្គា (HP)', khr: 3000 },
+    { name: 'សាច់គោ (HP)', khr: 3000 },
+    { name: 'ប្រហិតគ្រប់មុខ (HP)', khr: 4000 },
+    { name: 'ឈាមទា (HP)', khr: 3000 },
+    { name: 'ផ្សិតម្ជុល (HP)', khr: 3000 },
+    { name: 'បន្លែ (HP)', khr: 3000 },
+    { name: 'មីកញ្ចប់ (HP)', khr: 2000 },
+    { name: 'មីសួរ (HP)', khr: 2000 },
+    { name: 'មីធ្វើដោយដៃ (HP)', khr: 4000 },
+    { name: 'មឹក (HP)', khr: 3000 }
   ];
 
   const QUICK_NOTES_KM = [
@@ -379,84 +382,601 @@
   // ==========================================================================
   // 2. PRESET 2-UNIT MENU SYNC (Hot Pot + Dumplings + 2-Unit Drinks & Add-ons)
   // ==========================================================================
-  function installRecommended2UnitMenu() {
+  const OFFICIAL_MENU_57 = [
+  {
+    "id": "WK_ND_01",
+    "name": "មីហឹរសាច់គោ",
+    "khr": 11000,
+    "category": "មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🍜"
+  },
+  {
+    "id": "WK_ND_02",
+    "name": "មីហឹរឆ្អឹងជំនីជ្រូក",
+    "khr": 11000,
+    "category": "មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🍜"
+  },
+  {
+    "id": "WK_ND_03",
+    "name": "មីហឹរគ្រឿងសមុទ្រ",
+    "khr": 13000,
+    "category": "មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🦐"
+  },
+  {
+    "id": "WK_ND_04",
+    "name": "មីហឹរបង្កង",
+    "khr": 20000,
+    "category": "មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🦞"
+  },
+  {
+    "id": "WK_ADD_ND_01",
+    "name": "ហតដក (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🌭"
+  },
+  {
+    "id": "WK_ADD_ND_02",
+    "name": "ប្រហិតត្រី (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🍢"
+  },
+  {
+    "id": "WK_ADD_ND_03",
+    "name": "ផ្សិតម្ជុល (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🍄"
+  },
+  {
+    "id": "WK_ADD_ND_04",
+    "name": "បន្លែ (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🥬"
+  },
+  {
+    "id": "WK_ADD_ND_05",
+    "name": "សាច់គោ (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🥩"
+  },
+  {
+    "id": "WK_ADD_ND_06",
+    "name": "បង្គា (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🦐"
+  },
+  {
+    "id": "WK_ADD_ND_07",
+    "name": "មឹក (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🦑"
+  },
+  {
+    "id": "WK_ADD_ND_08",
+    "name": "បង្កង (ថែមមីហឹរ)",
+    "khr": 10000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🦞"
+  },
+  {
+    "id": "WK_SN_01",
+    "name": "នំតាកូយ៉ាគី",
+    "khr": 9000,
+    "category": "នំ / គាវ",
+    "businessUnit": "NOODLES",
+    "printerStation": "SNACKS",
+    "emoji": "🥟"
+  },
+  {
+    "id": "WK_SN_02",
+    "name": "នំគីមប៉ាប់",
+    "khr": 9000,
+    "category": "នំ / គាវ",
+    "businessUnit": "NOODLES",
+    "printerStation": "SNACKS",
+    "emoji": "🍣"
+  },
+  {
+    "id": "WK_SN_HP_01",
+    "name": "មីគាវ (HP)",
+    "khr": 8000,
+    "category": "នំ / គាវ",
+    "businessUnit": "HOTPOT",
+    "printerStation": "SNACKS",
+    "emoji": "🥟"
+  },
+  {
+    "id": "WK_SN_HP_02",
+    "name": "គាវចំហុយគ្រប់មុខ (HP)",
+    "khr": 5000,
+    "category": "នំ / គាវ",
+    "businessUnit": "HOTPOT",
+    "printerStation": "SNACKS",
+    "emoji": "🥟"
+  },
+  {
+    "id": "WK_DR_ND_01",
+    "name": "តែដោះគោ (មីហឹរ)",
+    "khr": 5000,
+    "category": "ភេសជ្ជៈ មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "DRINKS",
+    "emoji": "🧋"
+  },
+  {
+    "id": "WK_DR_ND_02",
+    "name": "តែអ៊ូខុង (មីហឹរ)",
+    "khr": 5000,
+    "category": "ភេសជ្ជៈ មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "DRINKS",
+    "emoji": "🍋"
+  },
+  {
+    "id": "WK_DR_ND_03",
+    "name": "កូកា (មីហឹរ)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "DRINKS",
+    "emoji": "🥤"
+  },
+  {
+    "id": "WK_DR_ND_04",
+    "name": "ស្ទីង (មីហឹរ)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "DRINKS",
+    "emoji": "🥤"
+  },
+  {
+    "id": "WK_HP_01",
+    "name": "ស៊ុបល័រសាច់គោមីកញ្ចប់",
+    "khr": 10000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍲"
+  },
+  {
+    "id": "WK_HP_02",
+    "name": "ស៊ុបល័រសាច់គោមីសួរ",
+    "khr": 10000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍲"
+  },
+  {
+    "id": "WK_HP_03",
+    "name": "ស៊ុបល័រសាច់គោមីធ្វើដោយដៃ",
+    "khr": 12000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍲"
+  },
+  {
+    "id": "WK_HP_04",
+    "name": "ស៊ុបល័រមាន់ខ្មៅមីកញ្ចប់",
+    "khr": 10000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍗"
+  },
+  {
+    "id": "WK_HP_05",
+    "name": "ស៊ុបល័រមាន់ខ្មៅមីសួរ",
+    "khr": 10000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍗"
+  },
+  {
+    "id": "WK_HP_06",
+    "name": "ស៊ុបល័រមាន់ខ្មៅមីធ្វើដោយដៃ",
+    "khr": 12000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍗"
+  },
+  {
+    "id": "WK_HP_07",
+    "name": "ស៊ុបល័រគ្រឿងសមុទ្រមីកញ្ចប់",
+    "khr": 12000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🦐"
+  },
+  {
+    "id": "WK_HP_08",
+    "name": "ស៊ុបល័រគ្រឿងសមុទ្រមីសួរ",
+    "khr": 12000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🦐"
+  },
+  {
+    "id": "WK_HP_09",
+    "name": "ស៊ុបល័រគ្រឿងសមុទ្រមីធ្វើដោយដៃ",
+    "khr": 13000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🦐"
+  },
+  {
+    "id": "WK_HP_10",
+    "name": "ស៊ុបល័រពិសេសមីកញ្ចប់",
+    "khr": 15000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "👑"
+  },
+  {
+    "id": "WK_HP_11",
+    "name": "ស៊ុបល័រពិសេសមីសួរ",
+    "khr": 15000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "👑"
+  },
+  {
+    "id": "WK_HP_12",
+    "name": "ស៊ុបល័រពិសេសមីធ្វើដោយដៃ",
+    "khr": 16000,
+    "category": "Hot Pot (ស៊ុបល័រ)",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "👑"
+  },
+  {
+    "id": "WK_ADD_HP_01",
+    "name": "ហតដក (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🌭"
+  },
+  {
+    "id": "WK_ADD_HP_02",
+    "name": "ប្រហិតក្តាមម៉ា (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🦀"
+  },
+  {
+    "id": "WK_ADD_HP_03",
+    "name": "ប្រហិតសាច់គោមានស្នូល (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍡"
+  },
+  {
+    "id": "WK_ADD_HP_04",
+    "name": "មាន់ខ្មៅ (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍗"
+  },
+  {
+    "id": "WK_ADD_HP_05",
+    "name": "បង្គា (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🦐"
+  },
+  {
+    "id": "WK_ADD_HP_06",
+    "name": "សាច់គោ (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🥩"
+  },
+  {
+    "id": "WK_ADD_HP_07",
+    "name": "ប្រហិតគ្រប់មុខ (HP)",
+    "khr": 4000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍢"
+  },
+  {
+    "id": "WK_ADD_HP_08",
+    "name": "ឈាមទា (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🥢"
+  },
+  {
+    "id": "WK_ADD_HP_09",
+    "name": "ផ្សិតម្ជុល (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍄"
+  },
+  {
+    "id": "WK_ADD_HP_10",
+    "name": "បន្លែ (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🥬"
+  },
+  {
+    "id": "WK_ADD_HP_11",
+    "name": "មីកញ្ចប់ (HP)",
+    "khr": 2000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍜"
+  },
+  {
+    "id": "WK_ADD_HP_12",
+    "name": "មីសួរ (HP)",
+    "khr": 2000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🥢"
+  },
+  {
+    "id": "WK_ADD_HP_13",
+    "name": "មីធ្វើដោយដៃ (HP)",
+    "khr": 4000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "👐"
+  },
+  {
+    "id": "WK_ADD_HP_14",
+    "name": "មឹក (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🦑"
+  },
+  {
+    "id": "WK_DR_HP_01",
+    "name": "តែត្រជាក់ចិន (HP)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍵"
+  },
+  {
+    "id": "WK_DR_HP_02",
+    "name": "តែម្លិះ (HP)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍵"
+  },
+  {
+    "id": "WK_DR_HP_03",
+    "name": "តែទឹកដោះគោក្រហម (HP)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🧋"
+  },
+  {
+    "id": "WK_DR_HP_04",
+    "name": "តែទឹកដោះគោត្នោត (HP)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🧋"
+  },
+  {
+    "id": "WK_DR_HP_05",
+    "name": "សូកូឡាដោះគោ (HP)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍫"
+  },
+  {
+    "id": "WK_DR_HP_06",
+    "name": "ទឹកស្មៅព្រឹក (HP)",
+    "khr": 3000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🌿"
+  },
+  {
+    "id": "WK_DR_HP_07",
+    "name": "តែក្រូចឆ្មារជីអង្កាម (HP)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍋"
+  },
+  {
+    "id": "WK_DR_HP_08",
+    "name": "Jinro passion cocktail (HP)",
+    "khr": 12000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍹"
+  },
+  {
+    "id": "WK_DR_HP_09",
+    "name": "Jinro pineapple cocktail (HP)",
+    "khr": 12000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍍"
+  },
+  {
+    "id": "WK_DR_HP_10",
+    "name": "Tsing Tao beer (HP)",
+    "khr": 8000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍺"
+  },
+  {
+    "id": "WK_DR_HP_11",
+    "name": "Cambodia beer (HP)",
+    "khr": 4000,
+    "category": "ភេសជ្ជៈ Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "DRINKS",
+    "emoji": "🍺"
+  }
+];
+
+  async function installRecommended2UnitMenu() {
     const st = getState();
     if (!st || !Array.isArray(st.menu)) {
       toast('⚠️ រកមិនឃើញបញ្ជីម៉ឺនុយក្នុង POS ទេ!', 'error');
       return;
     }
-    const rate = getRate();
-    const presets = [
-      // Hot Pot Bowls -> HOTPOT printer & HOTPOT accounting
-      { id: 'wk_hp_beef_inst', name: 'ស៊ុបល័រ សាច់គោ (មីកញ្ចប់)', khr: 10000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_beef_glass', name: 'ស៊ុបល័រ សាច់គោ (មីសួរ)', khr: 10000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_beef_hand', name: 'ស៊ុបល័រ សាច់គោ (មីធ្វើដោយដៃ)', khr: 12000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_chk_inst', name: 'ស៊ុបល័រ មាន់ខ្មៅ (មីកញ្ចប់)', khr: 10000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_chk_glass', name: 'ស៊ុបល័រ មាន់ខ្មៅ (មីសួរ)', khr: 10000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_chk_hand', name: 'ស៊ុបល័រ មាន់ខ្មៅ (មីធ្វើដោយដៃ)', khr: 12000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_sea_inst', name: 'ស៊ុបល័រ គ្រឿងសមុទ្រ (មីកញ្ចប់)', khr: 12000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_sea_glass', name: 'ស៊ុបល័រ គ្រឿងសមុទ្រ (មីសួរ)', khr: 12000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_sea_hand', name: 'ស៊ុបល័រ គ្រឿងសមុទ្រ (មីធ្វើដោយដៃ)', khr: 13000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_spc_inst', name: 'ស៊ុបល័រ ពិសេស (មីកញ្ចប់)', khr: 15000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_spc_glass', name: 'ស៊ុបល័រ ពិសេស (មីសួរ)', khr: 15000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      { id: 'wk_hp_spc_hand', name: 'ស៊ុបល័រ ពិសេស (មីធ្វើដោយដៃ)', khr: 16000, category: 'Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT' },
-      // Dumplings (គាវចំហុយ) -> SNACKS front printer (192.168.1.89), HOTPOT accounting!
-      { id: 'wk_hp_dumpling_pork', name: 'គាវចំហុយ សាច់ជ្រូក (Hot Pot)', khr: 8000, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS' },
-      { id: 'wk_hp_dumpling_shrimp', name: 'គាវចំហុយ បង្គា (Hot Pot)', khr: 10000, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS' },
-      { id: 'wk_hp_dumpling_mix', name: 'គាវចំហុយ ចម្រុះ (Hot Pot)', khr: 10000, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS' },
-      // Hot Pot Drinks -> DRINKS front printer (192.168.1.92), HOTPOT accounting!
-      { id: 'wk_hp_drk_tea', name: 'តែក្រូចឆ្មារ Hot Pot', khr: 5000, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS' },
-      { id: 'wk_hp_drk_herbal', name: 'ទឹកត្រជាក់សុខភាព Hot Pot', khr: 5000, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS' },
-      { id: 'wk_hp_drk_soda', name: 'សូដាផ្លែឈើ Hot Pot', khr: 6000, category: 'ភេសជ្ជៈ Hot Pot', businessUnit: 'HOTPOT', printerStation: 'DRINKS' }
-    ];
-
-    let added = 0;
-    const addedRows = [];
-    const nowIso = new Date().toISOString();
-    const branchId = getBranchId();
-    presets.forEach(function (p) {
-      if (!st.menu.some(function (m) { return String(m.id) === p.id || m.name === p.name; })) {
-        const priceUsd = Number((p.khr / rate).toFixed(2));
-        const emoji = p.printerStation === 'DRINKS' ? '🧋' : (p.printerStation === 'SNACKS' ? '🥟' : '🍲');
-        st.menu.push({
-          id: p.id,
-          customId: p.id,
-          name: p.name,
-          category: p.category,
-          price: priceUsd,
-          cost: 0,
-          stock: 999,
-          emoji: emoji,
-          image: '',
-          businessUnit: p.businessUnit,
-          printerStation: p.printerStation
-        });
-        addedRows.push({
-          id: p.id,
-          branch_id: branchId,
-          custom_id: p.id,
-          name: p.name,
-          category: p.category,
-          cost: 0,
-          price: priceUsd,
-          riel: p.khr,
-          qty: 999,
-          unit: '',
-          image: '',
-          description: '',
-          business_unit: p.businessUnit,
-          printer_station: p.printerStation,
-          updated_at: nowIso
-        });
-        added++;
-      }
-    });
-    saveStateSafely();
-    const sbClient = getSb();
-    if (addedRows.length && sbClient && navigator.onLine) {
-      try { sbClient.from('pos_products').upsert(addedRows, { onConflict: 'id' }).catch(function () {}); } catch (_) {}
+    if (!confirm('រៀបចំម៉ឺនុយផ្លូវការ ៥៧ មុខឡើងវិញតាមស្តង់ដារ ២ ផ្នែក (មីហឹរ + Hot Pot)?\n\n• លុបមុខម្ហូបចាស់ៗដែលអត់មានចេញទាំងក្នុងម៉ាស៊ីន និងលើ Cloud\n• រក្សារូបភាពមុខម្ហូបណាដែលអ្នកធ្លាប់ដាក់ទុកដោយស្វ័យប្រវត្តិ\n• បែងចែកម៉ាស៊ីនព្រីន ៥ ស្ថានីយ៍ និងតម្លៃត្រឹមត្រូវ ១០០%')) {
+      return;
     }
-    toast(added > 0 ? ('✅ បានបន្ថែមមុខម្ហូប Hot Pot + គាវ + ភេសជ្ជៈ ' + added + ' មុខរួចរាល់!') : 'ℹ️ មុខម្ហូបទាំងអស់មានស្រាប់ក្នុងម៉ឺនុយហើយ!', 'success');
+
+    const rate = getRate();
+    const branchId = getBranchId();
+    const nowIso = new Date().toISOString();
+
+    // Preserve any uploaded product photos by matching normalized name
+    const oldImageByName = new Map();
+    (st.menu || []).forEach(function (m) {
+      const nm = String(m.name || '').trim().toLowerCase();
+      if (nm && m.image) oldImageByName.set(nm, m.image);
+    });
+
+    const newMenu = [];
+    const cloudRows = [];
+    OFFICIAL_MENU_57.forEach(function (p) {
+      const priceUsd = Number((p.khr / rate).toFixed(2));
+      const keptImg = oldImageByName.get(p.name.trim().toLowerCase()) || '';
+      newMenu.push({
+        id: p.id,
+        customId: p.id,
+        name: p.name,
+        category: p.category,
+        price: priceUsd,
+        cost: 0,
+        stock: 100,
+        emoji: p.emoji || '🍜',
+        image: keptImg,
+        businessUnit: p.businessUnit,
+        printerStation: p.printerStation
+      });
+      cloudRows.push({
+        id: p.id,
+        branch_id: branchId,
+        custom_id: p.id,
+        name: p.name,
+        category: p.category,
+        cost: 0,
+        price: priceUsd,
+        riel: p.khr,
+        qty: 100,
+        unit: '',
+        image: keptImg,
+        description: '',
+        business_unit: p.businessUnit,
+        printer_station: p.printerStation,
+        updated_at: nowIso
+      });
+    });
+
+    // Replace local menu cleanly
+    st.menu = newMenu;
+    if (st.settings && Array.isArray(st.settings.soldOutIds)) st.settings.soldOutIds = [];
+    saveStateSafely();
+
+    // Clean old non-existent items on Supabase & upsert the 57 official items
+    const sbClient = getSb();
+    if (sbClient && navigator.onLine) {
+      toast('⏳ កំពុងលុបម៉ឺនុយចាស់ និង Sync ម៉ឺនុយផ្លូវការ ៥៧ មុខឡើង Cloud...', 'info');
+      try {
+        await sbClient.from('pos_products').delete().eq('branch_id', branchId);
+        for (let i = 0; i < cloudRows.length; i += 25) {
+          await sbClient.from('pos_products').upsert(cloudRows.slice(i, i + 25), { onConflict: 'id' });
+        }
+        toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥៧ មុខ និង Sync ឡើង Cloud ជោគជ័យ!', 'success');
+      } catch (err) {
+        toast('⚠️ បានរៀបចំក្នុងម៉ាស៊ីនហើយ តែ Cloud Sync មានបញ្ហា: ' + (err && err.message || ''), 'error');
+      }
+    } else {
+      toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥៧ មុខរួចរាល់ (Offline)!', 'success');
+    }
   }
 
   // ==========================================================================
@@ -1300,7 +1820,7 @@
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;">
-          <span>⚡ WuKong POS Pro v50</span>
+          <span>⚡ WuKong POS Pro v51</span>
           <span style="font-size:10px;color:#6ee7b7;">USB + LAN + Beep</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -1314,11 +1834,11 @@
             <button type="button" data-wk-act="health" style="padding:7px;border-radius:9px;border:1px solid rgba(56,189,248,0.3);background:#172733;color:#7dd3fc;font-weight:700;font-size:11px;cursor:pointer;">📡 ឆែក LAN</button>
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
           </div>
-          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🍜 បញ្ចូលម៉ឺនុយ Hot Pot + គាវ + ទឹក ២ ផ្នែក</button>
+          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🧹 រៀបចំម៉ឺនុយ ៥៧ មុខ (លុបមុខអត់មាន)</button>
         </div>
       </div>
       <button type="button" id="wk-v50-toggle" style="padding:10px 15px;border-radius:999px;border:2px solid #f59e0b;background:#241c17;color:#fbbf24;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
-        ⚡ មុខងារ Pro v50 ▴
+        ⚡ មុខងារ Pro v51 ▴
       </button>
     `;
     document.body.appendChild(bar);
