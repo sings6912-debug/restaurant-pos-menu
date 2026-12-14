@@ -16,7 +16,7 @@
   <style id="offline-fallback-css">
     html, body { margin: 0; padding: 0; background: #120f0d; color: #f5efe6; font-family: 'Kantumruy Pro', Inter, sans-serif; line-height: 1.45; }
     *, *::before, *::after { box-sizing: border-box; }
-    .hidden { display: none !important; }
+    .hidden { display: none; }
     .flex { display: flex; }
     .inline-flex { display: inline-flex; }
     .flex-col { flex-direction: column; }
@@ -94,9 +94,16 @@
     input, select, textarea { background: #27201b; color: #f5efe6; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 6px 10px; font-family: inherit; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+    @media (min-width: 640px) {
+      .sm\:contents { display: contents; }
+      .sm\:inline { display: inline; }
+      .sm\:flex { display: flex; }
+    }
     @media (min-width: 1024px) {
       .lg\:sticky { position: sticky; }
-      .lg\:hidden { display: none; }
+      .lg\:hidden { display: none !important; }
+      .lg\:flex { display: flex; }
+      .lg\:inline-flex { display: inline-flex; }
       .lg\:translate-x-0 { transform: translateX(0); }
     }
     @media (min-width: 1280px) {
@@ -391,7 +398,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v56</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v57</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2284,7 +2291,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 56;
+    const APP_VERSION_NUM = 57;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2429,7 +2436,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=56', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=57', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -11568,7 +11575,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v56</span>
+          <span>⚡ WuKong POS Pro v57</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -11579,6 +11586,7 @@ function importBackupJSON(e) {
           <button type="button" data-wk-act="sales" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📊 របាយការណ៍លក់ & ចំនួនចាន (Staff)</button>
           <button type="button" data-wk-act="payroll" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">💼 បញ្ជីប្រាក់ខែបុគ្គលិក (Excel)</button>
           <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
+          <button type="button" data-wk-act="backup" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:#2a2219;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">💾 Backup ទិន្នន័យ POS (.json)</button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <button type="button" data-wk-act="health" style="padding:7px;border-radius:9px;border:1px solid rgba(56,189,248,0.3);background:#172733;color:#7dd3fc;font-weight:700;font-size:11px;cursor:pointer;">📡 ឆែក LAN</button>
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
@@ -11726,6 +11734,7 @@ function importBackupJSON(e) {
       health: checkLanPrintersHealth,
       screen2: openCustomerDisplayWindow,
       ordersheet: function () { window.open('./wukong_order_sheet_a4.html', '_blank'); },
+      backup: function () { if (typeof exportBackupJSON === 'function') exportBackupJSON(); },
       menu2unit: installRecommended2UnitMenu
     };
 

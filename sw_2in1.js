@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'wukong-pos-2in1-';
-const CACHE_NAME = 'wukong-pos-2in1-v56';
+const CACHE_NAME = 'wukong-pos-2in1-v57';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
   './wukong_order_sheet_a4.html',

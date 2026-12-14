@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.6.1';
+const APP_ENGINE_VERSION = '3.7.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -945,33 +945,45 @@ function buildLauncherHtml() {
 function buildPrinterManagerHtml() {
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>គ្រប់គ្រងម៉ាស៊ីនព្រីន WuKong POS</title><style>
     body{font-family:'Kantumruy Pro','Leelawadee UI',sans-serif;background:#181412;color:#f5efe6;margin:0;padding:18px;}
-    .wrap{max-width:740px;margin:0 auto;background:#241e1b;border:1px solid #3c322d;border-radius:16px;padding:20px;}
-    h1{margin:0 0 6px;font-size:20px;color:#fbbf24;} p{margin:0 0 14px;color:#cbbba8;font-size:13px;}
+    .wrap{max-width:780px;margin:0 auto;background:#241e1b;border:1px solid #3c322d;border-radius:16px;padding:20px;}
+    h1{margin:0 0 6px;font-size:20px;color:#fbbf24;} p{margin:0 0 12px;color:#cbbba8;font-size:13px;}
     .grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:12px;}
     @media(max-width:640px){.grid{grid-template-columns:1fr;}}
     input,select{padding:9px 11px;border-radius:10px;border:1px solid #4a3d36;background:#14100e;color:#fff;font-size:13px;}
-    button{padding:9px 13px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-size:12px;}
+    button,.btn-lbl{padding:8px 12px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:4px;}
     .btn-add{background:#10b981;color:#052e16;} .btn-scan{background:#0284c7;color:#fff;}
+    .btn-edit{background:#38bdf8;color:#082f49;} .btn-cancel{background:#4b5563;color:#fff;}
     .btn-test{background:#f59e0b;color:#1c1917;} .btn-del{background:#ef4444;color:#fff;} .btn-tog{background:#3b312c;color:#fde68a;}
+    .btn-bk{background:#2d2520;color:#fbbf24;border:1px solid #6b532e;}
+    .btn-rs{background:#152c24;color:#6ee7b7;border:1px solid #1f5f47;}
     .card{display:flex;align-items:center;justify-content:space-between;background:#1c1715;border:1px solid #362d28;padding:10px 12px;border-radius:10px;margin-bottom:8px;gap:8px;flex-wrap:wrap;}
-    .card.off{opacity:0.55;}
-    .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#2e2622;color:#fbbf24;}
-    .badge-st{background:#064e3b;color:#6ee7b7;}
-    .bar{display:flex;align-items:center;justify-content:space-between;background:#1c1715;border:1px solid #443832;padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:13px;gap:8px;flex-wrap:wrap;}
+    .card.off{opacity:0.55;} .card.editing{border-color:#38bdf8;background:#16222a;}
+    .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#2e2622;color:#fbbf24;font-family:monospace;}
+    .badge-st{background:#064e3b;color:#6ee7b7;font-family:inherit;}
+    .bar{display:flex;align-items:center;justify-content:space-between;background:#1c1715;border:1px solid #443832;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:13px;gap:8px;flex-wrap:wrap;}
+    .edit-banner{display:none;background:#0c4a6e;color:#e0f2fe;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:12px;font-weight:700;justify-content:space-between;align-items:center;}
     #log{margin-top:12px;padding:10px;border-radius:10px;background:#120f0d;color:#a7f3d0;font-size:12px;}
   </style></head><body><div class="wrap">
-    <h1>🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (➕ ថែម / 🗑️ ថយ / 🔊 ប៊ីប)</h1>
-    <p>អាចបន្ថែមម៉ាស៊ីនព្រីនថ្មី ឬលុប/បិទម៉ាស៊ីនណាមួយបានគ្រប់ពេល • បើភ្ជាប់ផ្នែកដូចគ្នា វានឹងព្រីនចេញទាំង ២ ម៉ាស៊ីនព្រមគ្នា</p>
+    <h1>🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (➕ ថែម / ✏️ កែ / 🗑️ លុប / 💾 Backup)</h1>
+    <p>កែឈ្មោះ ឬ IP ម៉ាស៊ីនព្រីន, បើក/បិទសំឡេងប៊ីប, ស្កេន LAN, និង Backup / Restore ការកំណត់ម៉ាស៊ីនព្រីនទុកប្រើពេលដូរកុំព្យូទ័រ</p>
     <div class="bar">
-      <span>🔊 <b>បើកសំឡេងប៊ីប ៣ ដងគ្រប់ផ្នែកពេលព្រីនបុង</b></span>
-      <div style="display:flex;gap:10px;align-items:center;">
-        <select id="fontSizeSel" onchange="changeFont()" style="padding:6px 8px;font-size:12px;"><option value="13">អក្សរបុង៖ ធម្មតា</option><option value="15" selected>អក្សរបុង៖ ធំ (ណែនាំ)</option><option value="17">អក្សរបុង៖ ធំពិសេស</option></select><label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()"> ប៊ីប (ON)</label>
-        <button class="btn-scan" onclick="scanLan()">🔍 ស្កេនរក IP LAN</button>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <select id="fontSizeSel" onchange="changeFont()" style="padding:6px 8px;font-size:12px;"><option value="13">អក្សរបុង៖ ធម្មតា</option><option value="15" selected>អក្សរបុង៖ ធំ (ណែនាំ)</option><option value="17">អក្សរបុង៖ ធំពិសេស</option></select>
+        <label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()"> 🔊 ប៊ីប (ON)</label>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button class="btn-scan" onclick="scanLan()">🔍 ស្កេន LAN</button>
+        <button class="btn-bk" onclick="backupCfg()">⬇️ Backup (.json)</button>
+        <label class="btn-lbl btn-rs">⬆️ Restore (.json)<input type="file" accept=".json" style="display:none;" onchange="restoreCfg(event)" /></label>
       </div>
     </div>
+    <div id="editBanner" class="edit-banner">
+      <span id="editBannerText">✏️ កំពុងកែម៉ាស៊ីនព្រីន...</span>
+      <button class="btn-cancel" onclick="cancelEdit()">✕ បោះបង់ការកែ</button>
+    </div>
     <div class="grid">
-      <input id="inpLabel" placeholder="ឈ្មោះផ្នែក (ឧ. មីហឹរ ២ / បារទឹក)" />
-      <input id="inpTarget" placeholder="IP LAN (ឧ. 192.168.1.95) ឬ ឈ្មោះ USB" />
+      <input id="inpLabel" placeholder="ឈ្មោះផ្នែក (ឧ. មីហឹរ / Hot Pot)" />
+      <input id="inpTarget" placeholder="IP LAN (ឧ. 192.168.1.90) ឬ ឈ្មោះ USB" />
       <select id="inpStation">
         <option value="">-- ទុកក្នុងបញ្ជី --</option>
         <option value="CASHIER">ព្រីនរួម: 1. Cashier</option>
@@ -981,43 +993,78 @@ function buildPrinterManagerHtml() {
         <option value="HOTPOT">ព្រីនរួម: 5. Hot Pot</option>
         <option value="ALL">ព្រីនចម្លងគ្រប់ផ្នែក (ALL)</option>
       </select>
-      <button class="btn-add" onclick="addP()">➕ ថែមម៉ាស៊ីន</button>
+      <button id="btnSavePrinter" class="btn-add" onclick="savePrinter()">➕ ថែមម៉ាស៊ីន</button>
     </div>
     <div id="list"></div>
     <div id="log">រួចរាល់ (Ready)</div>
   </div><script>
-    let winP=[], listP=[];
+    let winP=[], listP=[], editingId=null;
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     async function loadData(){
       const [pr,cfg]=await Promise.all([fetch('/printers').then(r=>r.json()),fetch('/config').then(r=>r.json())]);
       listP=pr.items||[];
       const savedTargets=listP.map(x=>x.target.toLowerCase());
       winP=(pr.printers||[]).filter(p=>!savedTargets.includes(p.toLowerCase()));
-      document.getElementById('beepToggle').checked=cfg.beepEnabled!==false; document.getElementById('fontSizeSel').value=String(cfg.receiptFontPx||15);
+      document.getElementById('beepToggle').checked=cfg.beepEnabled!==false;
+      document.getElementById('fontSizeSel').value=String(cfg.receiptFontPx||15);
       render();
     }
     function render(){
       let h='';
-      winP.forEach(p=>{if(/80mm|pos|antech|xprinter/i.test(p)){h+='<div class="card"><div><b>'+esc(p)+'</b> <span class="badge">USB Windows</span></div><div><button class="btn-test" onclick="testP(\\''+esc(p)+'\\')">🔊 តេស្ត + ប៊ីប</button></div></div>';}});
+      winP.forEach(p=>{if(/80mm|pos|antech|xprinter/i.test(p)){h+='<div class="card"><div><b>'+esc(p)+'</b> <span class="badge">USB Windows</span></div><div><button class="btn-test" onclick="testP(\''+esc(p)+'\')">🔊 តេស្ត + ប៊ីប</button></div></div>';}});
       listP.forEach(p=>{
-        h+='<div class="card '+(p.enabled===false?'off':'')+'"><div><b>'+esc(p.label||p.target)+'</b> <span class="badge">'+esc(p.target)+'</span> '+(p.station?'<span class="badge badge-st">ភ្ជាប់: '+esc(p.station)+'</span>':'')+'</div><div style="display:flex;gap:6px;"><button class="btn-tog" onclick="toggleP(\\''+esc(p.id)+'\\')">'+(p.enabled===false?'▶️ បើកវិញ':'⏸️ បិទសិន')+'</button><button class="btn-test" onclick="testP(\\''+esc(p.target)+'\\')">🔊 តេស្ត</button><button class="btn-del" onclick="delP(\\''+esc(p.target)+'\\')">🗑️ លុប</button></div></div>';
+        const isEd = editingId && editingId === p.id;
+        h+='<div class="card '+(p.enabled===false?'off ':'')+(isEd?'editing':'')+'"><div><b>'+esc(p.label||p.target)+'</b> <span class="badge">'+esc(p.target)+'</span> '+(p.station?'<span class="badge badge-st">ភ្ជាប់: '+esc(p.station)+'</span>':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-edit" onclick="startEdit(\''+esc(p.id)+'\')">✏️ កែ</button><button class="btn-tog" onclick="toggleP(\''+esc(p.id)+'\')">'+(p.enabled===false?'▶️ បើកវិញ':'⏸️ បិទសិន')+'</button><button class="btn-test" onclick="testP(\''+esc(p.target)+'\')">🔊 តេស្ត</button><button class="btn-del" onclick="delP(\''+esc(p.target)+'\')">🗑️ លុប</button></div></div>';
       });
       document.getElementById('list').innerHTML=h||'<div style="font-size:13px;color:#aaa;">គ្មានម៉ាស៊ីនព្រីនទេ — ចុច ➕ ថែមម៉ាស៊ីន ឬ 🔍 ស្កេន LAN</div>';
+    }
+    function startEdit(id){
+      const p=listP.find(x=>x.id===id);
+      if(!p)return;
+      editingId=p.id;
+      document.getElementById('inpLabel').value=p.label||'';
+      document.getElementById('inpTarget').value=p.target||'';
+      document.getElementById('inpStation').value=p.station||'';
+      document.getElementById('btnSavePrinter').textContent='💾 រក្សាទុកការកែ';
+      document.getElementById('btnSavePrinter').className='btn-edit';
+      document.getElementById('editBanner').style.display='flex';
+      document.getElementById('editBannerText').textContent='✏️ កំពុងកែ៖ '+(p.label||p.target)+' ('+p.target+')';
+      document.getElementById('inpTarget').focus();
+      render();
+    }
+    function cancelEdit(){
+      editingId=null;
+      document.getElementById('inpLabel').value='';
+      document.getElementById('inpTarget').value='';
+      document.getElementById('inpStation').value='';
+      document.getElementById('btnSavePrinter').textContent='➕ ថែមម៉ាស៊ីន';
+      document.getElementById('btnSavePrinter').className='btn-add';
+      document.getElementById('editBanner').style.display='none';
+      render();
+    }
+    async function savePrinter(){
+      const label=document.getElementById('inpLabel').value.trim();
+      const target=document.getElementById('inpTarget').value.trim();
+      const station=document.getElementById('inpStation').value;
+      if(!target){document.getElementById('log').textContent='⚠️ សូមវាយ IP LAN ឬ ឈ្មោះម៉ាស៊ីនព្រីន!';return;}
+      if(editingId){
+        const d=await fetch('/printers/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:editingId,label:label||target,target,station})}).then(r=>r.json());
+        listP=d.items||listP;
+        cancelEdit();
+        document.getElementById('log').textContent='✅ បានកែម៉ាស៊ីនព្រីនទៅជា: '+(label||target)+' ('+target+')';
+      }else{
+        const d=await fetch('/printers/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:label||target,printer:target,station})}).then(r=>r.json());
+        listP=d.items||listP;
+        document.getElementById('inpLabel').value=''; document.getElementById('inpTarget').value='';
+        render();
+        document.getElementById('log').textContent='✅ បានបន្ថែមម៉ាស៊ីនព្រីន: '+target;
+      }
     }
     async function changeFont(){const px=Number(document.getElementById('fontSizeSel').value)||15; await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptFontPx:px})}); document.getElementById('log').textContent='🔤 បានប្តូរទំហំអក្សរបុងព្រីនទៅ '+px+'px';}
     async function toggleBeep(){
       const on=document.getElementById('beepToggle').checked;
       await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({beepEnabled:on})});
       document.getElementById('log').textContent=on?'🔊 បានបើកសំឡេងប៊ីបគ្រប់ផ្នែក (ON)':'🔇 បានបិទសំឡេងប៊ីប (OFF)';
-    }
-    async function addP(){
-      const label=document.getElementById('inpLabel').value.trim();
-      const target=document.getElementById('inpTarget').value.trim();
-      const station=document.getElementById('inpStation').value;
-      if(!target)return;
-      const d=await fetch('/printers/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:label||target,printer:target,station})}).then(r=>r.json());
-      listP=d.items||listP; document.getElementById('inpLabel').value=''; document.getElementById('inpTarget').value=''; render();
-      document.getElementById('log').textContent='✅ បានបន្ថែមម៉ាស៊ីនព្រីន: '+target;
     }
     async function toggleP(id){
       const d=await fetch('/printers/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}).then(r=>r.json());
@@ -1026,7 +1073,7 @@ function buildPrinterManagerHtml() {
     async function delP(v){
       if(!confirm('លុបម៉ាស៊ីនព្រីន '+v+' ចេញ?'))return;
       const d=await fetch('/printers/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printer:v})}).then(r=>r.json());
-      listP=d.items||listP; render();
+      listP=d.items||listP; if(editingId)cancelEdit(); else render();
       document.getElementById('log').textContent='🗑️ បានលុប: '+v;
     }
     async function testP(v){
@@ -1040,10 +1087,35 @@ function buildPrinterManagerHtml() {
       const found=d.found||[]; listP=d.items||listP; render();
       document.getElementById('log').textContent=found.length?('✅ រកឃើញ IP LAN: '+found.join(', ')):'⚠️ រកមិនឃើញ IP LAN ថ្មីទេ (ពិនិត្យភ្លើង & ខ្សែ LAN)';
     }
+    async function backupCfg(){
+      const data=await fetch('/config/backup').then(r=>r.json());
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='WuKong_Printers_Backup_'+new Date().toISOString().slice(0,10)+'.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      document.getElementById('log').textContent='⬇️ បានទាញយកឯកសារ Backup ម៉ាស៊ីនព្រីន (.json) រួចរាល់!';
+    }
+    function restoreCfg(ev){
+      const file=ev.target&&ev.target.files&&ev.target.files[0];
+      ev.target.value='';
+      if(!file)return;
+      const fr=new FileReader();
+      fr.onload=async()=>{
+        try{
+          const parsed=JSON.parse(fr.result);
+          const d=await fetch('/config/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(parsed)}).then(r=>r.json());
+          if(d&&d.ok){await loadData(); document.getElementById('log').textContent='✅ បានស្ដារការកំណត់ម៉ាស៊ីនព្រីនពី Backup ជោគជ័យ!';}
+          else document.getElementById('log').textContent='❌ ឯកសារ Backup មិនត្រឹមត្រូវទេ!';
+        }catch(_){document.getElementById('log').textContent='❌ មិនអាចអានឯកសារ JSON នេះបានទេ!';}
+      };
+      fr.readAsText(file);
+    }
     loadData();
   </script></body></html>`;
 }
-
 function buildUpdaterHtml() {
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>Auto-Update WuKong POS</title><style>
     body{font-family:'Kantumruy Pro','Leelawadee UI',sans-serif;background:#181412;color:#f5efe6;margin:0;padding:20px;}
@@ -1123,8 +1195,8 @@ function buildUpdaterHtml() {
 function buildInjectedPosPlugin(port) {
   return `(function () {
   'use strict';
-  if (window.__WUKONG_DESKTOP_PRINTER_UI_V33__) return;
-  window.__WUKONG_DESKTOP_PRINTER_UI_V33__ = true;
+  if (window.__WUKONG_DESKTOP_PRINTER_UI_V37__) return;
+  window.__WUKONG_DESKTOP_PRINTER_UI_V37__ = true;
 
   const BRIDGE_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port
     ? location.origin
@@ -1166,153 +1238,7 @@ function buildInjectedPosPlugin(port) {
     }
   }
 
-  async function renderBoxContent(box) {
-    let items = [];
-    try {
-      const r = await fetch(BRIDGE_BASE + '/printers');
-      const d = await r.json();
-      items = Array.isArray(d.items) ? d.items : [];
-    } catch (_) {}
-
-    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-    box.innerHTML = \`
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div class="font-bold text-amber-300 text-sm">🖨️ ថែម / ថយ ម៉ាស៊ីនព្រីនបន្ថែម (Add / Delete + ឮប៊ីបគ្រប់ផ្នែក)</div>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" id="wk-btn-scan" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">🔍 ស្កេន LAN</button>
-          <button type="button" id="wk-btn-toggle-add" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">➕ ថែមម៉ាស៊ីនព្រីន</button>
-          <button type="button" id="wk-btn-updater" class="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 text-amber-300 border border-amber-400/40 text-xs font-bold">🔄 Auto-Update App</button>
-        </div>
-      </div>
-      <div id="wk-form-add" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2 p-2.5 rounded-lg bg-black/45 border border-white/10">
-        <input id="wk-inp-label" placeholder="ឈ្មោះផ្នែក (ឧ. មីហឹរ ២ / ទឹក ២)" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream" />
-        <input id="wk-inp-target" placeholder="IP LAN ឬ ឈ្មោះ USB (ឧ. 192.168.1.95)" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream" />
-        <select id="wk-inp-station" class="px-2.5 py-1.5 rounded bg-bgCard border border-white/15 text-xs text-cream">
-          <option value="">-- ទុកក្នុងបញ្ជី --</option>
-          <option value="CASHIER">ព្រីនរួម: 1. Cashier</option>
-          <option value="DRINKS">ព្រីនរួម: 2. Drinks</option>
-          <option value="NOODLES">ព្រីនរួម: 3. Noodles</option>
-          <option value="SNACKS">ព្រីនរួម: 4. Snacks</option>
-          <option value="HOTPOT">ព្រីនរួម: 5. Hot Pot</option>
-          <option value="ALL">ព្រីនចម្លងគ្រប់ផ្នែក (ALL)</option>
-        </select>
-        <button type="button" id="wk-btn-save-add" class="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">💾 រក្សាទុក</button>
-      </div>
-      <div class="text-[11px] text-cream/65 mb-2">គន្លឹះ៖ បើផ្នែកណាមាន ២ ម៉ាស៊ីន អាចជ្រើស «ព្រីនរួម» ឬវាយ IP ២ ដាក់ក្បៀសខណ្ឌ (ឧ. <code class="text-amber-300">192.168.1.87, 192.168.1.95</code>) ក៏ព្រីនចេញទាំង ២ ព្រមគ្នាដែរ។</div>
-      <div class="space-y-1.5">
-        \${items.length === 0
-          ? '<div class="text-xs text-cream/65">ចុច «➕ ថែមម៉ាស៊ីនព្រីន» ដើម្បីបន្ថែមម៉ាស៊ីនថ្មី ឬចុច «🔍 ស្កេន LAN»។</div>'
-          : items.map((item) => \`
-            <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-bgCard border border-white/10 text-xs \${item.enabled === false ? 'opacity-50' : ''}">
-              <div>
-                <span class="font-bold text-cream">\${esc(item.label || item.target)}</span>
-                <span class="ml-1.5 px-2 py-0.5 rounded bg-white/10 text-amber-300 font-mono">\${esc(item.target)}</span>
-                \${item.station ? \`<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">រួម: \${esc(item.station)}</span>\` : ''}
-              </div>
-              <div class="flex gap-1.5">
-                <button type="button" data-wk-tog="\${esc(item.id)}" class="px-2 py-1 rounded bg-white/10 text-cream hover:bg-white/20 font-bold">\${item.enabled === false ? '▶️ បើក' : '⏸️ បិទ'}</button>
-                <button type="button" data-wk-test="\${esc(item.target)}" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/35 font-bold">🔊 តេស្ត</button>
-                <button type="button" data-wk-del="\${esc(item.target)}" class="px-2 py-1 rounded bg-red-500/20 text-red-300 hover:bg-red-500/35 font-bold">🗑️ លុប</button>
-              </div>
-            </div>
-          \`).join('')}
-      </div>
-    \`;
-
-    document.getElementById('wk-btn-toggle-add').onclick = () => {
-      document.getElementById('wk-form-add').classList.toggle('hidden');
-    };
-
-    document.getElementById('wk-btn-updater').onclick = () => {
-      window.open(BRIDGE_BASE + '/updater', '_blank', 'width=640,height=540');
-    };
-
-    document.getElementById('wk-btn-save-add').onclick = async () => {
-      const label = document.getElementById('wk-inp-label').value.trim();
-      const target = document.getElementById('wk-inp-target').value.trim();
-      const station = document.getElementById('wk-inp-station').value;
-      if (!target) {
-        if (typeof showToast === 'function') showToast('⚠️ សូមវាយ IP LAN ឬ ឈ្មោះម៉ាស៊ីនព្រីន!', 'error');
-        return;
-      }
-      await fetch(BRIDGE_BASE + '/printers/add', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label: label || target, printer: target, station })
-      });
-      if (typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
-      if (typeof showToast === 'function') showToast('✅ បានថែមម៉ាស៊ីនព្រីន ' + target, 'success');
-      renderBoxContent(box);
-    };
-
-    document.getElementById('wk-btn-scan').onclick = async () => {
-      if (typeof showToast === 'function') showToast('🔍 កំពុងស្កេនរកម៉ាស៊ីន LAN ក្នុងហាង...', 'info');
-      try {
-        const r = await fetch(BRIDGE_BASE + '/scan-lan');
-        const d = await r.json();
-        const found = Array.isArray(d.found) ? d.found : [];
-        if (typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
-        if (typeof showToast === 'function') {
-          showToast(found.length ? '✅ រកឃើញ IP LAN: ' + found.join(', ') : '⚠️ រកមិនឃើញ IP LAN ថ្មីទេ', found.length ? 'success' : 'error');
-        }
-        renderBoxContent(box);
-      } catch (_) {}
-    };
-
-    box.querySelectorAll('[data-wk-tog]').forEach(btn => {
-      btn.onclick = async () => {
-        const id = btn.getAttribute('data-wk-tog');
-        await fetch(BRIDGE_BASE + '/printers/toggle', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id })
-        });
-        renderBoxContent(box);
-      };
-    });
-
-    box.querySelectorAll('[data-wk-del]').forEach(btn => {
-      btn.onclick = async () => {
-        const target = btn.getAttribute('data-wk-del');
-        await fetch(BRIDGE_BASE + '/printers/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ printer: target })
-        });
-        if (typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
-        if (typeof showToast === 'function') showToast('🗑️ បានលុបម៉ាស៊ីនព្រីន ' + target, 'info');
-        renderBoxContent(box);
-      };
-    });
-
-    box.querySelectorAll('[data-wk-test]').forEach(btn => {
-      btn.onclick = async () => {
-        const target = btn.getAttribute('data-wk-test');
-        playCashierChime();
-        try {
-          const r = await fetch(BRIDGE_BASE + '/print', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              printer: target,
-              singleTest: true,
-              beep: true,
-              html: '<div style="text-align:center;border:2px solid #000;padding:8px;"><div style="font-size:16px;font-weight:800;">WUKONG POS TEST</div><div style="font-size:13px;">' + esc(target) + '</div><div style="font-size:14px;margin-top:6px;">ព្រីនច្បាស់ + ឮសំឡេងប៊ីប ✓</div></div>',
-              text: 'WUKONG TEST ' + target
-            })
-          });
-          const d = await r.json();
-          if (typeof showToast === 'function') {
-            showToast(d.ok ? '✅ ព្រីន + ប៊ីប ជោគជ័យ: ' + target : '⚠️ បរាជ័យ: ' + d.error, d.ok ? 'success' : 'error');
-          }
-        } catch (e) {
-          if (typeof showToast === 'function') showToast('⚠️ ' + (e.message || 'Print failed'), 'error');
-        }
-      };
-    });
-  }
-
+  // Clean 1-row Desktop Bridge shortcut (NO duplicate printer list under Settings!)
   function ensureMounted() {
     patchBridgeFunctions();
     const bar = document.getElementById('detected-printers-bar');
@@ -1320,15 +1246,26 @@ function buildInjectedPosPlugin(port) {
     if (document.getElementById('wk-desktop-printer-mgr')) return;
     const box = document.createElement('div');
     box.id = 'wk-desktop-printer-mgr';
-    box.className = 'mt-3 p-3 rounded-xl border border-amber-400/35 bg-black/35';
+    box.className = 'mt-2 p-2.5 rounded-xl border border-amber-400/30 bg-black/30 flex flex-wrap items-center justify-between gap-2 text-xs';
+    box.innerHTML = \`
+      <span class="text-amber-300 font-bold">🖥️ Desktop Print Engine (LAN / ប៊ីប / ទំហំអក្សរ / Backup)</span>
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" id="wk-btn-open-pm" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">🖨️ បើកផ្ទាំងគ្រប់គ្រងម៉ាស៊ីនព្រីន (កែ/Backup)</button>
+        <button type="button" id="wk-btn-updater" class="px-2.5 py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 text-amber-300 border border-amber-400/40 font-bold">🔄 Update App</button>
+      </div>
+    \`;
     bar.parentElement.appendChild(box);
-    renderBoxContent(box);
+    document.getElementById('wk-btn-open-pm').onclick = () => {
+      window.open(BRIDGE_BASE + '/printer-manager', '_blank', 'width=820,height=680');
+    };
+    document.getElementById('wk-btn-updater').onclick = () => {
+      window.open(BRIDGE_BASE + '/updater', '_blank', 'width=640,height=540');
+    };
   }
 
   setInterval(ensureMounted, 900);
 })();`;
 }
-
 // ============================================================================
 // 5. EMBEDDED HTTP SERVER (LOCAL POS + PRINT ENGINE + PRINTER MGR + UPDATER)
 // ============================================================================
@@ -1433,6 +1370,59 @@ function createRequestHandler() {
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         printers: merged,
+        items: cfg.printersList,
+        saved: cfg.savedPrinters
+      }));
+    }
+
+    if (req.method === 'GET' && lowerPath === '/config/backup') {
+      const cfg = loadConfig();
+      const safeBackup = {
+        backupType: 'WUKONG_DESKTOP_PRINTERS',
+        version: getCurrentVersion(),
+        exportedAt: new Date().toISOString(),
+        beepEnabled: cfg.beepEnabled,
+        receiptFontPx: cfg.receiptFontPx || 15,
+        posUrl: cfg.posUrl || '',
+        githubRepo: cfg.githubRepo || '',
+        autoUpdateEnabled: cfg.autoUpdateEnabled !== false,
+        autoInstallExe: Boolean(cfg.autoInstallExe),
+        printersList: cfg.printersList || []
+      };
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(safeBackup, null, 2));
+    }
+
+    if (req.method === 'POST' && lowerPath === '/config/restore') {
+      const body = await readJsonBody(req);
+      if (!body || !Array.isArray(body.printersList)) {
+        return writeResponse(res, 400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'Invalid backup JSON' }));
+      }
+      const cfg = loadConfig();
+      cfg.printersList = body.printersList.map(normalizePrinterItem).filter(Boolean);
+      if (typeof body.beepEnabled === 'boolean') cfg.beepEnabled = body.beepEnabled;
+      if (body.receiptFontPx !== undefined) cfg.receiptFontPx = Math.max(12, Math.min(20, Number(body.receiptFontPx) || 15));
+      if (typeof body.posUrl === 'string' && body.posUrl.trim()) cfg.posUrl = body.posUrl.trim();
+      if (typeof body.githubRepo === 'string' && body.githubRepo.trim()) cfg.githubRepo = body.githubRepo.trim();
+      saveConfig(cfg);
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, items: cfg.printersList }));
+    }
+
+    if (req.method === 'POST' && lowerPath === '/printers/edit') {
+      const body = await readJsonBody(req);
+      const id = String(body.id || '').trim();
+      const target = String(body.target || body.printer || '').trim();
+      const label = String(body.label || target).trim();
+      const station = String(body.station || '').trim().toUpperCase();
+      const cfg = loadConfig();
+      const found = cfg.printersList.find((x) => x.id === id);
+      if (found && target) {
+        found.label = label || target;
+        found.target = target;
+        found.station = station;
+        saveConfig(cfg);
+      }
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+        ok: Boolean(found && target),
         items: cfg.printersList,
         saved: cfg.savedPrinters
       }));
@@ -1673,7 +1663,7 @@ function buildAppMenu() {
 
   const menu = Menu.buildFromTemplate([
     { label: 'WuKong POS', submenu },
-    { label: '🖨️ ម៉ាស៊ីនព្រីន (ថែម/ថយ)', click: () => openPrinterManagerWindow() },
+    { label: '🖨️ ម៉ាស៊ីនព្រីន (ថែម/កែ/Backup)', click: () => openPrinterManagerWindow() },
     { label: '🔄 Update App', click: () => openUpdaterWindow() }
   ]);
   Menu.setApplicationMenu(menu);
