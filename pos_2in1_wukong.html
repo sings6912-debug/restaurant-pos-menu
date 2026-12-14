@@ -398,7 +398,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v57</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v58</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -501,10 +501,10 @@
             <div id="inline-table-strip" class="bg-bgCard rounded-2xl p-2.5 border border-white/10 flex flex-col gap-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 overflow-x-auto text-[11px] font-bold">
-                  <button onclick="setTableZone('ALL')" data-tz="ALL" class="tz-btn px-2.5 py-1 rounded-lg bg-goldBright text-bgMain">ទាំងអស់</button>
-                  <button onclick="setTableZone('FLOOR1')" data-tz="FLOOR1" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ជាន់ក្រោម</button>
-                  <button onclick="setTableZone('FLOOR2')" data-tz="FLOOR2" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ជាន់លើ / VIP</button>
-                  <button onclick="setTableZone('TAKEAWAY')" data-tz="TAKEAWAY" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70">ខ្ចប់ (Takeaway)</button>
+                  <button onclick="setTableZone('ALL')" data-tz="ALL" class="tz-btn px-2.5 py-1 rounded-lg bg-goldBright text-bgMain whitespace-nowrap">ទាំងអស់</button>
+                  <button onclick="setTableZone('FLOOR1')" data-tz="FLOOR1" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🌶️ មីហឹរ (1–33)</button>
+                  <button onclick="setTableZone('FLOOR2')" data-tz="FLOOR2" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🍲 Hot Pot / ក្រៅ (34–50)</button>
+                  <button onclick="setTableZone('TAKEAWAY')" data-tz="TAKEAWAY" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🛍️ ខ្ចប់ (MV1–20)</button>
                 </div>
                 <div class="flex items-center gap-2 text-[11px]">
                   <span class="text-cream/50 hidden sm:inline">អត្រា: <b id="pos-rate-display" class="text-gold">4,000៛/$1</b></span>
@@ -513,7 +513,7 @@
                   </button>
                 </div>
               </div>
-              <div id="inline-tables-mini-grid" class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-10 gap-1.5">
+              <div id="inline-tables-mini-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-11 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
                 <!-- Populated by JS -->
               </div>
             </div>
@@ -613,6 +613,9 @@
             <p id="tables-view-subtitle" class="text-xs text-cream/60">ចុចលើតុដើម្បីបើកលក់ ឬផ្ទេរតុ (បើកសោម្ចាស់ហាងដើម្បីថែម / កែ / លុបតុ)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button id="btn-preset-70-tables" onclick="installStandard70Tables()" class="hidden px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold hover:bg-emerald-500/30 active:scale-95 transition">
+              🪑 រៀបតុ 1–50 + MV1–20
+            </button>
             <button id="btn-add-table-admin" onclick="openTableEditModal(null)" class="hidden px-3.5 py-2 rounded-xl bg-goldBright text-bgMain font-extrabold hover:opacity-90 active:scale-95 transition">
               + ថែមតុថ្មី
             </button>
@@ -620,9 +623,16 @@
             <button onclick="openTransferTableModal()" class="px-3 py-2 rounded-xl bg-bgPanel border border-gold/40 text-gold font-bold">🔄 ផ្ទេរតុ / បូកតុ</button>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-bgPanel border border-white/20"></span> ទំនេរ</span>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-noodle"></span> កំពុងអង្គុយ</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-400"></span> រង់ចាំលុយ</span>
           </div>
         </div>
-        <div id="tables-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+        <div id="tables-view-zone-bar" class="flex flex-wrap items-center gap-1.5 mb-3 text-xs font-bold">
+          <button onclick="setTablesViewZone('ALL')" data-tvz="ALL" class="tvz-btn px-3 py-1.5 rounded-xl bg-goldBright text-bgMain">ទាំងអស់</button>
+          <button onclick="setTablesViewZone('FLOOR1')" data-tvz="FLOOR1" class="tvz-btn px-3 py-1.5 rounded-xl bg-bgCard border border-white/10 text-cream/80">🌶️ ខាងក្នុង / មីហឹរ (1–33)</button>
+          <button onclick="setTablesViewZone('FLOOR2')" data-tvz="FLOOR2" class="tvz-btn px-3 py-1.5 rounded-xl bg-bgCard border border-white/10 text-cream/80">🍲 ខាងក្រៅ / Hot Pot (34–50)</button>
+          <button onclick="setTablesViewZone('TAKEAWAY')" data-tvz="TAKEAWAY" class="tvz-btn px-3 py-1.5 rounded-xl bg-bgCard border border-white/10 text-cream/80">🛍️ ខ្ចប់ (MV1–20)</button>
+        </div>
+        <div id="tables-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
           <!-- Populated by JS -->
         </div>
       </section>
@@ -1510,15 +1520,15 @@
         <input id="te-id" type="hidden" />
         <div>
           <label class="block text-xs text-cream/70 mb-1">ឈ្មោះតុ (Table Name)</label>
-          <input id="te-name" required type="text" placeholder="ឧ. តុ T21 ឬ តុ VIP-9"
+          <input id="te-name" required type="text" placeholder="ឧ. តុ 51 ឬ ខ្ចប់ MV21"
             class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-gold" />
         </div>
         <div>
-          <label class="block text-xs text-cream/70 mb-1">តំបន់ / ជាន់ (Zone)</label>
+          <label class="block text-xs text-cream/70 mb-1">តំបន់ / ផ្នែក (Zone)</label>
           <select id="te-zone" class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-gold">
-            <option value="FLOOR1">ជាន់ក្រោម (Floor 1)</option>
-            <option value="FLOOR2">ជាន់លើ / VIP (Floor 2 / VIP)</option>
-            <option value="TAKEAWAY">ខ្ចប់ (Takeaway)</option>
+            <option value="FLOOR1">ខាងក្នុង / មីហឹរ (1–33)</option>
+            <option value="FLOOR2">ខាងក្រៅ / Hot Pot (34–50)</option>
+            <option value="TAKEAWAY">ខ្ចប់ (MV1–20)</option>
           </select>
         </div>
         <div class="flex gap-2 mt-1">
@@ -1923,9 +1933,9 @@
     ];
 
     const DEFAULT_TABLES = [
-      ...Array.from({ length: 12 }, (_, i) => ({ id: `T${i + 1}`, name: `តុ T${i + 1}`, zone: 'FLOOR1', items: [] })),
-      ...Array.from({ length: 8 }, (_, i) => ({ id: `T${i + 13}`, name: `តុ VIP-${i + 13}`, zone: 'FLOOR2', items: [] })),
-      { id: 'TAKEAWAY', name: 'ខ្ចប់ (Takeaway)', zone: 'TAKEAWAY', items: [] }
+      ...Array.from({ length: 33 }, (_, i) => ({ id: `T${i + 1}`, name: `តុ ${i + 1}`, zone: 'FLOOR1', items: [] })),
+      ...Array.from({ length: 17 }, (_, i) => ({ id: `T${i + 34}`, name: `តុ ${i + 34}`, zone: 'FLOOR2', items: [] })),
+      ...Array.from({ length: 20 }, (_, i) => ({ id: `MV${i + 1}`, name: `ខ្ចប់ MV${i + 1}`, zone: 'TAKEAWAY', items: [] }))
     ];
 
     const DEFAULT_SETTINGS = {
@@ -1995,6 +2005,7 @@
       activeTab: 'pos',
       activeTableId: 'T1',
       tableZone: 'ALL',
+      tablesViewZone: 'ALL',
       inlineTablesCollapsed: false,
       activeCategory: 'ទាំងអស់',
       unitFilter: 'ALL',
@@ -2291,7 +2302,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 57;
+    const APP_VERSION_NUM = 58;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2436,7 +2447,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=57', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=58', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -2869,6 +2880,8 @@
       if (adminSec) adminSec.classList.toggle('hidden', !AdminAuth.isUnlocked());
       const addTblBtn = document.getElementById('btn-add-table-admin');
       if (addTblBtn) addTblBtn.classList.toggle('hidden', !AdminAuth.isUnlocked());
+      const presetTblBtn = document.getElementById('btn-preset-70-tables');
+      if (presetTblBtn) presetTblBtn.classList.toggle('hidden', !AdminAuth.isUnlocked());
       const tblSub = document.getElementById('tables-view-subtitle');
       if (tblSub) {
         tblSub.textContent = AdminAuth.isUnlocked()
@@ -2900,7 +2913,7 @@
       if (!t) return '';
       const rawName = String(t.name || '').trim();
       if (t.id === 'TAKEAWAY' && (!rawName || /^ខ្ចប់\s*\(Takeaway\)$/i.test(rawName))) return 'ខ្ចប់';
-      const cleaned = rawName.replace(/^តុ\s+/i, '').trim();
+      const cleaned = rawName.replace(/^(?:តុ|ខ្ចប់)\s+/i, '').trim();
       return cleaned || String(t.id || '');
     }
 
@@ -4110,7 +4123,7 @@
         document.getElementById('te-zone').value = t.zone || 'FLOOR1';
       } else {
         const nextNum = state.tables.length + 1;
-        document.getElementById('te-name').value = `តុ T${nextNum}`;
+        document.getElementById('te-name').value = `តុ ${nextNum}`;
         document.getElementById('te-zone').value = 'FLOOR1';
       }
       openModal('modal-table-edit');
@@ -4183,15 +4196,119 @@
       });
     }
 
+    function setTablesViewZone(z) {
+      ui.tablesViewZone = z;
+      renderTables();
+    }
+
+    function buildStandard70TablesList(existingTables = []) {
+      const prevById = new Map();
+      (Array.isArray(existingTables) ? existingTables : []).forEach(t => {
+        if (t && t.id) prevById.set(String(t.id), t);
+      });
+      const legacyTakeaway = prevById.get('TAKEAWAY');
+      const fresh = JSON.parse(JSON.stringify(DEFAULT_TABLES));
+      fresh.forEach(t => {
+        const old = prevById.get(String(t.id));
+        if (old && Array.isArray(old.items) && old.items.length > 0) {
+          t.items = old.items;
+          t.discountVal = parseFloat(old.discountVal) || 0;
+          t.discountType = old.discountType || 'USD';
+          t.billPrinted = Boolean(old.billPrinted);
+          t.updatedAt = old.updatedAt || Date.now();
+        }
+      });
+      // Migrate any active items from legacy single TAKEAWAY into MV1 so nothing is ever lost
+      if (legacyTakeaway && Array.isArray(legacyTakeaway.items) && legacyTakeaway.items.length > 0) {
+        const mv1 = fresh.find(x => x.id === 'MV1');
+        if (mv1) {
+          mv1.items = [...(mv1.items || []), ...legacyTakeaway.items];
+          if (!mv1.discountVal && legacyTakeaway.discountVal) {
+            mv1.discountVal = legacyTakeaway.discountVal;
+            mv1.discountType = legacyTakeaway.discountType || 'USD';
+          }
+          mv1.billPrinted = Boolean(mv1.billPrinted || legacyTakeaway.billPrinted);
+          mv1.updatedAt = Date.now();
+        }
+      }
+      return fresh;
+    }
+
+    function maybeAutoUpgradeLegacy21Tables() {
+      if (!Array.isArray(state.tables) || state.tables.length !== 21) return false;
+      const ids = state.tables.map(t => String(t.id));
+      const isLegacy21 = ids[0] === 'T1' && ids[19] === 'T20' && ids[20] === 'TAKEAWAY';
+      if (!isLegacy21) return false;
+      state.tables = buildStandard70TablesList(state.tables);
+      if (!state.tables.some(t => t.id === ui.activeTableId) && state.tables[0]) {
+        ui.activeTableId = state.tables[0].id;
+      }
+      saveState(false);
+      return true;
+    }
+
+    async function installStandard70Tables() {
+      if (!AdminAuth.isUnlocked()) {
+        showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីរៀបចំតុ 1–50 + MV1–20!', 'error');
+        return;
+      }
+      showConfirm(
+        '🪑 រៀបចំតុស្តង់ដារ 1–50 + MV1–20?',
+        'រៀបចំតុ 1–33 (ខាងក្នុង មីហឹរ), តុ 34–50 (ខាងក្រៅ / Hot Pot), និង ខ្ចប់ MV1–MV20 ហើយ Sync គ្រប់ម៉ាស៊ីន (មុខម្ហូបដែលកំពុងអង្គុយមិនបាត់ទេ)។',
+        async () => {
+          state.tables = buildStandard70TablesList(state.tables);
+          if (!state.tables.some(t => t.id === ui.activeTableId) && state.tables[0]) {
+            ui.activeTableId = state.tables[0].id;
+          }
+          markTableDirty(ui.activeTableId, true);
+          saveState(true, ui.activeTableId, true);
+          renderAll();
+          if (typeof flushDirtyOpenTablesNow === 'function') {
+            await flushDirtyOpenTablesNow();
+          }
+          showToast('✅ បានរៀបចំតុ 1–33 (មីហឹរ), 34–50 (Hot Pot/ក្រៅ), និង ខ្ចប់ MV1–20 ជោគជ័យ!', 'success');
+        }
+      );
+    }
+
     function renderTables() {
-      const zoneLabels = { FLOOR1: 'ជាន់ក្រោម', FLOOR2: 'ជាន់លើ / VIP', TAKEAWAY: 'ខ្ចប់' };
+      const zoneLabels = {
+        FLOOR1: 'ខាងក្នុង / មីហឹរ',
+        FLOOR2: 'ខាងក្រៅ / Hot Pot',
+        TAKEAWAY: 'ខ្ចប់ (MV)'
+      };
+      const cntByZone = { ALL: state.tables.length, FLOOR1: 0, FLOOR2: 0, TAKEAWAY: 0 };
+      const occByZone = { ALL: 0, FLOOR1: 0, FLOOR2: 0, TAKEAWAY: 0 };
+      state.tables.forEach(t => {
+        const z = t.zone || 'FLOOR1';
+        if (cntByZone[z] !== undefined) cntByZone[z]++;
+        if (t.items && t.items.length > 0) {
+          occByZone.ALL++;
+          if (occByZone[z] !== undefined) occByZone[z]++;
+        }
+      });
+      const tvzLabels = {
+        ALL: `ទាំងអស់ (${cntByZone.ALL})`,
+        FLOOR1: `🌶️ ខាងក្នុង / មីហឹរ (1–33)${occByZone.FLOOR1 ? ' • ' + occByZone.FLOOR1 : ''}`,
+        FLOOR2: `🍲 ខាងក្រៅ / Hot Pot (34–50)${occByZone.FLOOR2 ? ' • ' + occByZone.FLOOR2 : ''}`,
+        TAKEAWAY: `🛍️ ខ្ចប់ (MV1–20)${occByZone.TAKEAWAY ? ' • ' + occByZone.TAKEAWAY : ''}`
+      };
+      document.querySelectorAll('.tvz-btn').forEach(b => {
+        const z = b.dataset.tvz;
+        const act = z === (ui.tablesViewZone || 'ALL');
+        b.textContent = tvzLabels[z] || z;
+        b.className = act
+          ? 'tvz-btn px-3 py-1.5 rounded-xl bg-goldBright text-bgMain font-extrabold shadow'
+          : 'tvz-btn px-3 py-1.5 rounded-xl bg-bgCard border border-white/10 text-cream/80 hover:border-gold/40 font-bold';
+      });
       const grid = document.getElementById('tables-grid');
-      grid.innerHTML = state.tables.map(t => {
+      const filteredTables = state.tables.filter(t => (ui.tablesViewZone || 'ALL') === 'ALL' || (t.zone || 'FLOOR1') === ui.tablesViewZone);
+      grid.innerHTML = filteredTables.map(t => {
         const occupied = t.items.length > 0;
         const waitPay = occupied && Boolean(t.billPrinted);
         const totals = calcCartTotals(t.items, true, t);
         const active = t.id === ui.activeTableId;
-        const zLbl = zoneLabels[t.zone || 'FLOOR1'] || 'ជាន់ក្រោម';
+        const zLbl = zoneLabels[t.zone || 'FLOOR1'] || 'ខាងក្នុង / មីហឹរ';
         return `
           <div onclick="selectTable('${escJs(t.id)}', false)" role="button" tabindex="0"
             class="p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between min-h-[118px]
@@ -4870,6 +4987,7 @@
       if (appBooted) return;
       appBooted = true;
       loadState();
+      maybeAutoUpgradeLegacy21Tables();
       await AdminAuth.ensureMigrated();
       updateShopBranding();
       const expDateEl = document.getElementById('exp-date');
@@ -6529,7 +6647,7 @@ function buildGroupedKitchenTicketHtml(group) {
     return buildSingleKitchenTicketHtml(group.tickets[0]);
   }
   const first = group.tickets[0];
-  const isTakeaway = group.tickets.some(t => t.isTakeaway || /takeaway|ខ្ចប់/i.test(String(t.tableName || '')));
+  const isTakeaway = group.tickets.some(t => t.isTakeaway || /takeaway|ខ្ចប់|\bmv\s*\d+/i.test(String(t.tableName || '')));
   const isAddonRound = group.tickets.some(t => Boolean(t.isAddonRound));
   const stationBanner = group.stations.map(s => getDeptTicketTitle(s)).join(' + ');
   let totalBowlsAll = 0;
@@ -6649,7 +6767,7 @@ function buildInvoiceKitchenTickets(inv) {
   const tickets = [];
   if (!inv || !Array.isArray(inv.items)) return tickets;
   const timeStr = new Date(inv.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const isTakeaway = Boolean(inv.isTakeaway) || /takeaway|ខ្ចប់/i.test(String(inv.tableName || ''));
+  const isTakeaway = Boolean(inv.isTakeaway) || /takeaway|ខ្ចប់|\bmv\s*\d+/i.test(String(inv.tableName || ''));
   ['NOODLES', 'HOTPOT', 'SNACKS', 'DRINKS'].forEach(st => {
     const stItems = inv.items.filter(i => getItemPrinterStation(i) === st);
     if (stItems.length) {
@@ -7015,7 +7133,7 @@ async function handleIncomingCloudPrintJobs(sysObj) {
 }
 
 function buildSingleKitchenTicketHtml(tk) {
-  const isTakeaway = tk.isTakeaway || /takeaway|ខ្ចប់/i.test(String(tk.tableName || ''));
+  const isTakeaway = tk.isTakeaway || /takeaway|ខ្ចប់|\bmv\s*\d+/i.test(String(tk.tableName || ''));
   const isAddonRound = Boolean(tk.isAddonRound);
   const items = Array.isArray(tk.items) ? tk.items : [];
   return `
@@ -7239,7 +7357,7 @@ function buildKitchenStationTicketHtml(inv, st) {
     station: st,
     printerName: state.settings.printers[st] || st,
     tableName: inv.tableName,
-    isTakeaway: inv.isTakeaway || /takeaway|ខ្ចប់/i.test(String(inv.tableName || '')),
+    isTakeaway: inv.isTakeaway || /takeaway|ខ្ចប់|\bmv\s*\d+/i.test(String(inv.tableName || '')),
     isAddonRound: false,
     time: new Date(inv.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     items: stItems
@@ -11575,7 +11693,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v57</span>
+          <span>⚡ WuKong POS Pro v58</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -11591,6 +11709,7 @@ function importBackupJSON(e) {
             <button type="button" data-wk-act="health" style="padding:7px;border-radius:9px;border:1px solid rgba(56,189,248,0.3);background:#172733;color:#7dd3fc;font-weight:700;font-size:11px;cursor:pointer;">📡 ឆែក LAN</button>
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
           </div>
+          <button type="button" data-wk-act="tables70" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(16,185,129,0.45);background:transparent;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🪑 រៀបតុ 1–50 + ខ្ចប់ MV1–20</button>
           <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🧹 រៀបចំម៉ឺនុយ ៤៩ មុខ (ស៊ីឈ័ន + មីហឹរ)</button>
         </div>
       </div>
@@ -11735,6 +11854,7 @@ function importBackupJSON(e) {
       screen2: openCustomerDisplayWindow,
       ordersheet: function () { window.open('./wukong_order_sheet_a4.html', '_blank'); },
       backup: function () { if (typeof exportBackupJSON === 'function') exportBackupJSON(); },
+      tables70: function () { if (typeof installStandard70Tables === 'function') installStandard70Tables(); },
       menu2unit: installRecommended2UnitMenu
     };
 
