@@ -391,6 +391,10 @@
             <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>🍲</span> <span>មុខម្ហូប & ស្តុក (Menu)</span>
             </button>
+            <button onclick="switchTab('audit')" data-tab="audit" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+              <span>📜</span> <span>ប្រវត្តិកែ-លុប (Audit Log)</span>
+              <span id="nav-audit-badge" class="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold hidden">0</span>
+            </button>
             <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>⚙️</span> <span>ការកំណត់ & បិទ/បើកមុខងារ</span>
             </button>
@@ -401,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v60</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v62</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -592,7 +596,7 @@
 
               <div class="flex flex-col gap-2">
                 <button onclick="openCheckBillPreview()" class="w-full py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow">
-                  <span>🧾</span> <span>ព្រីនបុងជូនភ្ញៀវមើល (មិនទាន់បិទតុ)</span>
+                  <span>🧾</span> <span>មើលបុង &amp; ព្រីន ៥ ស្ថានីយ៍ (មុនបិទតុ)</span>
                 </button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="sendToKitchen()" class="py-2.5 px-2.5 rounded-xl bg-bgCard hover:bg-white/10 border border-gold/40 text-gold font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
@@ -802,7 +806,10 @@
               <h3 class="font-bold text-sm text-red-300">📜 ប្រវត្តិលុបមី / ម្ហូប (Void Audit Log)</h3>
               <p class="text-[11px] text-cream/55">កត់ត្រាស្វ័យប្រវត្តិរាល់ពេលប្រើលេខកូដលុបមី (Void PIN) ដើម្បីឱ្យម្ចាស់ហាងផ្ទៀងផ្ទាត់</p>
             </div>
-            <span id="dash-void-count" class="text-xs px-2.5 py-1 rounded-full bg-red-500/15 border border-red-400/35 text-red-300 font-bold">0 ដង</span>
+            <div class="flex items-center gap-2">
+              <span id="dash-void-count" class="text-xs px-2.5 py-1 rounded-full bg-red-500/15 border border-red-400/35 text-red-300 font-bold">0 ដង</span>
+              <button type="button" onclick="switchTab('audit')" class="text-xs px-3 py-1 rounded-lg bg-bgPanel border border-gold/40 text-goldBright font-bold hover:bg-white/10">📜 មើលប្រវត្តិទាំងអស់ ➔</button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs sm:text-sm">
@@ -951,6 +958,97 @@
               </thead>
               <tbody id="menu-admin-tbody" class="divide-y divide-white/5"></tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6B: OWNER AUDIT LOG (READ-ONLY, CLOUD SYNCED) ==================== -->
+      <section id="view-audit" class="view-section hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-bold text-goldBright">📜 ប្រវត្តិកែ-លុប &amp; សកម្មភាពហាង (Audit Log)</h2>
+            <p class="text-xs text-cream/60">កត់ត្រាស្វ័យប្រវត្តិ និង Sync ឡើង Cloud • <span class="text-red-300 font-bold">🔒 Read-Only (មិនអាចលុបប្រវត្តិភស្តុតាងចោលបានទេ)</span></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="syncWuKongCloudData(true)" class="px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-white/10 transition">
+              ☁️ ទាញប្រវត្តិពី Cloud
+            </button>
+            <button type="button" onclick="exportAuditLogsCSV()" class="px-3 py-2 rounded-xl bg-bgPanel border border-emerald-400/35 text-emerald-300 text-xs font-bold hover:bg-white/10 transition">
+              📥 Export Excel (.csv)
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Summary KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div class="bg-bgCard rounded-2xl p-3.5 border border-red-500/35">
+            <div class="text-[11px] text-red-300 font-bold">🔴 លុបមី / ម្ហូប / តុ (Void)</div>
+            <div id="aud-kpi-void-amt" class="text-xl font-extrabold text-red-300 mt-1">$0.00</div>
+            <div id="aud-kpi-void-cnt" class="text-[11px] text-cream/65 mt-0.5">0 ដង • ⚠️ 0 ក្រោយផ្ញើផ្ទះបាយ</div>
+          </div>
+          <div class="bg-bgCard rounded-2xl p-3.5 border border-rose-500/30">
+            <div class="text-[11px] text-rose-300 font-bold">🗑️ លុបវិក្កយបត្រ &amp; ចំណាយ</div>
+            <div id="aud-kpi-del-amt" class="text-xl font-extrabold text-rose-200 mt-1">$0.00</div>
+            <div id="aud-kpi-del-cnt" class="text-[11px] text-cream/65 mt-0.5">0 ដង</div>
+          </div>
+          <div class="bg-bgCard rounded-2xl p-3.5 border border-amber-400/30">
+            <div class="text-[11px] text-amber-300 font-bold">🟠 បញ្ចុះតម្លៃ &amp; ព្រីនបុង (Check Bill/Copy)</div>
+            <div id="aud-kpi-disc-amt" class="text-xl font-extrabold text-amber-300 mt-1">$0.00</div>
+            <div id="aud-kpi-bill-cnt" class="text-[11px] text-cream/65 mt-0.5">ព្រីន Check Bill / Copy៖ 0 ដង</div>
+          </div>
+          <div class="bg-bgCard rounded-2xl p-3.5 border border-sky-400/30">
+            <div class="text-[11px] text-sky-300 font-bold">🔵 កែតម្លៃ / ស្តុក / តុ / Settings</div>
+            <div id="aud-kpi-edit-cnt" class="text-xl font-extrabold text-sky-300 mt-1">0 ដង</div>
+            <div id="aud-kpi-tbl-cnt" class="text-[11px] text-cream/65 mt-0.5">ផ្ទេរ/បំបែកតុ៖ 0 ដង</div>
+          </div>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="bg-bgCard rounded-2xl p-3 border border-white/10 mb-4 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+              <button type="button" onclick="setAuditCatFilter('ALL')" data-acf="ALL" class="acf-btn px-3 py-1.5 rounded-xl bg-goldBright text-bgMain">ទាំងអស់</button>
+              <button type="button" onclick="setAuditCatFilter('VOID')" data-acf="VOID" class="acf-btn px-3 py-1.5 rounded-xl bg-bgPanel text-red-300 border border-red-400/30">🔴 លុប (Void/បុង)</button>
+              <button type="button" onclick="setAuditCatFilter('BILL')" data-acf="BILL" class="acf-btn px-3 py-1.5 rounded-xl bg-bgPanel text-amber-300 border border-amber-400/30">🟠 បញ្ចុះតម្លៃ/ព្រីនបុង</button>
+              <button type="button" onclick="setAuditCatFilter('TABLE')" data-acf="TABLE" class="acf-btn px-3 py-1.5 rounded-xl bg-bgPanel text-emerald-300 border border-emerald-400/30">🪑 ផ្ទេរ/បំបែកតុ</button>
+              <button type="button" onclick="setAuditCatFilter('EDIT')" data-acf="EDIT" class="acf-btn px-3 py-1.5 rounded-xl bg-bgPanel text-sky-300 border border-sky-400/30">🔵 កែតម្លៃ/ស្តុក/Settings</button>
+            </div>
+            <div class="bg-bgPanel p-1 rounded-xl border border-white/10 flex text-xs">
+              <button type="button" onclick="setAuditDateFilter('today')" data-adf="today" class="adf-btn px-2.5 py-1 rounded-lg font-bold">ថ្ងៃនេះ</button>
+              <button type="button" onclick="setAuditDateFilter('7d')" data-adf="7d" class="adf-btn px-2.5 py-1 rounded-lg font-medium">៧ ថ្ងៃ</button>
+              <button type="button" onclick="setAuditDateFilter('month')" data-adf="month" class="adf-btn px-2.5 py-1 rounded-lg font-medium">ខែនេះ</button>
+              <button type="button" onclick="setAuditDateFilter('all')" data-adf="all" class="adf-btn px-2.5 py-1 rounded-lg font-medium">ទាំងអស់</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="audit-search" type="text" oninput="renderAuditLogView()" placeholder="🔍 ស្វែងរកតាមតុ, មុខម្ហូប, លេខបុង, ឬមូលហេតុ..."
+              class="flex-1 min-w-[200px] bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-cream focus:outline-none focus:border-gold" />
+            <span id="audit-shown-count" class="text-xs text-cream/60 px-2">0 ប្រតិបត្តិការ</span>
+          </div>
+        </div>
+
+        <!-- Audit Log Table -->
+        <div class="bg-bgCard rounded-2xl border border-white/10 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-bgPanel text-cream/60 text-xs">
+                <tr>
+                  <th class="p-3">ម៉ោង / ថ្ងៃ</th>
+                  <th class="p-3">ប្រភេទសកម្មភាព</th>
+                  <th class="p-3">គោលដៅ (តុ / មុខ)</th>
+                  <th class="p-3">ព័ត៌មានលម្អិត &amp; មូលហេតុ</th>
+                  <th class="p-3 text-right">ទឹកប្រាក់</th>
+                  <th class="p-3 text-right">សិទ្ធិ / លេខកូដ</th>
+                </tr>
+              </thead>
+              <tbody id="audit-logs-tbody" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+          <div id="audit-logs-pager" class="hidden p-3 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
+            <span id="audit-logs-pager-info" class="text-cream/60"></span>
+            <button type="button" onclick="loadMoreAuditLogs()" class="px-3.5 py-1.5 rounded-xl bg-bgPanel border border-gold/40 text-gold font-bold hover:bg-white/10">
+              + បង្ហាញបន្ថែម 80 ជួរទៀត
+            </button>
           </div>
         </div>
       </section>
@@ -1466,21 +1564,22 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-cream/70 mb-1">ប្រាក់ទទួល ($ USD)</label>
-            <input id="co-received-usd" type="number" step="0.01" min="0" oninput="updateCheckoutChange()" placeholder="0.00"
+            <input id="co-received-usd" type="number" step="0.01" min="0" oninput="onCheckoutUsdInput()" placeholder="0.00"
               class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-base font-bold text-cream focus:outline-none focus:border-gold" />
           </div>
           <div>
-            <label class="block text-xs text-cream/70 mb-1">ឬ ប្រាក់ទទួល (៛ KHR)</label>
-            <input id="co-received-khr" type="number" step="100" min="0" oninput="updateCheckoutChange()" placeholder="0"
-              class="w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-base font-bold text-cream focus:outline-none focus:border-gold" />
+            <label class="block text-xs text-hotpot font-bold mb-1">ប្រាក់ទទួល (៛ KHR • បង់គ្រប់អូតូ)</label>
+            <input id="co-received-khr" type="number" step="100" min="0" oninput="onCheckoutKhrInput()" placeholder="0"
+              class="w-full bg-bgPanel border border-hotpot/45 rounded-xl px-3 py-2 text-base font-bold text-goldBright focus:outline-none focus:border-hotpot" />
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
+          <button onclick="setExactCashKHR(false)" class="text-xs px-2.5 py-1.5 rounded-lg bg-hotpot/20 text-hotpot border border-hotpot/40 font-bold">បង់គ្រប់ (៛)</button>
           <button onclick="setExactCash()" class="text-xs px-2.5 py-1.5 rounded-lg bg-gold/20 text-gold border border-gold/30 font-semibold">បង់គ្រប់ ($)</button>
-          <button onclick="setExactCashKHR()" class="text-xs px-2.5 py-1.5 rounded-lg bg-hotpot/20 text-hotpot border border-hotpot/30 font-semibold">បង់គ្រប់ (៛)</button>
           <button onclick="addQuickCash(5)" class="text-xs px-2.5 py-1.5 rounded-lg bg-bgPanel border border-white/10">+$5</button>
           <button onclick="addQuickCash(10)" class="text-xs px-2.5 py-1.5 rounded-lg bg-bgPanel border border-white/10">+$10</button>
           <button onclick="addQuickCash(20)" class="text-xs px-2.5 py-1.5 rounded-lg bg-bgPanel border border-white/10">+$20</button>
+          <button onclick="clearCheckoutCashInputs()" title="សម្អាតប្រាក់ទទួល" class="text-xs px-2 py-1.5 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30 font-bold">✕ 0</button>
         </div>
 
         <!-- Toggleable KHR Banknote Buttons -->
@@ -1828,22 +1927,23 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CHECK BILL PREVIEW (+ QR) ==================== -->
+  <!-- ==================== MODAL: PRE-CHECKOUT 5-STATION & CHECK BILL PREVIEW (+ QR) ==================== -->
   <div id="modal-checkbill" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-bgCard border border-sky-400/35 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between mb-3">
+    <div class="bg-bgCard border border-sky-400/35 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between mb-2.5">
         <div>
-          <h3 class="font-bold text-sky-300 text-base">🧾 បុងពិនិត្យតម្លៃ (Check Bill)</h3>
-          <p class="text-[11px] text-cream/60">ព្រីនជូនភ្ញៀវពិនិត្យមើល និងស្កេន QR មុនបិទតុ</p>
+          <h3 class="font-bold text-sky-300 text-base">🧾 មើលបុងមុនបិទតុ (បុងភ្ញៀវ &amp; ផ្ទះបាយ ៥ ផ្នែក)</h3>
+          <p class="text-[11px] text-cream/60">មើលបុងជូនភ្ញៀវ និងបុងផ្ទះបាយតាមផ្នែកនីមួយៗបានភ្លាម មុនពេលទទួលលុយ</p>
         </div>
         <button onclick="closeModal('modal-checkbill')" class="text-cream/60 hover:text-white text-lg">✕</button>
       </div>
+      <div id="checkbill-station-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2.5 text-xs"></div>
       <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl">
         <div id="checkbill-preview-area" class="w-[295px] mx-auto h-fit bg-white text-black p-3.5 rounded-lg shadow font-sans text-xs leading-relaxed"></div>
       </div>
       <div class="grid grid-cols-2 gap-2 mt-3.5">
-        <button onclick="printCheckBillNow()" class="py-2.5 rounded-xl bg-sky-500 text-bgMain font-extrabold text-xs sm:text-sm hover:bg-sky-400">
-          🖨️ ព្រីនជូនភ្ញៀវ (រក្សាតុ)
+        <button id="btn-print-checkbill-active" onclick="printCheckBillNow()" class="py-2.5 rounded-xl bg-sky-500 text-bgMain font-extrabold text-xs sm:text-sm hover:bg-sky-400">
+          🖨️ ព្រីនបុងភ្ញៀវ (រក្សាតុ)
         </button>
         <button onclick="closeModal('modal-checkbill'); openCheckoutModal('ALL');" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm">
           ✅ ទទួលលុយ & បិទតុ
@@ -2075,12 +2175,14 @@
       expenses: [],
       kitchenQueue: [],
       voidLogs: [],
+      auditLogs: [],
       settings: {},
       pendingSync: {
         orders: [],
         expenses: [],
         products: [],
         stockDeltas: [],
+        auditLogs: [],
         settings: null,
         deletedOrderIds: [],
         deletedExpenseIds: [],
@@ -2100,6 +2202,9 @@
       cartCompact: false,
       kitchenFilter: 'ALL',
       dashFilter: 'today',
+      auditCatFilter: 'ALL',
+      auditDateFilter: 'today',
+      auditLimit: 80,
       pendingAdminTab: null,
       editingNoteIdx: null,
       addonTargetBowlIdx: null,
@@ -2108,6 +2213,9 @@
       checkoutScope: 'ALL',
       selectedSplitIndices: [],
       paymentMethod: 'CASH',
+      checkoutAutoExactKhr: true,
+      checkBillPreviewStation: 'CHECKBILL',
+      checkBillPreviewInvoice: null,
       qExpUnit: 'NOODLES',
       bridgeConnected: false,
       onlineOrders: [],
@@ -2438,7 +2546,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 60;
+    const APP_VERSION_NUM = 62;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2583,7 +2691,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=60', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=62', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -2618,6 +2726,29 @@
           state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
           state.kitchenQueue = Array.isArray(parsed.kitchenQueue) ? parsed.kitchenQueue : [];
           state.voidLogs = Array.isArray(parsed.voidLogs) ? parsed.voidLogs : [];
+          state.auditLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
+          if (state.voidLogs.length) {
+            const seenAudIds = new Set(state.auditLogs.map(x => String(x.id)));
+            state.voidLogs.forEach(v => {
+              if (!v || seenAudIds.has(String(v.id))) return;
+              seenAudIds.add(String(v.id));
+              state.auditLogs.push({
+                id: String(v.id),
+                date: v.date || new Date().toISOString(),
+                timestamp: new Date(v.date || Date.now()).getTime() || Date.now(),
+                category: 'VOID',
+                action: 'VOID_ITEM',
+                title: '❌ លុបមុខម្ហូប (Void)',
+                target: String(v.tableName || ''),
+                details: String(v.itemsSummary || ''),
+                reason: String(v.reason || ''),
+                amount: Number(v.amount) || 0,
+                afterKitchen: Boolean(v.afterKitchen),
+                actor: String(v.pinRole || 'VOID_PIN')
+              });
+            });
+            state.auditLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          }
           state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
           state.settings.printers = Object.assign({}, DEFAULT_SETTINGS.printers, (parsed.settings && parsed.settings.printers) || {});
           const ps = parsed.pendingSync || {};
@@ -2626,6 +2757,7 @@
             expenses: Array.isArray(ps.expenses) ? ps.expenses : [],
             products: Array.isArray(ps.products) ? ps.products : [],
             stockDeltas: Array.isArray(ps.stockDeltas) ? ps.stockDeltas : [],
+            auditLogs: Array.isArray(ps.auditLogs) ? ps.auditLogs : [],
             settings: (ps.settings && typeof ps.settings === 'object') ? ps.settings : null,
             deletedOrderIds: Array.isArray(ps.deletedOrderIds) ? ps.deletedOrderIds : [],
             deletedExpenseIds: Array.isArray(ps.deletedExpenseIds) ? ps.deletedExpenseIds : [],
@@ -2642,8 +2774,9 @@
             expenses: [],
             kitchenQueue: [],
             voidLogs: [],
+            auditLogs: [],
             settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-            pendingSync: { orders: [], expenses: [], products: [], stockDeltas: [], settings: null, deletedOrderIds: [], deletedExpenseIds: [], deletedProductIds: [] }
+            pendingSync: { orders: [], expenses: [], products: [], stockDeltas: [], auditLogs: [], settings: null, deletedOrderIds: [], deletedExpenseIds: [], deletedProductIds: [] }
           };
           saveState(false);
         }
@@ -2694,6 +2827,9 @@
       }
       if (Array.isArray(state.invoices) && state.invoices.length > 1500) {
         state.invoices = state.invoices.slice(0, 1500);
+      }
+      if (Array.isArray(state.auditLogs) && state.auditLogs.length > 500) {
+        state.auditLogs = state.auditLogs.slice(0, 500);
       }
       if (syncTablesCloud) {
         markTableDirty(changedTableId || ui.activeTableId, layoutChanged);
@@ -2946,7 +3082,7 @@
     }
 
     function switchTab(tab) {
-      const adminTabs = ['dashboard', 'menu', 'settings'];
+      const adminTabs = ['dashboard', 'audit', 'menu', 'settings'];
       if (adminTabs.includes(tab) && !AdminAuth.isUnlocked()) {
         ui.pendingAdminTab = tab;
         document.getElementById('pin-input').value = '';
@@ -2981,7 +3117,7 @@
         AdminAuth.lock();
         showToast('បានចាក់សោត្រឡប់ទៅផ្ទាំងបុគ្គលិកវិញ', 'info');
         updateRoleUI();
-        if (['dashboard', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
+        if (['dashboard', 'audit', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
       } else {
         toggleSidebar(false);
         ui.pendingAdminTab = 'dashboard';
@@ -3129,6 +3265,15 @@
       markTableDirty(fromTbl.id, false);
       markTableDirty(toTbl.id, false);
       ui.activeTableId = toTbl.id;
+      recordAuditLog({
+        category: 'TABLE',
+        action: 'TRANSFER_TABLE',
+        title: '🔄 ផ្ទេរ / បូកតុ',
+        target: `${fromTbl.name} ➔ ${toTbl.name}`,
+        details: `ផ្ទេរមុខម្ហូបទៅ ${toTbl.name} (សរុប ${toTbl.items.length} មុខ)`,
+        amount: calcCartTotals(toTbl.items, true, toTbl).total,
+        actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+      });
       saveState(true, toTbl.id, false);
       closeModal('modal-transfer');
       renderAll();
@@ -3181,6 +3326,14 @@
       } else {
         state.settings.soldOutIds.push(sid);
       }
+      recordAuditLog({
+        category: 'EDIT',
+        action: 'EDIT_MENU',
+        title: exists ? '🟢 បើកលក់មុខម្ហូបវិញ' : '🔴 បិទមុខម្ហូប (Sold Out)',
+        target: m.name,
+        details: exists ? 'ប្តូរស្ថានភាពមកមានលក់' : 'ប្តូរស្ថានភាពទៅអស់ (Sold Out)',
+        actor: 'ADMIN_PIN'
+      });
       saveState(false);
       pushAllSettingsToCloud();
       renderMenuAdmin();
@@ -3367,17 +3520,30 @@
       const ad = bowl.addons[addonIdx];
       if (delta < 0) {
         openDeletePinModal({
-          title: '🔒 លុប / ដកគ្រឿងថែម (ត្រូវការ PIN)',
+          title: '❌ លុប / ដកគ្រឿងថែម (Void PIN)',
           msg: `ដក "${ad.name}" ចេញពី "${bowl.name}" (${tbl.name})`,
           showReason: true,
-          onApproved: async (reason) => {
+          pinScope: 'VOID',
+          onApproved: async (reason, pinRole) => {
             if (!bowl.addons[addonIdx]) return;
+            const removedAdQty = Math.abs(delta) * (Number(bowl.qty) || 1);
             const voidAddon = {
-              id: ad.id, name: `${ad.name} (ក្នុង ${bowl.name})`, qty: Math.abs(delta) * (Number(bowl.qty) || 1),
+              id: ad.id, name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty,
               note: bowl.note || '', printerStation: bowl.printerStation || 'NOODLES', businessUnit: bowl.businessUnit || 'NOODLES'
             };
+            const wasSentBowl = (Number(bowl.sentQty) || 0) > 0;
+            const lostAmt = (Number(ad.price) || 0) * removedAdQty;
             bowl.addons[addonIdx].qty = (Number(bowl.addons[addonIdx].qty) || 1) + delta;
             if (bowl.addons[addonIdx].qty <= 0) bowl.addons.splice(addonIdx, 1);
+            recordVoidAuditLog({
+              tableName: tbl.name,
+              itemsSummary: `${ad.name} ×${removedAdQty} (ក្នុង ${bowl.name})`,
+              reason,
+              pinRole,
+              amount: lostAmt,
+              afterKitchen: wasSentBowl,
+              action: 'VOID_ADDON'
+            });
             mergeDuplicateCartRows(tbl);
             saveState(true, tbl.id, false);
             renderCart();
@@ -3402,16 +3568,29 @@
       if (!bowl || !Array.isArray(bowl.addons) || !bowl.addons[addonIdx]) return;
       const ad = bowl.addons[addonIdx];
       openDeletePinModal({
-        title: '🔒 លុបគ្រឿងថែម (ត្រូវការ PIN)',
+        title: '❌ លុបគ្រឿងថែម (Void PIN)',
         msg: `លុប "${ad.name}" ×${ad.qty} ចេញពី "${bowl.name}" (${tbl.name})`,
         showReason: true,
-        onApproved: async (reason) => {
+        pinScope: 'VOID',
+        onApproved: async (reason, pinRole) => {
           if (!bowl.addons[addonIdx]) return;
+          const removedAdQty = (Number(ad.qty) || 1) * (Number(bowl.qty) || 1);
           const voidAddon = {
-            id: ad.id, name: `${ad.name} (ក្នុង ${bowl.name})`, qty: (Number(ad.qty) || 1) * (Number(bowl.qty) || 1),
+            id: ad.id, name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty,
             note: bowl.note || '', printerStation: bowl.printerStation || 'NOODLES', businessUnit: bowl.businessUnit || 'NOODLES'
           };
+          const wasSentBowl = (Number(bowl.sentQty) || 0) > 0;
+          const lostAmt = (Number(ad.price) || 0) * removedAdQty;
           bowl.addons.splice(addonIdx, 1);
+          recordVoidAuditLog({
+            tableName: tbl.name,
+            itemsSummary: `${ad.name} ×${removedAdQty} (ក្នុង ${bowl.name})`,
+            reason,
+            pinRole,
+            amount: lostAmt,
+            afterKitchen: wasSentBowl,
+            action: 'VOID_ADDON'
+          });
           mergeDuplicateCartRows(tbl);
           saveState(true, tbl.id, false);
           renderCart();
@@ -3569,18 +3748,106 @@
       renderBadges();
     }
 
-    function recordVoidAuditLog({ tableName, itemsSummary, reason = '', pinRole = 'VOID_PIN' }) {
-      if (!Array.isArray(state.voidLogs)) state.voidLogs = [];
-      state.voidLogs.unshift({
-        id: 'VL-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
-        date: new Date().toISOString(),
-        tableName: String(tableName || ''),
-        itemsSummary: String(itemsSummary || ''),
+    let auditMirrorTimer = null;
+    function scheduleMirrorAuditLogsToBranchStore() {
+      if (!sb || !navigator.onLine || typeof enqueueBranchStoreSysUpdate !== 'function') return;
+      clearTimeout(auditMirrorTimer);
+      auditMirrorTimer = setTimeout(() => {
+        const compact = (Array.isArray(state.auditLogs) ? state.auditLogs : []).slice(0, 120).map(a => ({
+          id: a.id,
+          date: a.date,
+          timestamp: a.timestamp,
+          category: a.category,
+          action: a.action,
+          title: a.title,
+          target: a.target,
+          details: String(a.details || '').slice(0, 220),
+          reason: String(a.reason || '').slice(0, 120),
+          amount: Number(a.amount) || 0,
+          afterKitchen: Boolean(a.afterKitchen),
+          actor: a.actor || 'STAFF'
+        }));
+        enqueueBranchStoreSysUpdate({
+          rpcParams: null,
+          fallbackMutate: (curSys) => {
+            const existing = Array.isArray(curSys.auditLogs2in1) ? curSys.auditLogs2in1 : [];
+            const byId = new Map();
+            existing.forEach(x => { if (x && x.id) byId.set(String(x.id), x); });
+            compact.forEach(x => { if (x && x.id) byId.set(String(x.id), x); });
+            curSys.auditLogs2in1 = Array.from(byId.values())
+              .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
+              .slice(0, 150);
+            return true;
+          }
+        });
+      }, 900);
+    }
+
+    function pushSingleAuditLogCloud(entry) {
+      if (!entry || !entry.id) return;
+      const payload = {
+        id: String(entry.id),
+        branch_id: BRANCH_ID,
+        action: String(entry.action || 'AUDIT'),
+        details: 'WK2IN1_AUDIT:' + JSON.stringify(entry),
+        timestamp: Number(entry.timestamp) || Date.now()
+      };
+      if (sb && navigator.onLine) {
+        sbSafe(sb.from('pos_history_logs').upsert(payload, { onConflict: 'id' })).then(({ error }) => {
+          if (error) {
+            scheduleMirrorAuditLogsToBranchStore();
+          }
+        });
+      } else {
+        if (typeof ensurePendingSyncShape === 'function') ensurePendingSyncShape();
+        if (state.pendingSync && Array.isArray(state.pendingSync.auditLogs)) {
+          state.pendingSync.auditLogs.push(entry);
+          if (state.pendingSync.auditLogs.length > 150) state.pendingSync.auditLogs = state.pendingSync.auditLogs.slice(-150);
+          saveState(false);
+        }
+      }
+    }
+
+    function recordAuditLog({ category = 'EDIT', action = 'EDIT', title = '', target = '', details = '', reason = '', amount = 0, afterKitchen = false, actor = 'STAFF' }) {
+      if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
+      const now = Date.now();
+      const entry = {
+        id: 'AL-' + now + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+        date: new Date(now).toISOString(),
+        timestamp: now,
+        category: String(category || 'EDIT').toUpperCase(),
+        action: String(action || 'EDIT').toUpperCase(),
+        title: String(title || action),
+        target: String(target || ''),
+        details: String(details || ''),
         reason: String(reason || ''),
-        pinRole: String(pinRole || 'VOID_PIN')
-      });
-      if (state.voidLogs.length > 200) state.voidLogs = state.voidLogs.slice(0, 200);
+        amount: Number((Number(amount) || 0).toFixed(2)),
+        afterKitchen: Boolean(afterKitchen),
+        actor: String(actor || (AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'))
+      };
+      state.auditLogs.unshift(entry);
+      if (state.auditLogs.length > 500) state.auditLogs = state.auditLogs.slice(0, 500);
       saveState(false);
+      pushSingleAuditLogCloud(entry);
+      renderBadges();
+      if (ui.activeTab === 'audit' && typeof renderAuditLogView === 'function') renderAuditLogView();
+      if (ui.activeTab === 'dashboard' && typeof renderDashboardVoidLogs === 'function') renderDashboardVoidLogs();
+      return entry;
+    }
+
+    function recordVoidAuditLog({ tableName, itemsSummary, reason = '', pinRole = 'VOID_PIN', amount = 0, afterKitchen = false, action = 'VOID_ITEM', title = '' }) {
+      const lbl = title || (action === 'VOID_TABLE' ? '❌ លុបកន្ត្រកតុទាំងមូល' : (action === 'VOID_ADDON' ? '❌ ដកគ្រឿងថែម' : '❌ លុបមី / មុខម្ហូប'));
+      return recordAuditLog({
+        category: 'VOID',
+        action,
+        title: lbl,
+        target: String(tableName || ''),
+        details: String(itemsSummary || ''),
+        reason: String(reason || ''),
+        amount: Number(amount) || 0,
+        afterKitchen: Boolean(afterKitchen),
+        actor: String(pinRole || 'VOID_PIN')
+      });
     }
 
     let pendingDeletePinCallback = null;
@@ -3662,7 +3929,10 @@
               tableName: table.name,
               itemsSummary: `${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}`,
               reason,
-              pinRole
+              pinRole,
+              amount: getItemLineTotal(snapshotItem),
+              afterKitchen: Boolean(wasSent),
+              action: 'VOID_ITEM'
             });
             saveState(true, table.id, false);
             renderCart();
@@ -4065,11 +4335,16 @@
           table.discountVal = 0;
           table.discountType = 'USD';
           table.billPrinted = false;
+          const clearedTotal = calcCartTotals(snapshotItems, false).total;
+          const anyWasSent = snapshotItems.some(i => (Number(i.sentQty) || 0) > 0);
           recordVoidAuditLog({
             tableName: table.name,
             itemsSummary: `[លុបតុទាំងមូល] ${allSummary}`,
             reason: reason || 'លុបតុទាំងមូល',
-            pinRole
+            pinRole,
+            amount: clearedTotal,
+            afterKitchen: anyWasSent,
+            action: 'VOID_TABLE'
           });
           saveState(true, table.id, false);
           renderCart();
@@ -4331,6 +4606,14 @@
         state.tables.push({ id: newId, name, zone, items: [] });
         showToast(`✅ បានបន្ថែម "${name}" ជោគជ័យ!`, 'success');
       }
+      recordAuditLog({
+        category: 'EDIT',
+        action: 'EDIT_TABLE',
+        title: id ? '✏️ កែឈ្មោះ / តំបន់តុ' : '➕ បន្ថែមតុថ្មី',
+        target: name,
+        details: `តំបន់ ${zone}`,
+        actor: 'ADMIN_PIN'
+      });
       saveState(true, id || null, true);
       closeModal('modal-table-edit');
       renderAll();
@@ -4357,6 +4640,14 @@
         showReason: false,
         pinScope: 'ADMIN',
         onApproved: () => {
+          recordAuditLog({
+            category: 'VOID',
+            action: 'DELETE_TABLE',
+            title: '🗑️ លុបតុចេញពីប្លង់',
+            target: tbl.name,
+            details: `តំបន់ ${tbl.zone || 'FLOOR1'}`,
+            actor: 'ADMIN_PIN'
+          });
           state.tables = state.tables.filter(x => x.id !== tableId);
           if (ui.activeTableId === tableId && state.tables[0]) {
             ui.activeTableId = state.tables[0].id;
@@ -4768,11 +5059,9 @@
       }
 
       refreshCheckoutTotalsDisplay();
-      document.getElementById('co-received-usd').value = '';
-      document.getElementById('co-received-khr').value = '';
       document.getElementById('co-error-alert').classList.add('hidden');
       setPaymentMethod('CASH');
-      updateCheckoutChange();
+      setExactCashKHR(true);
       openModal('modal-checkout');
     }
 
@@ -4783,7 +5072,11 @@
         ui.selectedSplitIndices = ui.selectedSplitIndices.filter(i => i !== idx);
       }
       refreshCheckoutTotalsDisplay();
-      updateCheckoutChange();
+      if (ui.checkoutAutoExactKhr) {
+        setExactCashKHR(true);
+      } else {
+        updateCheckoutChange();
+      }
     }
 
     function refreshCheckoutTotalsDisplay() {
@@ -4858,7 +5151,28 @@
       return usd + (khr / rate);
     }
 
+    function clearCheckoutCashInputs() {
+      ui.checkoutAutoExactKhr = false;
+      document.getElementById('co-received-usd').value = '';
+      document.getElementById('co-received-khr').value = '';
+      updateCheckoutChange();
+    }
+
+    function onCheckoutUsdInput() {
+      if (ui.checkoutAutoExactKhr) {
+        ui.checkoutAutoExactKhr = false;
+        document.getElementById('co-received-khr').value = '';
+      }
+      updateCheckoutChange();
+    }
+
+    function onCheckoutKhrInput() {
+      ui.checkoutAutoExactKhr = false;
+      updateCheckoutChange();
+    }
+
     function setExactCash() {
+      ui.checkoutAutoExactKhr = false;
       const scopedItems = getScopedCartItems(getActiveTable().items, ui.checkoutScope);
       const totals = calcCartTotals(scopedItems, ui.checkoutScope === 'ALL');
       document.getElementById('co-received-usd').value = totals.total.toFixed(2);
@@ -4866,23 +5180,32 @@
       updateCheckoutChange();
     }
 
-    function setExactCashKHR() {
+    function setExactCashKHR(isAuto = false) {
+      ui.checkoutAutoExactKhr = Boolean(isAuto);
       const scopedItems = getScopedCartItems(getActiveTable().items, ui.checkoutScope);
       const totals = calcCartTotals(scopedItems, ui.checkoutScope === 'ALL');
       const rielExact = calcRoundedKHR(totals.total);
       document.getElementById('co-received-usd').value = '';
-      document.getElementById('co-received-khr').value = rielExact;
+      document.getElementById('co-received-khr').value = rielExact > 0 ? rielExact : '';
       updateCheckoutChange();
     }
 
     function addQuickCash(amt) {
+      if (ui.checkoutAutoExactKhr) {
+        ui.checkoutAutoExactKhr = false;
+        document.getElementById('co-received-khr').value = '';
+      }
       const cur = Math.max(0, parseFloat(document.getElementById('co-received-usd').value) || 0);
       document.getElementById('co-received-usd').value = (cur + amt).toFixed(2);
       updateCheckoutChange();
     }
 
     function addQuickCashKHR(khrAmt) {
-      const cur = Math.max(0, parseFloat(document.getElementById('co-received-khr').value) || 0);
+      let cur = Math.max(0, parseFloat(document.getElementById('co-received-khr').value) || 0);
+      if (ui.checkoutAutoExactKhr) {
+        ui.checkoutAutoExactKhr = false;
+        cur = 0;
+      }
       document.getElementById('co-received-khr').value = cur + khrAmt;
       updateCheckoutChange();
     }
@@ -4921,6 +5244,11 @@
       let changeUsd = 0;
 
       if (ui.paymentMethod === 'CASH') {
+        const rawUsdStr = String(document.getElementById('co-received-usd')?.value || '').trim();
+        const rawKhrStr = String(document.getElementById('co-received-khr')?.value || '').trim();
+        if (!rawUsdStr && !rawKhrStr && totals.total > 0) {
+          document.getElementById('co-received-khr').value = calcRoundedKHR(totals.total);
+        }
         receivedUsd = getCashReceivedUSD();
         const paidKhrOnly = (parseFloat(document.getElementById('co-received-khr')?.value) || 0) > 0 && !(parseFloat(document.getElementById('co-received-usd')?.value) || 0);
         const khrToleranceUsd = paidKhrOnly ? (60 / (state.settings.exchangeRate || 4000)) : 0.001;
@@ -5007,6 +5335,17 @@
         if (table.discountVal > remRaw) {
           table.discountVal = Number(remRaw.toFixed(2));
         }
+      }
+      if ((Number(invoice.discount) || 0) > 0) {
+        recordAuditLog({
+          category: 'BILL',
+          action: 'DISCOUNT',
+          title: '🏷️ បញ្ចុះតម្លៃ (Discount)',
+          target: `${invoice.tableName} (${invoice.dailyNo || invoice.id})`,
+          details: `បញ្ចុះ ${fmtUSD(invoice.discount)} លើបុងសរុប ${fmtUSD(invoice.total)} (${invoice.paymentMethod})`,
+          amount: Number(invoice.discount) || 0,
+          actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+        });
       }
       saveState(true);
 
@@ -5130,6 +5469,14 @@
       const kEl = document.getElementById('nav-kitchen-badge');
       kEl.textContent = pendingK;
       kEl.classList.toggle('hidden', pendingK === 0);
+
+      const audEl = document.getElementById('nav-audit-badge');
+      if (audEl) {
+        const todayIso = getLocalIsoDate();
+        const todayVoids = (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(a => a && a.category === 'VOID' && getLocalIsoDate(a.date) === todayIso).length;
+        audEl.textContent = todayVoids;
+        audEl.classList.toggle('hidden', todayVoids === 0);
+      }
     }
 
     function renderAll() {
@@ -5145,6 +5492,7 @@
       if (ui.activeTab === 'tables') renderTables();
       if (ui.activeTab === 'kitchen') renderKitchen();
       if (ui.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
+      if (ui.activeTab === 'audit' && typeof renderAuditLogView === 'function') renderAuditLogView();
       if (ui.activeTab === 'expenses' && typeof renderExpenses === 'function') {
         const expDateInp = document.getElementById('exp-date');
         if (expDateInp && !expDateInp.dataset.userEdited) expDateInp.value = getLocalIsoDate();
@@ -5217,7 +5565,7 @@
         document.addEventListener(evt, () => AdminAuth.touchActivity(), { passive: true });
       });
       setInterval(() => {
-        if (!AdminAuth.isUnlocked() && ['dashboard', 'menu', 'settings'].includes(ui.activeTab)) {
+        if (!AdminAuth.isUnlocked() && ['dashboard', 'audit', 'menu', 'settings'].includes(ui.activeTab)) {
           updateRoleUI();
           switchTab('pos');
           showToast('🔒 បានចាក់សោផ្ទាំងម្ចាស់ហាងស្វ័យប្រវត្តិ (មិនប្រើលើស ១៥ នាទី)', 'info');
@@ -6101,6 +6449,7 @@ function ensurePendingSyncShape() {
   if (!Array.isArray(state.pendingSync.expenses)) state.pendingSync.expenses = [];
   if (!Array.isArray(state.pendingSync.products)) state.pendingSync.products = [];
   if (!Array.isArray(state.pendingSync.stockDeltas)) state.pendingSync.stockDeltas = [];
+  if (!Array.isArray(state.pendingSync.auditLogs)) state.pendingSync.auditLogs = [];
   if (state.pendingSync.settings === undefined) state.pendingSync.settings = null;
   if (!Array.isArray(state.pendingSync.deletedOrderIds)) state.pendingSync.deletedOrderIds = [];
   if (!Array.isArray(state.pendingSync.deletedExpenseIds)) state.pendingSync.deletedExpenseIds = [];
@@ -6208,6 +6557,28 @@ async function flushOfflineSyncQueue(notify = false) {
     }
   }
 
+  if (state.pendingSync.auditLogs.length) {
+    const remainAudit = [];
+    let needMirror = false;
+    for (const entry of state.pendingSync.auditLogs) {
+      if (!entry || !entry.id) continue;
+      const payload = {
+        id: String(entry.id),
+        branch_id: BRANCH_ID,
+        action: String(entry.action || 'AUDIT'),
+        details: 'WK2IN1_AUDIT:' + JSON.stringify(entry),
+        timestamp: Number(entry.timestamp) || Date.now()
+      };
+      const { error } = await sbSafe(sb.from('pos_history_logs').upsert(payload, { onConflict: 'id' }));
+      if (error) { needMirror = true; }
+      else syncedCount++;
+    }
+    if (needMirror && typeof scheduleMirrorAuditLogsToBranchStore === 'function') {
+      scheduleMirrorAuditLogsToBranchStore();
+    }
+    state.pendingSync.auditLogs = remainAudit;
+  }
+
   if (dirtyTableIds.size > 0 || tableLayoutDirty) {
     const pushedTables = await flushDirtyOpenTablesNow();
     if (pushedTables) syncedCount++;
@@ -6247,7 +6618,7 @@ async function syncWuKongCloudData(notify = false) {
     const nowDt = new Date();
     const monthStartMs = new Date(nowDt.getFullYear(), nowDt.getMonth(), 1).getTime();
     const syncWindowStartMs = Math.min(monthStartMs, Date.now() - 35 * 24 * 60 * 60 * 1000);
-    const [storeRes, prodRes, ordRes, expRes] = await Promise.all([
+    const [storeRes, prodRes, ordRes, expRes, histRes] = await Promise.all([
       sb.from('branch_store').select('shop_info, sys_settings').eq('branch_id', BRANCH_ID).maybeSingle(),
       sb.from('pos_products').select('*').eq('branch_id', BRANCH_ID),
       sb.from('pos_orders')
@@ -6262,7 +6633,13 @@ async function syncWuKongCloudData(notify = false) {
         .eq('branch_id', BRANCH_ID)
         .gte('timestamp', syncWindowStartMs)
         .order('timestamp', { ascending: false })
-        .limit(1000)
+        .limit(1000),
+      sbSafe(sb.from('pos_history_logs')
+        .select('id, action, details, timestamp')
+        .eq('branch_id', BRANCH_ID)
+        .gte('timestamp', syncWindowStartMs)
+        .order('timestamp', { ascending: false })
+        .limit(300))
     ]);
 
     ensurePendingSyncShape();
@@ -6444,6 +6821,51 @@ async function syncWuKongCloudData(notify = false) {
         }
       });
       state.expenses = Array.from(expById.values()).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 1000);
+    }
+
+    {
+      const audById = new Map();
+      (Array.isArray(state.auditLogs) ? state.auditLogs : []).forEach(a => {
+        if (a && a.id) audById.set(String(a.id), a);
+      });
+      const mirrorArr = (storeRes && storeRes.data && storeRes.data.sys_settings && Array.isArray(storeRes.data.sys_settings.auditLogs2in1))
+        ? storeRes.data.sys_settings.auditLogs2in1
+        : [];
+      mirrorArr.forEach(a => {
+        if (a && a.id && !audById.has(String(a.id))) audById.set(String(a.id), a);
+      });
+      if (histRes && !histRes.error && Array.isArray(histRes.data)) {
+        histRes.data.forEach(row => {
+          const det = String(row.details || '');
+          if (det.startsWith('WK2IN1_AUDIT:')) {
+            try {
+              const parsed = JSON.parse(det.slice('WK2IN1_AUDIT:'.length));
+              if (parsed && parsed.id && !audById.has(String(parsed.id))) {
+                audById.set(String(parsed.id), parsed);
+              }
+            } catch (_) {}
+          } else if (row.id && !audById.has(String(row.id))) {
+            const ts = Number(row.timestamp) || Date.now();
+            audById.set(String(row.id), {
+              id: String(row.id),
+              date: new Date(ts).toISOString(),
+              timestamp: ts,
+              category: /void|del|លុប/i.test(String(row.action || det)) ? 'VOID' : 'EDIT',
+              action: String(row.action || 'LOG'),
+              title: String(row.action || 'សកម្មភាព'),
+              target: BRANCH_ID,
+              details: det,
+              reason: '',
+              amount: 0,
+              afterKitchen: false,
+              actor: 'ADMIN_PIN'
+            });
+          }
+        });
+      }
+      state.auditLogs = Array.from(audById.values())
+        .sort((a, b) => (Number(b.timestamp) || new Date(b.date).getTime() || 0) - (Number(a.timestamp) || new Date(a.date).getTime() || 0))
+        .slice(0, 500);
     }
 
     saveState(false);
@@ -7466,7 +7888,7 @@ function buildCashierTicketHtml(inv, isDuplicateCopy = false, isCheckBill = fals
     </div>`;
 }
 
-function openCheckBillPreview() {
+function openCheckBillPreview(defaultStation = 'CHECKBILL') {
   const table = getActiveTable();
   if (!table.items.length) {
     showToast('តុនេះមិនទាន់មានមុខម្ហូបសម្រាប់ពិនិត្យតម្លៃទេ!', 'info');
@@ -7474,27 +7896,62 @@ function openCheckBillPreview() {
   }
   const missingHpCb = findMissingHotPotNoodleItem(table.items);
   if (missingHpCb) {
-    showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHpCb.name}" មុនព្រីនបុងជូនភ្ញៀវ!`, 'error');
+    showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHpCb.name}" មុនមើល ឬព្រីនបុង!`, 'error');
     scrollToCart();
     return;
   }
   const totals = calcCartTotals(table.items, true);
-  const previewInv = {
+  ui.checkBillPreviewInvoice = {
     id: 'PRE-' + Date.now().toString().slice(-4),
     dailyNo: '',
     date: new Date().toISOString(),
     tableName: table.name,
-    items: table.items,
+    isTakeaway: table.id === 'TAKEAWAY' || table.zone === 'TAKEAWAY',
+    items: JSON.parse(JSON.stringify(table.items)),
     discount: totals.discount,
     total: totals.total,
     paymentMethod: 'UNPAID',
     receivedUsd: 0,
     changeUsd: 0
   };
-  const htmlStr = buildCashierTicketHtml(previewInv, false, true);
-  const box = document.getElementById('checkbill-preview-area');
-  if (box) box.innerHTML = htmlStr;
+  ui.checkBillPreviewStation = defaultStation || 'CHECKBILL';
+  renderCheckBillPreviewModal();
   openModal('modal-checkbill');
+}
+
+function renderCheckBillPreviewModal() {
+  const inv = ui.checkBillPreviewInvoice;
+  if (!inv) return;
+  const tabsEl = document.getElementById('checkbill-station-tabs');
+  const box = document.getElementById('checkbill-preview-area');
+  const printBtn = document.getElementById('btn-print-checkbill-active');
+  const st = ui.checkBillPreviewStation || 'CHECKBILL';
+
+  const tabDefs = [
+    { key: 'CHECKBILL', icon: '🧾', label: 'បុងភ្ញៀវ', count: inv.items.length },
+    { key: 'DRINKS',    icon: '🥤', label: 'DRINKS',  count: inv.items.filter(i => getItemPrinterStation(i) === 'DRINKS').length },
+    { key: 'NOODLES',   icon: '🍜', label: 'NOODLES', count: inv.items.filter(i => getItemPrinterStation(i) === 'NOODLES').length },
+    { key: 'SNACKS',    icon: '🥟', label: 'SNACKS',  count: inv.items.filter(i => getItemPrinterStation(i) === 'SNACKS').length },
+    { key: 'HOTPOT',    icon: '🍲', label: 'HOTPOT',  count: inv.items.filter(i => getItemPrinterStation(i) === 'HOTPOT').length }
+  ];
+  if (tabsEl) {
+    tabsEl.innerHTML = tabDefs.map(t => {
+      const act = t.key === st;
+      return `<button type="button" onclick="ui.checkBillPreviewStation='${t.key}'; renderCheckBillPreviewModal();"
+        class="px-2.5 py-1.5 rounded-lg whitespace-nowrap font-bold transition ${act ? 'bg-goldBright text-bgMain shadow' : 'bg-bgPanel text-cream/75 border border-white/10 hover:border-gold/40'}">
+        ${t.icon} ${t.label} (${t.count})
+      </button>`;
+    }).join('');
+  }
+
+  if (st === 'CHECKBILL') {
+    if (box) box.innerHTML = buildCashierTicketHtml(inv, false, true);
+    if (printBtn) printBtn.textContent = '🖨️ ព្រីនបុងភ្ញៀវ (រក្សាតុ)';
+  } else {
+    const h = buildKitchenStationTicketHtml(inv, st);
+    if (box) box.innerHTML = h || '<div class="text-center italic py-6 text-gray-500">គ្មានមុខម្ហូបសម្រាប់ផ្នែកនេះទេ</div>';
+    if (printBtn) printBtn.textContent = `🖨️ ព្រីនបុងផ្នែក ${st}`;
+  }
 }
 
 async function printCheckBillNow() {
@@ -7502,8 +7959,48 @@ async function printCheckBillNow() {
   const htmlStr = box ? box.innerHTML : '';
   if (!htmlStr) return;
   const tbl = getActiveTable();
+  const st = ui.checkBillPreviewStation || 'CHECKBILL';
+  const isKitchenSt = st !== 'CHECKBILL';
+
+  if (isKitchenSt) {
+    const inv = ui.checkBillPreviewInvoice;
+    const hasItems = inv && inv.items.some(i => getItemPrinterStation(i) === st);
+    if (!hasItems) {
+      showToast('គ្មានមុខម្ហូបសម្រាប់ផ្នែកនេះទេ!', 'info');
+      return;
+    }
+    if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
+      await checkPrintBridge(false);
+    }
+    const targetPrinter = getNormalizedPrinterName(st);
+    if (ui.bridgeConnected) {
+      const r = await sendToLocalPrintBridge({
+        type: 'KITCHEN_TICKET',
+        station: st,
+        printer: targetPrinter,
+        html: htmlStr
+      });
+      if (r && r.ok) showToast(`🖨️ បានព្រីនបុងផ្នែក ${st} (${tbl ? tbl.name : ''}) រួចរាល់!`, 'success');
+    } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+      relayHtmlToCashierHost({ type: 'KITCHEN_TICKET', station: st, tableName: tbl ? tbl.name : '', html: htmlStr });
+    } else {
+      printHtmlViaRoot(htmlStr);
+    }
+    return;
+  }
+
   if (tbl && tbl.items && tbl.items.length) {
     tbl.billPrinted = true;
+    const cbTot = calcCartTotals(tbl.items, true, tbl).total;
+    recordAuditLog({
+      category: 'BILL',
+      action: 'CHECK_BILL',
+      title: '🧾 ព្រីនបុងជូនភ្ញៀវមើល (Check Bill)',
+      target: tbl.name,
+      details: `${tbl.items.length} មុខ • សរុប ${fmtUSD(cbTot)} (តុនៅបើក)`,
+      amount: cbTot,
+      actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+    });
     saveState(true, tbl.id, false);
     renderInlineTableStrip();
     renderCart();
@@ -7871,6 +8368,15 @@ async function printAllStationsOneClick() {
 async function printCustomerCopyTicket() {
   const inv = ui.activeReceiptInvoice;
   if (!inv) return;
+  recordAuditLog({
+    category: 'BILL',
+    action: 'REPRINT_COPY',
+    title: '📄 ព្រីនវិក្កយបត្រច្បាប់ចម្លង (Copy)',
+    target: `${inv.tableName} (#${inv.id})`,
+    details: `ព្រីនបុងម្តងទៀត • សរុប ${fmtUSD(inv.total)}`,
+    amount: Number(inv.total) || 0,
+    actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+  });
   ui.activeReceiptStation = 'CASHIER';
   renderReceiptModal();
   const copyHtml = buildCashierTicketHtml(inv, true);
@@ -8676,29 +9182,245 @@ function renderDashboard() {
   renderDashboardVoidLogs();
 }
 
+function computeTodayAuditSummary() {
+  const todayIso = getLocalIsoDate();
+  const list = (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(a => a && getLocalIsoDate(a.date) === todayIso);
+  let voidCount = 0, voidAmount = 0, afterKitchenCount = 0;
+  let voidInvCount = 0, voidInvAmount = 0;
+  let discountCount = 0, discountAmount = 0;
+  let checkBillCount = 0, editCount = 0;
+  list.forEach(a => {
+    const amt = Number(a.amount) || 0;
+    if (a.action === 'VOID_ITEM' || a.action === 'VOID_ADDON' || a.action === 'VOID_TABLE') {
+      voidCount++;
+      voidAmount += amt;
+      if (a.afterKitchen) afterKitchenCount++;
+    } else if (a.action === 'VOID_INVOICE') {
+      voidInvCount++;
+      voidInvAmount += amt;
+    } else if (a.action === 'DISCOUNT') {
+      discountCount++;
+      discountAmount += amt;
+    } else if (a.action === 'CHECK_BILL' || a.action === 'REPRINT_COPY') {
+      checkBillCount++;
+    } else if (a.category === 'EDIT') {
+      editCount++;
+    }
+  });
+  return {
+    totalEvents: list.length,
+    voidCount, voidAmount: Number(voidAmount.toFixed(2)), afterKitchenCount,
+    voidInvCount, voidInvAmount: Number(voidInvAmount.toFixed(2)),
+    discountCount, discountAmount: Number(discountAmount.toFixed(2)),
+    checkBillCount, editCount
+  };
+}
+
 function renderDashboardVoidLogs() {
   const tbody = document.getElementById('dash-void-tbody');
   const cntEl = document.getElementById('dash-void-count');
   if (!tbody) return;
-  const logs = (Array.isArray(state.voidLogs) ? state.voidLogs : []).filter(v => filterByDate(v.date));
-  if (cntEl) cntEl.textContent = `${logs.length} ដង`;
+  const logs = (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(a => a && a.category === 'VOID' && filterByDate(a.date));
+  const totalLost = logs.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+  if (cntEl) cntEl.textContent = `${logs.length} ដង • ${fmtUSD(totalLost)}`;
   if (!logs.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="p-5 text-center text-cream/40">គ្មានប្រវត្តិលុបមុខម្ហូបក្នុងកំឡុងពេលនេះទេ ✓</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="p-5 text-center text-cream/40">គ្មានប្រវត្តិលុបក្នុងកំឡុងពេលនេះទេ ✓</td></tr>`;
     return;
   }
-  tbody.innerHTML = logs.slice(0, 60).map(v => {
+  tbody.innerHTML = logs.slice(0, 15).map(v => {
     const dtStr = new Date(v.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const roleBadge = v.pinRole === 'ADMIN_PIN'
+    const roleBadge = v.actor === 'ADMIN_PIN'
       ? '<span class="px-2 py-0.5 rounded bg-gold/20 text-goldBright text-[10px] font-bold">👑 Admin PIN</span>'
       : '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">❌ Void PIN</span>';
+    const akBadge = v.afterKitchen ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-red-600/30 border border-red-400/50 text-red-200 text-[10px] font-extrabold">⚠️ ក្រោយផ្ញើផ្ទះបាយ</span>' : '';
     return `<tr class="hover:bg-white/5">
       <td class="p-3 text-cream/70 whitespace-nowrap">${escHtml(dtStr)}</td>
-      <td class="p-3 font-bold text-cream whitespace-nowrap">${escHtml(v.tableName)}</td>
-      <td class="p-3 text-red-200 font-semibold">${escHtml(v.itemsSummary)}</td>
+      <td class="p-3 font-bold text-cream whitespace-nowrap">${escHtml(v.target)}</td>
+      <td class="p-3 text-red-200 font-semibold">${escHtml(v.details)} ${v.amount > 0 ? `<b class="text-goldBright">(${fmtUSD(v.amount)})</b>` : ''}${akBadge}</td>
       <td class="p-3 text-cream/75">${escHtml(v.reason || '—')}</td>
       <td class="p-3 text-right whitespace-nowrap">${roleBadge}</td>
     </tr>`;
   }).join('');
+}
+
+function setAuditCatFilter(cat) {
+  ui.auditCatFilter = cat;
+  ui.auditLimit = 80;
+  renderAuditLogView();
+}
+
+function setAuditDateFilter(df) {
+  ui.auditDateFilter = df;
+  ui.auditLimit = 80;
+  renderAuditLogView();
+}
+
+function loadMoreAuditLogs() {
+  ui.auditLimit = (ui.auditLimit || 80) + 80;
+  renderAuditLogView();
+}
+
+function filterAuditByDate(isoDate) {
+  const mode = ui.auditDateFilter || 'today';
+  if (mode === 'all') return true;
+  const targetStr = getLocalIsoDate(isoDate);
+  const todayStr = getLocalIsoDate();
+  if (!targetStr) return false;
+  if (mode === 'today') return targetStr === todayStr;
+  if (mode === 'month') return targetStr.slice(0, 7) === todayStr.slice(0, 7);
+  if (mode === '7d') {
+    const cut = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return (new Date(isoDate).getTime() || 0) >= cut;
+  }
+  return true;
+}
+
+function getFilteredAuditLogs(ignoreCategory = false) {
+  const q = (document.getElementById('audit-search')?.value || '').toLowerCase().trim();
+  const cat = ui.auditCatFilter || 'ALL';
+  return (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(a => {
+    if (!a) return false;
+    if (!filterAuditByDate(a.date)) return false;
+    if (!ignoreCategory && cat !== 'ALL' && a.category !== cat) return false;
+    if (q) {
+      const hay = `${a.title || ''} ${a.target || ''} ${a.details || ''} ${a.reason || ''} ${a.actor || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderAuditLogView() {
+  if (!AdminAuth.isUnlocked()) return;
+  const curCat = ui.auditCatFilter || 'ALL';
+  const curDf = ui.auditDateFilter || 'today';
+  document.querySelectorAll('.acf-btn').forEach(b => {
+    const act = b.dataset.acf === curCat;
+    b.className = act
+      ? 'acf-btn px-3 py-1.5 rounded-xl bg-goldBright text-bgMain font-extrabold shadow'
+      : 'acf-btn px-3 py-1.5 rounded-xl bg-bgPanel text-cream/80 border border-white/10 hover:border-gold/40 font-bold';
+  });
+  document.querySelectorAll('.adf-btn').forEach(b => {
+    const act = b.dataset.adf === curDf;
+    b.className = act
+      ? 'adf-btn px-2.5 py-1 rounded-lg bg-goldBright text-bgMain font-extrabold'
+      : 'adf-btn px-2.5 py-1 rounded-lg text-cream/70 hover:text-white font-medium';
+  });
+
+  const dateLogs = getFilteredAuditLogs(true);
+  let voidCnt = 0, voidAmt = 0, akCnt = 0;
+  let delInvExpCnt = 0, delInvExpAmt = 0;
+  let discAmt = 0, billPrintCnt = 0;
+  let editCnt = 0, tblMoveCnt = 0;
+  dateLogs.forEach(a => {
+    const amt = Number(a.amount) || 0;
+    if (a.action === 'VOID_ITEM' || a.action === 'VOID_ADDON' || a.action === 'VOID_TABLE') {
+      voidCnt++; voidAmt += amt;
+      if (a.afterKitchen) akCnt++;
+    } else if (a.action === 'VOID_INVOICE' || a.action === 'DELETE_EXPENSE') {
+      delInvExpCnt++; delInvExpAmt += amt;
+    } else if (a.action === 'DISCOUNT') {
+      discAmt += amt;
+    } else if (a.action === 'CHECK_BILL' || a.action === 'REPRINT_COPY') {
+      billPrintCnt++;
+    } else if (a.category === 'TABLE') {
+      tblMoveCnt++;
+    } else if (a.category === 'EDIT') {
+      editCnt++;
+    }
+  });
+
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setText('aud-kpi-void-amt', fmtUSD(voidAmt));
+  setText('aud-kpi-void-cnt', `${voidCnt} ដង • ⚠️ ${akCnt} ក្រោយផ្ញើផ្ទះបាយ`);
+  setText('aud-kpi-del-amt', fmtUSD(delInvExpAmt));
+  setText('aud-kpi-del-cnt', `${delInvExpCnt} ដង`);
+  setText('aud-kpi-disc-amt', fmtUSD(discAmt));
+  setText('aud-kpi-bill-cnt', `ព្រីន Check Bill / Copy៖ ${billPrintCnt} ដង`);
+  setText('aud-kpi-edit-cnt', `${editCnt} ដង`);
+  setText('aud-kpi-tbl-cnt', `ផ្ទេរ/បំបែកតុ៖ ${tblMoveCnt} ដង`);
+
+  const list = getFilteredAuditLogs(false);
+  setText('audit-shown-count', `${list.length} ប្រតិបត្តិការ`);
+  const tbody = document.getElementById('audit-logs-tbody');
+  const pager = document.getElementById('audit-logs-pager');
+  const pagerInfo = document.getElementById('audit-logs-pager-info');
+  if (!tbody) return;
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-cream/40">គ្មានប្រវត្តិសកម្មភាពក្នុងលក្ខខណ្ឌនេះទេ ✓</td></tr>`;
+    if (pager) pager.classList.add('hidden');
+    return;
+  }
+
+  const lim = ui.auditLimit || 80;
+  const shown = list.slice(0, lim);
+  if (pager && pagerInfo) {
+    pager.classList.toggle('hidden', list.length <= shown.length);
+    pagerInfo.textContent = `កំពុងបង្ហាញ ${shown.length} / ${list.length} ប្រតិបត្តិការ`;
+  }
+
+  const catStyle = {
+    VOID:  'bg-red-500/20 text-red-200 border-red-400/40',
+    BILL:  'bg-amber-500/20 text-amber-200 border-amber-400/40',
+    TABLE: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+    EDIT:  'bg-sky-500/20 text-sky-200 border-sky-400/40'
+  };
+
+  tbody.innerHTML = shown.map(a => {
+    const dtStr = new Date(a.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const badgeCls = catStyle[a.category] || 'bg-bgPanel text-cream/80 border-white/15';
+    const akBadge = a.afterKitchen
+      ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-red-600/35 border border-red-400/60 text-red-200 text-[10px] font-extrabold">⚠️ ក្រោយផ្ញើផ្ទះបាយ</span>'
+      : (a.action === 'VOID_ITEM' || a.action === 'VOID_ADDON' || a.action === 'VOID_TABLE'
+          ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-white/10 text-cream/65 text-[10px]">មុនផ្ញើផ្ទះបាយ</span>'
+          : '');
+    const actorBadge = a.actor === 'ADMIN_PIN'
+      ? '<span class="px-2 py-0.5 rounded bg-gold/20 text-goldBright text-[10px] font-bold">👑 Admin PIN</span>'
+      : (a.actor === 'VOID_PIN'
+          ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">❌ Void PIN</span>'
+          : '<span class="px-2 py-0.5 rounded bg-white/10 text-cream/70 text-[10px] font-semibold">👤 បុគ្គលិក</span>');
+    const amtHtml = a.amount > 0
+      ? `<div class="font-bold ${a.category === 'VOID' ? 'text-red-300' : 'text-goldBright'}">${fmtUSD(a.amount)}</div><div class="text-[10px] text-cream/55">${fmtKHR(a.amount)}</div>`
+      : '<span class="text-cream/35">—</span>';
+    return `<tr class="hover:bg-white/5 align-top">
+      <td class="p-3 text-cream/70 whitespace-nowrap font-mono text-[11px]">${escHtml(dtStr)}</td>
+      <td class="p-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${badgeCls}">${escHtml(a.title)}</span></td>
+      <td class="p-3 font-bold text-cream">${escHtml(a.target || '—')}</td>
+      <td class="p-3 text-cream/85">
+        <div>${escHtml(a.details || '—')}${akBadge}</div>
+        ${a.reason ? `<div class="text-[11px] text-amber-300 mt-0.5">📝 មូលហេតុ៖ ${escHtml(a.reason)}</div>` : ''}
+      </td>
+      <td class="p-3 text-right whitespace-nowrap">${amtHtml}</td>
+      <td class="p-3 text-right whitespace-nowrap">${actorBadge}</td>
+    </tr>`;
+  }).join('');
+}
+
+function exportAuditLogsCSV() {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
+  const list = getFilteredAuditLogs(false);
+  if (!list.length) return showToast('គ្មានប្រវត្តិសកម្មភាពសម្រាប់ Export ទេ!', 'info');
+  const header = ['ថ្ងៃខែម៉ោង', 'ក្រុម', 'សកម្មភាព', 'គោលដៅ', 'ព័ត៌មានលម្អិត', 'ក្រោយផ្ញើផ្ទះបាយ', 'មូលហេតុ', 'ទឹកប្រាក់($)', 'សិទ្ធិ/PIN'];
+  const rows = list.map(a => [
+    new Date(a.date).toLocaleString('en-GB'),
+    a.category,
+    a.title,
+    a.target,
+    a.details,
+    a.afterKitchen ? 'YES' : 'NO',
+    a.reason || '',
+    (Number(a.amount) || 0).toFixed(2),
+    a.actor || ''
+  ]);
+  const csv = '﻿' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
+');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const aEl = document.createElement('a');
+  aEl.href = url;
+  aEl.download = `WuKong_AuditLog_${ui.auditDateFilter || 'today'}_${getLocalIsoDate()}.csv`;
+  aEl.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`📥 បាន Export ប្រវត្តិកែ-លុប (${list.length} ប្រតិបត្តិការ) ជោគជ័យ!`, 'success');
 }
 
 function reprintInvoice(id) {
@@ -8788,6 +9510,16 @@ function voidInvoice(id) {
       }
     }
     if (targetInv) {
+      recordAuditLog({
+        category: 'VOID',
+        action: 'VOID_INVOICE',
+        title: '🗑️ លុបវិក្កយបត្រគិតលុយរួច',
+        target: `${targetInv.tableName} (#${targetInv.id})`,
+        details: `លុបបុង ${targetInv.paymentMethod || 'CASH'} • ${(targetInv.items || []).map(x => `${x.name}×${x.qty}`).join(', ').slice(0, 140)}`,
+        amount: Number(targetInv.total) || 0,
+        afterKitchen: true,
+        actor: 'ADMIN_PIN'
+      });
       notifyOwnerTelegramSilent(`🗑️ លុបវិក្កយបត្រ #${targetInv.id} (${targetInv.tableName}) — ទឹកប្រាក់ ${fmtUSD(targetInv.total)}`);
     }
     showToast('🗑️ បានលុបវិក្កយបត្រទាំងក្នុងម៉ាស៊ីន និង Cloud រួចរាល់', 'info');
@@ -8889,7 +9621,16 @@ function rebuildShiftReportText() {
     `  • ចំណាយសរុប: ${fmtUSD(s.totalExp)} (សាច់ប្រាក់ ${fmtUSD(s.cashExp)} | ABA ${fmtUSD(s.abaExp)})`,
     s.openingFloatUsd > 0 ? `  • លុយអាប់ដើមថត: ${fmtUSD(s.openingFloatUsd)}` : '',
     `  • សាច់ប្រាក់ត្រូវសល់ក្នុងថត: ${fmtUSD(s.expectedDrawerCash)}`,
-    hasCounted ? `  • លុយរាប់ជាក់ស្តែង: ${fmtUSD(countedTotalUsd)} (${Math.abs(diffUsd) < 0.01 ? 'គ្រប់ល្មម ✓' : (diffUsd > 0 ? 'លើស +' + fmtUSD(diffUsd) : 'ខ្វះ -' + fmtUSD(Math.abs(diffUsd)))})` : ''
+    hasCounted ? `  • លុយរាប់ជាក់ស្តែង: ${fmtUSD(countedTotalUsd)} (${Math.abs(diffUsd) < 0.01 ? 'គ្រប់ល្មម ✓' : (diffUsd > 0 ? 'លើស +' + fmtUSD(diffUsd) : 'ខ្វះ -' + fmtUSD(Math.abs(diffUsd)))})` : '',
+    (() => {
+      const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
+      if (!aud) return '';
+      const parts = [];
+      if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើផ្ទះបាយ]` : ''}`);
+      if (aud.voidInvCount > 0) parts.push(`  • 🗑️ លុបវិក្កយបត្រ: ${aud.voidInvCount} បុង (${fmtUSD(aud.voidInvAmount)})`);
+      if (aud.discountAmount > 0) parts.push(`  • 🏷️ បញ្ចុះតម្លៃសរុប: ${fmtUSD(aud.discountAmount)} (${aud.discountCount} បុង)`);
+      return parts.length ? (`────────────────────\n📜 សង្ខេបប្រវត្តិត្រួតពិនិត្យ:\n` + parts.join('\n')) : '';
+    })()
   ].filter(Boolean);
 
   document.getElementById('shift-report-text').value = lines.join('\n');
@@ -9058,6 +9799,15 @@ function deleteExpense(id) {
         saveState(false);
       }
     }
+    recordAuditLog({
+      category: 'VOID',
+      action: 'DELETE_EXPENSE',
+      title: '🗑️ លុបកំណត់ត្រាចំណាយ',
+      target: `${exp.desc} (${exp.unit})`,
+      details: `ថ្ងៃទី ${exp.date} • ${exp.payMethod || 'CASH'}`,
+      amount: Number(exp.amount) || 0,
+      actor: 'ADMIN_PIN'
+    });
     showToast('🗑️ បានលុបចំណាយទាំងក្នុងម៉ាស៊ីន និង Cloud រួចរាល់', 'info');
   });
 }
@@ -9146,6 +9896,14 @@ function restockItem(id, add) {
     if (typeof adjustDrinkStockCloud === 'function') {
       adjustDrinkStockCloud(m.id, delta, m.stock);
     }
+    recordAuditLog({
+      category: 'EDIT',
+      action: 'RESTOCK',
+      title: '📦 កែស្តុកភេសជ្ជៈ',
+      target: m.name,
+      details: `${delta >= 0 ? '+' : ''}${delta} ➔ ស្តុកថ្មី ${m.stock}`,
+      actor: 'ADMIN_PIN'
+    });
     renderMenuAdmin();
     showToast(`${delta >= 0 ? '+' : ''}${delta} ស្តុកសម្រាប់ ${m.name} (សរុប ${m.stock})`, 'success');
   }
@@ -9698,6 +10456,14 @@ async function applyBulkPriceChange() {
   if (btn) { btn.disabled = false; btn.textContent = '💾 អនុវត្តតម្លៃថ្មី & Sync'; }
   closeModal('modal-bulk-price');
   const signStr = deltaKhr > 0 ? `+${deltaKhr.toLocaleString('en-US')} ៛` : `${deltaKhr.toLocaleString('en-US')} ៛`;
+  recordAuditLog({
+    category: 'EDIT',
+    action: 'BULK_PRICE',
+    title: '⚡ កែតម្លៃម៉ឺនុយរួម',
+    target: `${updatedRows.length} មុខ`,
+    details: `កែតម្លៃ ${signStr} លើ ${updatedRows.map(x => x.name).slice(0, 5).join(', ')}${updatedRows.length > 5 ? '...' : ''}`,
+    actor: 'ADMIN_PIN'
+  });
   showToast(`✅ បានកែតម្លៃ ${updatedRows.length} មុខ (${signStr}) និង Sync ឡើង Cloud ជោគជ័យ!`, 'success');
 }
 
@@ -9750,6 +10516,7 @@ async function saveMenuItem(e) {
     image: imgVal
   };
   const prevImg = existing ? existing.image : '';
+  const oldPrice = existing ? (Number(existing.price) || 0) : null;
   if (id) {
     const idx = state.menu.findIndex(x => x.id === id);
     if (idx !== -1) state.menu[idx] = data;
@@ -9757,6 +10524,17 @@ async function saveMenuItem(e) {
     state.menu.push(data);
   }
   if (prevImg && prevImg !== data.image) deleteOrphanStorageImage(prevImg, data.id);
+  recordAuditLog({
+    category: 'EDIT',
+    action: id ? 'EDIT_MENU' : 'ADD_MENU',
+    title: id ? '✏️ កែមុខម្ហូប / តម្លៃ' : '➕ បន្ថែមមុខម្ហូបថ្មី',
+    target: data.name,
+    details: id
+      ? (oldPrice !== data.price ? `ដូរតម្លៃ ${fmtUSD(oldPrice)} (${fmtKHR(oldPrice)}) ➔ ${fmtUSD(data.price)} (${fmtKHR(data.price)}) • ${data.category}` : `កែព័ត៌មាន (${data.category} • ${data.printerStation})`)
+      : `បង្កើតថ្មី ${fmtUSD(data.price)} (${fmtKHR(data.price)}) • ${data.category}`,
+    amount: data.price,
+    actor: 'ADMIN_PIN'
+  });
   saveState(false);
   closeModal('modal-menu');
   renderMenuAdmin();
@@ -9807,6 +10585,17 @@ function deleteMenuItem(id) {
   if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបមុខម្ហូប!', 'error');
   showConfirm('លុបមុខម្ហូប?', 'តើអ្នកចង់លុបមុខម្ហូបនេះចេញពីបញ្ជីមែនទេ?', () => {
     const target = state.menu.find(x => x.id === id);
+    if (target) {
+      recordAuditLog({
+        category: 'VOID',
+        action: 'DELETE_MENU',
+        title: '🗑️ លុបមុខម្ហូបពីម៉ឺនុយ',
+        target: target.name,
+        details: `${target.category} • តម្លៃ ${fmtUSD(target.price)}`,
+        amount: Number(target.price) || 0,
+        actor: 'ADMIN_PIN'
+      });
+    }
     state.menu = state.menu.filter(x => x.id !== id);
     let soldOutChanged = false;
     if (Array.isArray(state.settings.soldOutIds) && state.settings.soldOutIds.includes(String(id))) {
@@ -10252,6 +11041,18 @@ async function saveSettings(silent = false) {
     snack: parsePresetList('set-np-snack', defNp.snack),
     drink: parsePresetList('set-np-drink', defNp.drink)
   };
+  const changedNotes = [];
+  if (newPinRaw) changedNotes.push('ប្តូរ Admin PIN');
+  if (newVoidPinRaw) changedNotes.push('ប្តូរ Void PIN');
+  changedNotes.push(`អត្រា ${state.settings.exchangeRate}៛`);
+  recordAuditLog({
+    category: 'EDIT',
+    action: 'EDIT_SETTINGS',
+    title: '⚙️ កែការកំណត់ប្រព័ន្ធ',
+    target: state.settings.shopName,
+    details: changedNotes.join(' • '),
+    actor: 'ADMIN_PIN'
+  });
   saveState(false);
   updateShopBranding();
   pushAllSettingsToCloud(prevPinHash);
@@ -10322,6 +11123,7 @@ function importBackupJSON(e) {
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         kitchenQueue: Array.isArray(parsed.kitchenQueue) ? parsed.kitchenQueue : [],
         voidLogs: Array.isArray(parsed.voidLogs) ? parsed.voidLogs : [],
+        auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
         settings: mergedSettings,
         pendingSync: {
           orders: Array.isArray(ps.orders) ? ps.orders : [],
@@ -11424,11 +12226,15 @@ function importBackupJSON(e) {
         const reason = (modal.body.querySelector('#wk-void-reason').value || '').trim();
         const removed = ref.items.splice(selectedIdx, 1)[0];
         if (removed && typeof recordVoidAuditLog === 'function') {
+          const remAmt = (typeof getItemLineTotal === 'function') ? getItemLineTotal(removed) : ((Number(removed.price) || 0) * (Number(removed.qty) || 1));
           recordVoidAuditLog({
             tableName: ref.tableName,
             itemsSummary: `${removed.name} ×${removed.qty || 1}${removed.note ? ' (' + removed.note + ')' : ''}`,
             reason,
-            pinRole: usedRole
+            pinRole: usedRole,
+            amount: remAmt,
+            afterKitchen: (Number(removed.sentQty) || 0) > 0,
+            action: 'VOID_ITEM'
           });
         }
         saveStateSafely();
@@ -11519,11 +12325,20 @@ function importBackupJSON(e) {
       const toTb = st.tables.find(function (t) { return String(t.id) === String(toId); });
       if (!fromTb || !toTb) return;
       if (!Array.isArray(toTb.items)) toTb.items = [];
+      const movedCnt = (fromTb.items || []).length;
       toTb.items = toTb.items.concat(fromTb.items || []);
       fromTb.items = [];
       fromTb.billPrinted = false;
       toTb.billPrinted = false;
       if (typeof markTableDirty === 'function') { markTableDirty(fromTb.id, false); markTableDirty(toTb.id, false); }
+      if (typeof recordAuditLog === 'function') {
+        recordAuditLog({
+          category: 'TABLE', action: 'TRANSFER_TABLE', title: '🔄 ផ្ទេរ / ផ្គួបតុ',
+          target: `${fromTb.name || fromTb.id} ➔ ${toTb.name || toTb.id}`,
+          details: `ផ្ទេរ ${movedCnt} មុខ`,
+          actor: isAdminUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+        });
+      }
       if (u) u.activeTableId = toTb.id;
       saveStateSafely();
       toast('✅ បានផ្ទេរ / ផ្គួបតុជោគជ័យ!', 'success');
@@ -11550,6 +12365,14 @@ function importBackupJSON(e) {
         if (typeof markTableDirty === 'function') {
           if (activeRef.container) markTableDirty(activeRef.container.id, false);
           markTableDirty(destTb.id, false);
+        }
+        if (typeof recordAuditLog === 'function') {
+          recordAuditLog({
+            category: 'TABLE', action: 'SPLIT_TABLE', title: '✂️ បំបែកមុខម្ហូបទៅតុផ្សេង',
+            target: `${activeRef.tableName} ➔ ${destTb.name || destTb.id}`,
+            details: `បំបែកចេញ ${checked.length} មុខ`,
+            actor: isAdminUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+          });
         }
         saveStateSafely();
         toast('✅ បានបំបែកមុខម្ហូប ' + checked.length + ' មុខទៅ ' + (destTb.name || ('តុ ' + destTb.id)), 'success');
@@ -11753,6 +12576,15 @@ function importBackupJSON(e) {
         '──────────────',
         '🌶️ មីហឹរ៖ ' + fmtUsd(st.noodleRev) + ' | ចំណាយ៖ ' + fmtUsd(st.noodleExp),
         '🍲 Hot Pot៖ ' + fmtUsd(st.hotpotRev) + ' | ចំណាយ៖ ' + fmtUsd(st.hotpotExp),
+        (function () {
+          const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
+          if (!aud || (aud.voidCount === 0 && aud.voidInvCount === 0 && aud.discountAmount === 0)) return '';
+          const p = [];
+          if (aud.voidCount > 0) p.push('❌ លុបម្ហូប/តុ៖ ' + aud.voidCount + ' ដង (' + fmtUsd(aud.voidAmount) + ')' + (aud.afterKitchenCount ? ' [⚠️ ' + aud.afterKitchenCount + ' ក្រោយផ្ញើផ្ទះបាយ]' : ''));
+          if (aud.voidInvCount > 0) p.push('🗑️ លុបវិក្កយបត្រ៖ ' + aud.voidInvCount + ' បុង (' + fmtUsd(aud.voidInvAmount) + ')');
+          if (aud.discountAmount > 0) p.push('🏷️ បញ្ចុះតម្លៃ៖ ' + fmtUsd(aud.discountAmount));
+          return '──────────────\n' + p.join('\n');
+        })(),
         v.note ? ('📝 ចំណាំ៖ ' + v.note) : ''
       ].filter(Boolean).join('\n');
 
@@ -12156,7 +12988,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v60</span>
+          <span>⚡ WuKong POS Pro v62</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
