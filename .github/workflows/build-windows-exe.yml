@@ -42,7 +42,7 @@ jobs:
         run: |
           $pkgPath = "desktop-app/package.json"
           $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-          $pkg.version = "3.7.${{ github.run_number }}"
+          $pkg.version = "3.8.${{ github.run_number }}"
           $pkg | Add-Member -NotePropertyName "githubRepo" -NotePropertyValue "${{ github.repository }}" -Force
           $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
 
@@ -63,6 +63,6 @@ jobs:
       - name: Publish GitHub Release (for Silent App Auto-Update)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.7.${{ github.run_number }}
-          name: WuKong POS v3.7.${{ github.run_number }}
+          tag_name: v3.8.${{ github.run_number }}
+          name: WuKong POS v3.8.${{ github.run_number }}
           files: desktop-app/dist/*.exe
