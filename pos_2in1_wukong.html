@@ -369,8 +369,8 @@
             <button onclick="openRecentReceiptsModal(); toggleSidebar(false);" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-cream/80 hover:bg-white/5 transition">
               <span>🧾</span> <span>បុងចាស់ៗ (ព្រីនឡើងវិញ)</span>
             </button>
-            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
+            <button onclick="if(window.WuKongProV50){window.WuKongProV50.openStaffSalesReportModal(); toggleSidebar(false);}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-cream/85 hover:bg-white/5 transition">
+              <span>📊</span> <span>របាយការណ៍លក់ (បុគ្គលិក)</span>
             </button>
             <button onclick="openShiftCloseModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition mt-1">
               <span>✈️</span> <span>បិទបញ្ជីវេន (ផ្ញើ Telegram)</span>
@@ -385,6 +385,9 @@
             <span id="admin-lock-icon">🔓</span>
           </div>
           <nav class="flex flex-col gap-1">
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+              <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
+            </button>
             <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>🍲</span> <span>មុខម្ហូប & ស្តុក (Menu)</span>
             </button>
@@ -398,7 +401,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v59</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v60</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -791,6 +794,31 @@
             </button>
           </div>
         </div>
+
+        <!-- Void / Delete Audit Log (Owner Only) -->
+        <div class="bg-bgCard rounded-2xl border border-red-500/25 overflow-hidden mt-5">
+          <div class="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-red-300">📜 ប្រវត្តិលុបមី / ម្ហូប (Void Audit Log)</h3>
+              <p class="text-[11px] text-cream/55">កត់ត្រាស្វ័យប្រវត្តិរាល់ពេលប្រើលេខកូដលុបមី (Void PIN) ដើម្បីឱ្យម្ចាស់ហាងផ្ទៀងផ្ទាត់</p>
+            </div>
+            <span id="dash-void-count" class="text-xs px-2.5 py-1 rounded-full bg-red-500/15 border border-red-400/35 text-red-300 font-bold">0 ដង</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-bgPanel text-cream/60 text-xs">
+                <tr>
+                  <th class="p-3">ម៉ោង / ថ្ងៃ</th>
+                  <th class="p-3">តុ</th>
+                  <th class="p-3">មុខម្ហូបដែលបានលុប</th>
+                  <th class="p-3">មូលហេតុ</th>
+                  <th class="p-3 text-right">លេខកូដប្រើ</th>
+                </tr>
+              </thead>
+              <tbody id="dash-void-tbody" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== VIEW 5: EXPENSES (STAFF & ADMIN) ==================== -->
@@ -959,15 +987,22 @@
                 <input id="set-bakong-name" type="text" placeholder="WuKong Restaurant" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-xs text-cream" />
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs text-cream/70 mb-1">អត្រាប្តូរប្រាក់ (KHR / $1)</label>
                 <input id="set-rate" type="number" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
               </div>
               <div>
-                <label class="block text-xs text-cream/70 mb-1">🔐 ប្តូរលេខកូដ PIN ម្ចាស់ហាង (SHA-256)</label>
-                <input id="set-pin" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សា PIN ចាស់" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
+                <label class="block text-xs text-goldBright font-bold mb-1">👑 PIN ម្ចាស់ហាង (Admin • ដើម 1234)</label>
+                <input id="set-pin" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សាចាស់" class="w-full bg-bgPanel border border-gold/30 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
               </div>
+              <div>
+                <label class="block text-xs text-red-300 font-bold mb-1">❌ PIN លុបមី/ម្ហូប (Void • ដើម 0000)</label>
+                <input id="set-void-pin" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សាចាស់" class="w-full bg-bgPanel border border-red-400/35 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
+              </div>
+            </div>
+            <div class="text-[11px] text-cream/60 bg-bgPanel/60 px-3 py-2 rounded-xl border border-white/5">
+              🔒 <b>បំបែកសិទ្ធិដាច់ពីគ្នា៖</b> លេខកូដ <b>Void PIN</b> ប្រើបានតែសម្រាប់លុបមី/មុខម្ហូបប៉ុណ្ណោះ <b>មិនអាចចូល Admin</b> (កែតម្លៃ មើលប្រាក់ចំណេញ ប្រាក់ខែ ឬ Settings) បានទេ!
             </div>
             <div class="p-3 rounded-xl bg-bgPanel border border-white/10 flex items-center gap-3">
               <div class="w-20 h-16 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden border border-white/20">
@@ -1998,6 +2033,7 @@
       phone: '012 345 678',
       exchangeRate: 4000,
       adminPinHash: '', // Salted SHA-256 hash (default 1234 migrated automatically on boot)
+      voidPinHash: '', // Separate Void/Delete Item PIN hash (default 0000 — NEVER unlocks Admin!)
       bakongId: '',
       bakongName: 'WuKong Restaurant',
       shopQR: '',
@@ -2038,6 +2074,7 @@
       invoices: [],
       expenses: [],
       kitchenQueue: [],
+      voidLogs: [],
       settings: {},
       pendingSync: {
         orders: [],
@@ -2192,20 +2229,39 @@
       }
 
       async function ensureMigrated() {
-        const curHash = String((state.settings && state.settings.adminPinHash) || '');
-        if (curHash.startsWith('sha256:')) {
-          if (state.settings.adminPin !== undefined) {
-            delete state.settings.adminPin;
-            saveState(false);
-          }
-          return curHash;
+        let changed = false;
+        let curAdminHash = String((state.settings && state.settings.adminPinHash) || '');
+        if (!curAdminHash.startsWith('sha256:')) {
+          const legacyPin = String((state.settings && state.settings.adminPin) || '1234').trim() || '1234';
+          curAdminHash = await hashPin(legacyPin);
+          state.settings.adminPinHash = curAdminHash;
+          changed = true;
         }
-        const legacyPin = String((state.settings && state.settings.adminPin) || '1234').trim() || '1234';
-        const hashed = await hashPin(legacyPin);
-        state.settings.adminPinHash = hashed;
-        delete state.settings.adminPin;
-        saveState(false);
-        return hashed;
+        if (state.settings && state.settings.adminPin !== undefined) {
+          delete state.settings.adminPin;
+          changed = true;
+        }
+        let curVoidHash = String((state.settings && state.settings.voidPinHash) || '');
+        if (!curVoidHash.startsWith('sha256:')) {
+          const legacyVoid = String((state.settings && state.settings.voidPin) || '0000').trim() || '0000';
+          curVoidHash = await hashPin(legacyVoid);
+          state.settings.voidPinHash = curVoidHash;
+          changed = true;
+        }
+        if (state.settings && state.settings.voidPin !== undefined) {
+          delete state.settings.voidPin;
+          changed = true;
+        }
+        if (changed) saveState(false);
+        return curAdminHash;
+      }
+
+      async function matchesHash(enteredPin, storedHash) {
+        if (!storedHash || !storedHash.startsWith('sha256:')) return false;
+        const parts = storedHash.split(':');
+        if (parts.length !== 3) return false;
+        const candidate = await hashPin(enteredPin, parts[1]);
+        return candidate === storedHash;
       }
 
       function isUnlocked() {
@@ -2261,14 +2317,11 @@
           return { ok: false, locked: true, message: `🔒 បញ្ចូលខុសច្រើនដង! សូមរង់ចាំ ${secs} វិនាទីទៀត។` };
         }
         const storedHash = await ensureMigrated();
-        const parts = storedHash.split(':');
-        if (parts.length !== 3) return { ok: false, message: 'លេខកូដ PIN មិនត្រឹមត្រូវទេ!' };
-        const candidate = await hashPin(enteredPin, parts[1]);
-        if (candidate === storedHash) {
+        if (await matchesHash(enteredPin, storedHash)) {
           failedAttempts = 0;
           lockedUntilTs = 0;
           persistLockState();
-          return { ok: true };
+          return { ok: true, role: 'ADMIN' };
         }
         failedAttempts += 1;
         if (failedAttempts >= MAX_FAILS) {
@@ -2278,10 +2331,43 @@
           return { ok: false, locked: true, message: '🔒 បញ្ចូល PIN ខុស ៥ ដង — ផ្អាក ៣០ វិនាទី!' };
         }
         persistLockState();
-        return { ok: false, message: `លេខកូដ PIN មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
+        return { ok: false, message: `លេខកូដ Admin PIN មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
       }
 
-      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, touchActivity, lock, verifyAndUnlock, verifyPinOnly });
+      // Separate Void / Delete Item PIN verifier — NEVER unlocks Admin mode!
+      async function verifyVoidPinOnly(enteredPin) {
+        const now = Date.now();
+        if (now < lockedUntilTs) {
+          const secs = Math.ceil((lockedUntilTs - now) / 1000);
+          return { ok: false, locked: true, message: `🔒 បញ្ចូលខុសច្រើនដង! សូមរង់ចាំ ${secs} វិនាទីទៀត។` };
+        }
+        const adminHash = await ensureMigrated();
+        const voidHash = String((state.settings && state.settings.voidPinHash) || '');
+        if (await matchesHash(enteredPin, voidHash)) {
+          failedAttempts = 0;
+          lockedUntilTs = 0;
+          persistLockState();
+          return { ok: true, role: 'VOID_PIN' };
+        }
+        // Owner's Admin PIN also works to delete an item (still does NOT unlock Admin!)
+        if (await matchesHash(enteredPin, adminHash)) {
+          failedAttempts = 0;
+          lockedUntilTs = 0;
+          persistLockState();
+          return { ok: true, role: 'ADMIN_PIN' };
+        }
+        failedAttempts += 1;
+        if (failedAttempts >= MAX_FAILS) {
+          failedAttempts = 0;
+          lockedUntilTs = Date.now() + LOCKOUT_MS;
+          persistLockState();
+          return { ok: false, locked: true, message: '🔒 បញ្ចូលលេខកូដខុស ៥ ដង — ផ្អាក ៣០ វិនាទី!' };
+        }
+        persistLockState();
+        return { ok: false, message: `លេខកូដលុបមី (Void PIN) មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
+      }
+
+      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, touchActivity, lock, verifyAndUnlock, verifyPinOnly, verifyVoidPinOnly });
     })();
 
 
@@ -2352,7 +2438,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 59;
+    const APP_VERSION_NUM = 60;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2497,7 +2583,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=59', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=60', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -2531,6 +2617,7 @@
           state.invoices = Array.isArray(parsed.invoices) ? parsed.invoices : [];
           state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
           state.kitchenQueue = Array.isArray(parsed.kitchenQueue) ? parsed.kitchenQueue : [];
+          state.voidLogs = Array.isArray(parsed.voidLogs) ? parsed.voidLogs : [];
           state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
           state.settings.printers = Object.assign({}, DEFAULT_SETTINGS.printers, (parsed.settings && parsed.settings.printers) || {});
           const ps = parsed.pendingSync || {};
@@ -2554,6 +2641,7 @@
             invoices: [],
             expenses: [],
             kitchenQueue: [],
+            voidLogs: [],
             settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
             pendingSync: { orders: [], expenses: [], products: [], stockDeltas: [], settings: null, deletedOrderIds: [], deletedExpenseIds: [], deletedProductIds: [] }
           };
@@ -2858,7 +2946,7 @@
     }
 
     function switchTab(tab) {
-      const adminTabs = ['menu', 'settings'];
+      const adminTabs = ['dashboard', 'menu', 'settings'];
       if (adminTabs.includes(tab) && !AdminAuth.isUnlocked()) {
         ui.pendingAdminTab = tab;
         document.getElementById('pin-input').value = '';
@@ -2893,7 +2981,7 @@
         AdminAuth.lock();
         showToast('បានចាក់សោត្រឡប់ទៅផ្ទាំងបុគ្គលិកវិញ', 'info');
         updateRoleUI();
-        if (['menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
+        if (['dashboard', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
       } else {
         toggleSidebar(false);
         ui.pendingAdminTab = 'dashboard';
@@ -3036,6 +3124,8 @@
       fromTbl.items = [];
       fromTbl.discountVal = 0;
       fromTbl.discountType = 'USD';
+      fromTbl.billPrinted = false;
+      toTbl.billPrinted = false;
       markTableDirty(fromTbl.id, false);
       markTableDirty(toTbl.id, false);
       ui.activeTableId = toTbl.id;
@@ -3479,11 +3569,27 @@
       renderBadges();
     }
 
+    function recordVoidAuditLog({ tableName, itemsSummary, reason = '', pinRole = 'VOID_PIN' }) {
+      if (!Array.isArray(state.voidLogs)) state.voidLogs = [];
+      state.voidLogs.unshift({
+        id: 'VL-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        date: new Date().toISOString(),
+        tableName: String(tableName || ''),
+        itemsSummary: String(itemsSummary || ''),
+        reason: String(reason || ''),
+        pinRole: String(pinRole || 'VOID_PIN')
+      });
+      if (state.voidLogs.length > 200) state.voidLogs = state.voidLogs.slice(0, 200);
+      saveState(false);
+    }
+
     let pendingDeletePinCallback = null;
-    function openDeletePinModal({ title, msg, showReason = true, onApproved }) {
+    let pendingDeletePinScope = 'VOID';
+    function openDeletePinModal({ title, msg, showReason = true, pinScope = 'VOID', onApproved }) {
       pendingDeletePinCallback = onApproved;
-      document.getElementById('dpin-title').textContent = title || '🔒 បញ្ចូល PIN ដើម្បីលុប';
-      document.getElementById('dpin-msg').textContent = msg || 'តម្រូវឱ្យមានលេខកូដ PIN ម្ចាស់ហាងមុនពេលលុប។';
+      pendingDeletePinScope = pinScope || 'VOID';
+      document.getElementById('dpin-title').textContent = title || (pendingDeletePinScope === 'ADMIN' ? '👑 បញ្ចូល Admin PIN' : '❌ បញ្ចូលលេខកូដលុបមី (Void PIN)');
+      document.getElementById('dpin-msg').textContent = msg || 'តម្រូវឱ្យបញ្ចូលលេខកូដសម្ងាត់មុនពេលលុប។';
       const rInp = document.getElementById('dpin-reason');
       if (rInp) {
         rInp.value = '';
@@ -3512,7 +3618,9 @@
       const rInp = document.getElementById('dpin-reason');
       const errEl = document.getElementById('dpin-error');
       const entered = (pInp ? pInp.value : '').trim();
-      const res = await AdminAuth.verifyPinOnly(entered);
+      const res = pendingDeletePinScope === 'ADMIN'
+        ? await AdminAuth.verifyPinOnly(entered)
+        : await AdminAuth.verifyVoidPinOnly(entered);
       if (!res.ok) {
         if (errEl) {
           errEl.textContent = res.message || 'លេខកូដ PIN មិនត្រឹមត្រូវទេ!';
@@ -3526,7 +3634,7 @@
       const cb = pendingDeletePinCallback;
       pendingDeletePinCallback = null;
       closeModal('modal-delete-pin');
-      if (typeof cb === 'function') await cb(reason);
+      if (typeof cb === 'function') await cb(reason, res.role || 'VOID_PIN');
     }
 
     function updateCartQty(idx, delta) {
@@ -3540,15 +3648,22 @@
         snapshotItem.qty = removedQty;
         const wasSent = (it.sentQty || 0) > 0;
         openDeletePinModal({
-          title: '🔒 លុប / ដកមុខម្ហូប (ត្រូវការ PIN)',
-          msg: `ដក "${it.name}" ×${removedQty}${it.note ? ' (' + it.note + ')' : ''} ពី ${table.name}${wasSent ? ' — នឹងព្រីនបុងឈូតចោល (VOID) ទៅចុងភៅដោយស្វ័យប្រវត្តិ!' : ' — តម្រូវឱ្យវាយលេខកូដ PIN ដើម្បីលុប។'}`,
+          title: '❌ លុប / ដកមុខម្ហូប (Void PIN)',
+          msg: `ដក "${it.name}" ×${removedQty}${it.note ? ' (' + it.note + ')' : ''} ពី ${table.name}${wasSent ? ' — នឹងព្រីនបុងឈូតចោល (VOID) ទៅចុងភៅដោយស្វ័យប្រវត្តិ!' : ' — បញ្ចូលលេខកូដលុបមី (Void PIN)។'}`,
           showReason: true,
-          onApproved: async (reason) => {
+          pinScope: 'VOID',
+          onApproved: async (reason, pinRole) => {
             const curItem = table.items[idx];
             if (!curItem) return;
             curItem.qty = curItem.qty + delta;
             if (curItem.qty <= 0) table.items.splice(idx, 1);
             else if (curItem.sentQty > curItem.qty) curItem.sentQty = curItem.qty;
+            recordVoidAuditLog({
+              tableName: table.name,
+              itemsSummary: `${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}`,
+              reason,
+              pinRole
+            });
             saveState(true, table.id, false);
             renderCart();
             renderInlineTableStrip();
@@ -3556,7 +3671,7 @@
             if (typeof dispatchVoidTicketsToPrinters === 'function') {
               await dispatchVoidTicketsToPrinters(table.name, [snapshotItem], reason);
             }
-            notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូប (បញ្ជាក់ PIN)!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+            notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូប (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
           }
         });
         return;
@@ -3941,14 +4056,21 @@
       const snapshotItems = JSON.parse(JSON.stringify(table.items));
       const allSummary = snapshotItems.map(i => `${i.name} ×${i.qty}`).join(', ');
       openDeletePinModal({
-        title: '🔒 លុបកន្ត្រកតុទាំងមូល (ត្រូវការ PIN)',
+        title: '❌ លុបកន្ត្រកតុទាំងមូល (Void PIN)',
         msg: `លុបមុខម្ហូបទាំងអស់ (${snapshotItems.length} មុខ) ក្នុង ${table.name} — នឹងព្រីនបុងឈូតចោល (VOID) ទៅចុងភៅតាមផ្នែកនីមួយៗ!`,
         showReason: true,
-        onApproved: async (reason) => {
+        pinScope: 'VOID',
+        onApproved: async (reason, pinRole) => {
           table.items = [];
           table.discountVal = 0;
           table.discountType = 'USD';
           table.billPrinted = false;
+          recordVoidAuditLog({
+            tableName: table.name,
+            itemsSummary: `[លុបតុទាំងមូល] ${allSummary}`,
+            reason: reason || 'លុបតុទាំងមូល',
+            pinRole
+          });
           saveState(true, table.id, false);
           renderCart();
           renderInlineTableStrip();
@@ -3957,7 +4079,7 @@
           if (typeof dispatchVoidTicketsToPrinters === 'function') {
             await dispatchVoidTicketsToPrinters(table.name, snapshotItems, reason || 'លុបតុទាំងមូល');
           }
-          notifyOwnerTelegramSilent(`❌ លុបកន្ត្រកតុទាំងមូល (បញ្ជាក់ PIN)!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n📋 មុខម្ហូប: ${allSummary}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          notifyOwnerTelegramSilent(`❌ លុបកន្ត្រកតុទាំងមូល (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n📋 មុខម្ហូប: ${allSummary}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
         }
       });
     }
@@ -4230,9 +4352,10 @@
         return;
       }
       openDeletePinModal({
-        title: '🔒 លុបតុចេញពីប្រព័ន្ធ (ត្រូវការ PIN)',
-        msg: `បញ្ចូលលេខកូដ PIN ដើម្បីបញ្ជាក់ការលុប "${tbl.name}" ចេញពីបញ្ជីតុ។`,
+        title: '👑 លុបតុចេញពីប្រព័ន្ធ (Admin PIN)',
+        msg: `បញ្ចូលលេខកូដ Admin PIN ដើម្បីបញ្ជាក់ការលុប "${tbl.name}" ចេញពីបញ្ជីតុ។`,
         showReason: false,
+        pinScope: 'ADMIN',
         onApproved: () => {
           state.tables = state.tables.filter(x => x.id !== tableId);
           if (ui.activeTableId === tableId && state.tables[0]) {
@@ -5094,7 +5217,7 @@
         document.addEventListener(evt, () => AdminAuth.touchActivity(), { passive: true });
       });
       setInterval(() => {
-        if (!AdminAuth.isUnlocked() && ['menu', 'settings'].includes(ui.activeTab)) {
+        if (!AdminAuth.isUnlocked() && ['dashboard', 'menu', 'settings'].includes(ui.activeTab)) {
           updateRoleUI();
           switchTab('pos');
           showToast('🔒 បានចាក់សោផ្ទាំងម្ចាស់ហាងស្វ័យប្រវត្តិ (មិនប្រើលើស ១៥ នាទី)', 'info');
@@ -5545,6 +5668,9 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   if (sInfo.shopQR && state.settings.shopQR !== sInfo.shopQR) { state.settings.shopQR = sInfo.shopQR; changed = true; }
   if (parseFloat(sSet.exchangeRate) >= 1000 && state.settings.exchangeRate !== parseFloat(sSet.exchangeRate)) {
     state.settings.exchangeRate = parseFloat(sSet.exchangeRate); changed = true;
+  }
+  if (typeof sSet.voidPinHash2in1 === 'string' && sSet.voidPinHash2in1.startsWith('sha256:')) {
+    if (state.settings.voidPinHash !== sSet.voidPinHash2in1) { state.settings.voidPinHash = sSet.voidPinHash2in1; delete state.settings.voidPin; changed = true; }
   }
   if (typeof sSet.storePinHash2in1 === 'string' && sSet.storePinHash2in1.startsWith('sha256:')) {
     if (state.settings.adminPinHash !== sSet.storePinHash2in1) {
@@ -7346,6 +7472,12 @@ function openCheckBillPreview() {
     showToast('តុនេះមិនទាន់មានមុខម្ហូបសម្រាប់ពិនិត្យតម្លៃទេ!', 'info');
     return;
   }
+  const missingHpCb = findMissingHotPotNoodleItem(table.items);
+  if (missingHpCb) {
+    showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHpCb.name}" មុនព្រីនបុងជូនភ្ញៀវ!`, 'error');
+    scrollToCart();
+    return;
+  }
   const totals = calcCartTotals(table.items, true);
   const previewInv = {
     id: 'PRE-' + Date.now().toString().slice(-4),
@@ -8518,6 +8650,7 @@ function renderDashboard() {
   if (!s.invs.length) {
     tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-cream/40">មិនមានវិក្កយបត្រក្នុងកំឡុងពេលនេះទេ</td></tr>`;
     if (pager) pager.classList.add('hidden');
+    renderDashboardVoidLogs();
     return;
   }
   const lim = ui.dashInvoicesLimit || 50;
@@ -8540,6 +8673,32 @@ function renderDashboard() {
         <button onclick="voidInvoice('${escJs(inv.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs hover:bg-red-500/20">លុប</button>
       </td>
     </tr>`).join('');
+  renderDashboardVoidLogs();
+}
+
+function renderDashboardVoidLogs() {
+  const tbody = document.getElementById('dash-void-tbody');
+  const cntEl = document.getElementById('dash-void-count');
+  if (!tbody) return;
+  const logs = (Array.isArray(state.voidLogs) ? state.voidLogs : []).filter(v => filterByDate(v.date));
+  if (cntEl) cntEl.textContent = `${logs.length} ដង`;
+  if (!logs.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="p-5 text-center text-cream/40">គ្មានប្រវត្តិលុបមុខម្ហូបក្នុងកំឡុងពេលនេះទេ ✓</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = logs.slice(0, 60).map(v => {
+    const dtStr = new Date(v.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const roleBadge = v.pinRole === 'ADMIN_PIN'
+      ? '<span class="px-2 py-0.5 rounded bg-gold/20 text-goldBright text-[10px] font-bold">👑 Admin PIN</span>'
+      : '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">❌ Void PIN</span>';
+    return `<tr class="hover:bg-white/5">
+      <td class="p-3 text-cream/70 whitespace-nowrap">${escHtml(dtStr)}</td>
+      <td class="p-3 font-bold text-cream whitespace-nowrap">${escHtml(v.tableName)}</td>
+      <td class="p-3 text-red-200 font-semibold">${escHtml(v.itemsSummary)}</td>
+      <td class="p-3 text-cream/75">${escHtml(v.reason || '—')}</td>
+      <td class="p-3 text-right whitespace-nowrap">${roleBadge}</td>
+    </tr>`;
+  }).join('');
 }
 
 function reprintInvoice(id) {
@@ -9873,6 +10032,7 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     quickNotePresets: state.settings.quickNotePresets,
     exchangeRate: state.settings.exchangeRate,
     storePinHash2in1: state.settings.adminPinHash || '',
+    voidPinHash2in1: state.settings.voidPinHash || '',
     bakongId: state.settings.bakongId,
     bakongName: state.settings.bakongName,
     soldOutIds2in1: Array.isArray(state.settings.soldOutIds) ? state.settings.soldOutIds : [],
@@ -9957,6 +10117,7 @@ function renderSettings() {
   document.getElementById('set-bakong-name').value = s.bakongName || '';
   document.getElementById('set-rate').value = s.exchangeRate || 4000;
   const pinEl = document.getElementById('set-pin'); if (pinEl) pinEl.value = '';
+  const vPinEl = document.getElementById('set-void-pin'); if (vPinEl) vPinEl.value = '';
   document.getElementById('set-bridge-url').value = s.bridgeUrl || 'http://localhost:9100/print';
   ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
     document.getElementById('set-pr-' + st).value = s.printers[st] || '';
@@ -10043,14 +10204,34 @@ async function saveSettings(silent = false) {
   state.settings.exchangeRate = rawRate;
   const prevPinHash = state.settings.adminPinHash || '';
   const newPinRaw = (document.getElementById('set-pin')?.value || '').trim();
+  const newVoidPinRaw = (document.getElementById('set-void-pin')?.value || '').trim();
+  if (newPinRaw && newVoidPinRaw && newPinRaw === newVoidPinRaw) {
+    showToast('⚠️ សូមដាក់លេខកូដ Admin PIN និងលេខកូដលុបមី (Void PIN) ឱ្យខុសគ្នា ដើម្បីកុំឱ្យបុគ្គលិកចូល Admin បាន!', 'error');
+    return;
+  }
   if (newPinRaw) {
     if (newPinRaw.length < 4) {
-      showToast('⚠️ លេខកូដ PIN ត្រូវមានយ៉ាងតិច ៤ ខ្ទង់!', 'error');
+      showToast('⚠️ លេខកូដ Admin PIN ត្រូវមានយ៉ាងតិច ៤ ខ្ទង់!', 'error');
       return;
     }
     state.settings.adminPinHash = await AdminAuth.hashPin(newPinRaw);
     delete state.settings.adminPin;
     document.getElementById('set-pin').value = '';
+  }
+  if (newVoidPinRaw) {
+    if (newVoidPinRaw.length < 4) {
+      showToast('⚠️ លេខកូដលុបមី (Void PIN) ត្រូវមានយ៉ាងតិច ៤ ខ្ទង់!', 'error');
+      return;
+    }
+    const checkSameAsAdmin = await AdminAuth.verifyPinOnly(newVoidPinRaw);
+    if (checkSameAsAdmin && checkSameAsAdmin.ok) {
+      showToast('⚠️ លេខកូដលុបមី (Void PIN) មិនគួរដូច Admin PIN ទេ — សូមដាក់លេខផ្សេង!', 'error');
+      return;
+    }
+    state.settings.voidPinHash = await AdminAuth.hashPin(newVoidPinRaw);
+    delete state.settings.voidPin;
+    const vInp = document.getElementById('set-void-pin');
+    if (vInp) vInp.value = '';
   }
   state.settings.bridgeUrl = document.getElementById('set-bridge-url').value.trim();
   ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
@@ -10140,6 +10321,7 @@ function importBackupJSON(e) {
         invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         kitchenQueue: Array.isArray(parsed.kitchenQueue) ? parsed.kitchenQueue : [],
+        voidLogs: Array.isArray(parsed.voidLogs) ? parsed.voidLogs : [],
         settings: mergedSettings,
         pendingSync: {
           orders: Array.isArray(ps.orders) ? ps.orders : [],
@@ -11021,6 +11203,10 @@ function importBackupJSON(e) {
 ];
 
   async function installRecommended2UnitMenu() {
+    if (!isAdminUnlocked()) {
+      toast('🔒 ត្រូវការបើកសោ Admin PIN ជាមុនសិនដើម្បីរៀបចំម៉ឺនុយ ៤៩ មុខ!', 'error');
+      return;
+    }
     const st = getState();
     if (!st || !Array.isArray(st.menu)) {
       toast('⚠️ រកមិនឃើញបញ្ជីម៉ឺនុយក្នុង POS ទេ!', 'error');
@@ -11167,7 +11353,7 @@ function importBackupJSON(e) {
       return;
     }
     closeOverlayModal();
-    const modal = createOverlayModal('❌ លុបមុខម្ហូប + ព្រីនបុងឈូតចោលទៅផ្ទះបាយ (ត្រូវការ PIN ម្ចាស់ហាង)');
+    const modal = createOverlayModal('❌ លុបមុខម្ហូប + ព្រីនបុងឈូតចោលទៅផ្ទះបាយ (លេខកូដលុបមី Void PIN)');
     let selectedIdx = 0;
     let enteredPin = '';
 
@@ -11190,9 +11376,9 @@ function importBackupJSON(e) {
           <input id="wk-void-reason" placeholder="មូលហេតុលុប (ឧ. ភ្ញៀវដូរមុខម្ហូប / ច្រឡំមី)" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 text-white text-xs" />
 
           ${isAdminUnlocked()
-            ? '<div class="text-xs text-emerald-300 font-bold">🔓 ម្ចាស់ហាងបានបើកសោ PIN រួចហើយ — អាចចុចលុបបានភ្លាម</div>'
+            ? '<div class="text-xs text-emerald-300 font-bold">🔓 ម្ចាស់ហាងបានបើកសោ Admin រួចហើយ — អាចចុចលុបបានភ្លាម</div>'
             : `<div>
-                <div class="font-bold text-amber-300 mb-1.5">២. វាយលេខកូដ PIN ម្ចាស់ហាង (ដើម: 1234)</div>
+                <div class="font-bold text-amber-300 mb-1.5">២. វាយលេខកូដលុបមី (Void PIN — មិនអាចចូល Admin ទេ)</div>
                 <div class="text-center font-mono text-2xl tracking-widest py-2 mb-2 rounded-lg bg-black/60 border border-white/15">${enteredPin ? '•'.repeat(enteredPin.length) : '----'}</div>
                 <div class="grid grid-cols-3 gap-1.5 max-w-[240px] mx-auto">
                   ${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(function (k) {
@@ -11221,25 +11407,30 @@ function importBackupJSON(e) {
         };
       });
       modal.body.querySelector('#wk-confirm-void').onclick = async function () {
+        let usedRole = 'ADMIN_PIN';
         if (!isAdminUnlocked()) {
-          let pinOk = false;
           const auth = getAdminAuth();
-          if (auth && typeof auth.verifyAndUnlock === 'function') {
-            const res = await auth.verifyAndUnlock(enteredPin);
-            pinOk = Boolean(res && res.ok);
-            if (pinOk && typeof updateRoleUI === 'function') updateRoleUI();
-          } else {
-            pinOk = (enteredPin === '1234');
-          }
-          if (!pinOk) {
-            toast('❌ លេខកូដ PIN ម្ចាស់ហាងមិនត្រឹមត្រូវទេ!', 'error');
+          const res = (auth && typeof auth.verifyVoidPinOnly === 'function')
+            ? await auth.verifyVoidPinOnly(enteredPin)
+            : { ok: false, message: 'មិនអាចផ្ទៀងផ្ទាត់ PIN បានទេ!' };
+          if (!res || !res.ok) {
+            toast((res && res.message) || '❌ លេខកូដលុបមី (Void PIN) មិនត្រឹមត្រូវទេ!', 'error');
             enteredPin = '';
             render();
             return;
           }
+          usedRole = res.role || 'VOID_PIN';
         }
         const reason = (modal.body.querySelector('#wk-void-reason').value || '').trim();
         const removed = ref.items.splice(selectedIdx, 1)[0];
+        if (removed && typeof recordVoidAuditLog === 'function') {
+          recordVoidAuditLog({
+            tableName: ref.tableName,
+            itemsSummary: `${removed.name} ×${removed.qty || 1}${removed.note ? ' (' + removed.note + ')' : ''}`,
+            reason,
+            pinRole: usedRole
+          });
+        }
         saveStateSafely();
         if (removed) {
           await sendVoidTicketToStation(ref.tableName, removed, reason);
@@ -11267,7 +11458,7 @@ function importBackupJSON(e) {
     const busyTables = st.tables.filter(function (t) { return Array.isArray(t.items) && t.items.length > 0; });
     const activeRef = getActiveCartRef();
     const activeItems = (activeRef && activeRef.items) || [];
-    const activeTotalUsd = activeItems.reduce(function (s, i) { return s + (Number(i.price) || 0) * (Number(i.qty) || 1); }, 0);
+    const activeTotalUsd = activeItems.reduce(function (s, i) { return s + (typeof getItemLineTotal === 'function' ? getItemLineTotal(i) : ((Number(i.price) || 0) * (Number(i.qty) || 1))); }, 0);
 
     modal.body.innerHTML = `
       <div class="space-y-4 text-sm">
@@ -11330,6 +11521,9 @@ function importBackupJSON(e) {
       if (!Array.isArray(toTb.items)) toTb.items = [];
       toTb.items = toTb.items.concat(fromTb.items || []);
       fromTb.items = [];
+      fromTb.billPrinted = false;
+      toTb.billPrinted = false;
+      if (typeof markTableDirty === 'function') { markTableDirty(fromTb.id, false); markTableDirty(toTb.id, false); }
       if (u) u.activeTableId = toTb.id;
       saveStateSafely();
       toast('✅ បានផ្ទេរ / ផ្គួបតុជោគជ័យ!', 'success');
@@ -11351,6 +11545,12 @@ function importBackupJSON(e) {
           const it = activeRef.items.splice(idx, 1)[0];
           if (it) destTb.items.push(it);
         });
+        if (activeRef.container) activeRef.container.billPrinted = false;
+        destTb.billPrinted = false;
+        if (typeof markTableDirty === 'function') {
+          if (activeRef.container) markTableDirty(activeRef.container.id, false);
+          markTableDirty(destTb.id, false);
+        }
         saveStateSafely();
         toast('✅ បានបំបែកមុខម្ហូប ' + checked.length + ' មុខទៅ ' + (destTb.name || ('តុ ' + destTb.id)), 'success');
         closeOverlayModal();
@@ -11372,22 +11572,27 @@ function importBackupJSON(e) {
     let noodleExp = 0, hotpotExp = 0, totalExpUsd = 0;
 
     orders.forEach(function (o) {
-      const d = String(o.date || o.createdAt || o.time || '').slice(0, 10);
+      const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(o.date || o.createdAt || o.time) : String(o.date || o.createdAt || o.time || '').slice(0, 10);
       if (d && d !== todayStr) return;
       const tot = Number(o.total || o.grandTotal || 0);
       if (/aba|qr|khqr|bank/i.test(String(o.paymentMethod || o.payment || ''))) abaUsd += tot;
       else cashUsd += tot;
 
-      (o.items || []).forEach(function (it) {
-        const sub = (Number(it.price) || 0) * (Number(it.qty) || 1);
-        const isHp = String(it.businessUnit || '').toUpperCase() === 'HOTPOT' || /hot\s*pot|ស៊ីឈ័ន|គាវ/i.test(String(it.name || '') + ' ' + String(it.category || ''));
-        if (isHp) hotpotRev += sub;
-        else noodleRev += sub;
-      });
+      if (typeof o.noodlesTotal === 'number' || typeof o.hotpotTotal === 'number') {
+        noodleRev += Number(o.noodlesTotal) || 0;
+        hotpotRev += Number(o.hotpotTotal) || 0;
+      } else {
+        (o.items || []).forEach(function (it) {
+          const sub = (typeof getItemLineTotal === 'function') ? getItemLineTotal(it) : ((Number(it.price) || 0) * (Number(it.qty) || 1));
+          const isHp = String(it.businessUnit || '').toUpperCase() === 'HOTPOT' || /hot\s*pot|ស៊ីឈ័ន|គាវ/i.test(String(it.name || '') + ' ' + String(it.category || ''));
+          if (isHp) hotpotRev += sub;
+          else noodleRev += sub;
+        });
+      }
     });
 
     expenses.forEach(function (ex) {
-      const d = String(ex.date || ex.createdAt || '').slice(0, 10);
+      const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(ex.date || ex.createdAt) : String(ex.date || ex.createdAt || '').slice(0, 10);
       if (d && d !== todayStr) return;
       const amt = Number(ex.amount || 0);
       totalExpUsd += amt;
@@ -11633,6 +11838,10 @@ function importBackupJSON(e) {
   }
 
   function openPayrollModal() {
+    if (!isAdminUnlocked()) {
+      toast('🔒 បញ្ជីប្រាក់ខែបុគ្គលិកសម្រាប់តែម្ចាស់ហាង (សូមបើកសោ Admin PIN)!', 'error');
+      return;
+    }
     closeOverlayModal();
     const data = loadPayroll();
     const modal = createOverlayModal('💼 បញ្ជីប្រាក់ខែបុគ្គលិក (ដូចទម្រង់ Excel សាខាបឹងឡាង)', true);
@@ -11756,14 +11965,14 @@ function importBackupJSON(e) {
   function openStaffSalesReportModal() {
     closeOverlayModal();
     const modal = createOverlayModal('📊 របាយការណ៍លក់ & ចំនួនចាន/កែវ (មិនកំណត់ថ្ងៃ • លាក់ដើមទុន/ចំណេញ)', true);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate() : new Date().toISOString().slice(0, 10);
     let fromDate = today;
     let toDate = today;
 
     function render() {
       const stObj = getState(); const orders = (stObj && Array.isArray(stObj.invoices)) ? stObj.invoices : ((stObj && Array.isArray(stObj.orders)) ? stObj.orders : []);
       const filtered = orders.filter(function (o) {
-        const d = String(o.date || o.createdAt || '').slice(0, 10);
+        const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(o.date || o.createdAt) : String(o.date || o.createdAt || '').slice(0, 10);
         if (!d) return true;
         return (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
       });
@@ -11774,7 +11983,7 @@ function importBackupJSON(e) {
       filtered.forEach(function (o) {
         (o.items || []).forEach(function (it) {
           const qty = Number(it.qty) || 1;
-          const sub = (Number(it.price) || 0) * qty;
+          const sub = (typeof getItemLineTotal === 'function') ? getItemLineTotal(it) : ((Number(it.price) || 0) * qty);
           grandUsd += sub;
           const isHp = String(it.businessUnit || '').toUpperCase() === 'HOTPOT' || /hot\s*pot|ស៊ីឈ័ន|គាវ/i.test(String(it.name || '') + ' ' + String(it.category || ''));
           if (isHp) hotpotUsd += sub;
@@ -11867,13 +12076,14 @@ function importBackupJSON(e) {
     const ref = getActiveCartRef();
     const items = (ref && ref.items) || [];
     const rate = getRate();
-    const totUsd = items.reduce(function (s, i) { return s + (Number(i.price) || 0) * (Number(i.qty) || 1); }, 0);
+    const totUsd = items.reduce(function (s, i) { return s + (typeof getItemLineTotal === 'function' ? getItemLineTotal(i) : ((Number(i.price) || 0) * (Number(i.qty) || 1))); }, 0);
     const w = window.open('', 'WuKongCustomerDisplay', 'width=860,height=640');
     if (!w) return;
     w.document.write('<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>WuKong Customer Display</title><style>body{margin:0;font-family:Kantumruy Pro,Leelawadee UI,sans-serif;background:#181412;color:#f5efe6;padding:28px;}h1{color:#fbbf24;margin:0 0 12px;}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #382e29;font-size:20px;}.tot{margin-top:20px;padding:18px;border-radius:16px;background:#261f1c;border:2px solid #f59e0b;display:flex;justify-content:space-between;font-size:28px;font-weight:900;color:#fbbf24;}</style></head><body>');
     w.document.write('<h1>🍜 សូមស្វាគមន៍ — ' + esc(ref ? ref.tableName : 'WuKong POS') + '</h1>');
     items.forEach(function (it) {
-      w.document.write('<div class="row"><span>' + (it.qty || 1) + ' x ' + esc(it.name) + '</span><span>' + fmtUsd((Number(it.price) || 0) * (Number(it.qty) || 1)) + '</span></div>');
+      const lineU = (typeof getItemLineTotal === 'function') ? getItemLineTotal(it) : ((Number(it.price) || 0) * (Number(it.qty) || 1));
+      w.document.write('<div class="row"><span>' + (it.qty || 1) + ' x ' + esc(it.name) + '</span><span>' + fmtUsd(lineU) + '</span></div>');
     });
     w.document.write('<div class="tot"><span>សរុបត្រូវបង់</span><span>' + fmtUsd(totUsd) + ' / ' + fmtKhr(totUsd * rate) + '</span></div></body></html>');
     w.document.close();
@@ -11946,7 +12156,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v59</span>
+          <span>⚡ WuKong POS Pro v60</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -11955,7 +12165,7 @@ function importBackupJSON(e) {
           <button type="button" data-wk-act="tables" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">🪑 ផ្គួបតុ / ប្តូរតុ / បំបែកបុង</button>
           <button type="button" data-wk-act="closing" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📋 បិទបញ្ជីប្រចាំថ្ងៃ (ទម្រង់ Excel)</button>
           <button type="button" data-wk-act="sales" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📊 របាយការណ៍លក់ & ចំនួនចាន (Staff)</button>
-          <button type="button" data-wk-act="payroll" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">💼 បញ្ជីប្រាក់ខែបុគ្គលិក (Excel)</button>
+          <button type="button" data-wk-act="payroll" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">🔒 បញ្ជីប្រាក់ខែបុគ្គលិក (Admin)</button>
           <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
           <button type="button" data-wk-act="easyprinter" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(16,185,129,0.45);background:#122922;color:#6ee7b7;font-weight:700;font-size:12px;cursor:pointer;">✨ ភ្ជាប់ម៉ាស៊ីនព្រីនងាយៗ (USB+LAN)</button>
           <button type="button" data-wk-act="backup" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:#2a2219;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">💾 Backup ទិន្នន័យ POS (.json)</button>
@@ -11964,7 +12174,7 @@ function importBackupJSON(e) {
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
           </div>
           <button type="button" data-wk-act="tables70" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(16,185,129,0.45);background:transparent;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🪑 រៀបតុ 1–50 + ខ្ចប់ MV1–20</button>
-          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🧹 រៀបចំម៉ឺនុយ ៤៩ មុខ (ស៊ីឈ័ន + មីហឹរ)</button>
+          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🔒 រៀបចំម៉ឺនុយ ៤៩ មុខ (Admin)</button>
         </div>
       </div>
       <button type="button" id="wk-v50-toggle" title="ចុចដើម្បីបើក ឬ អូសដើម្បីរំកិលទីតាំង" style="padding:8px 13px;border-radius:999px;border:2px solid #f59e0b;background:rgba(36,28,23,0.94);color:#fbbf24;font-weight:800;font-size:12.5px;cursor:grab;box-shadow:0 6px 20px rgba(0,0,0,0.5);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">
