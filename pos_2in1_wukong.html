@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v63</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v64</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2546,7 +2546,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 63;
+    const APP_VERSION_NUM = 64;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2691,7 +2691,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=63', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=64', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3749,11 +3749,11 @@
     }
 
     let auditMirrorTimer = null;
-    function scheduleMirrorAuditLogsToBranchStore() {
-      if (!sb || !navigator.onLine || typeof enqueueBranchStoreSysUpdate !== 'function') return;
+    function scheduleMirrorAuditLogsToBranchStore(immediate = false) {
+      if (!sb || !navigator.onLine || typeof enqueueBranchStoreSysUpdate !== 'function') return Promise.resolve(false);
       clearTimeout(auditMirrorTimer);
-      auditMirrorTimer = setTimeout(() => {
-        const compact = (Array.isArray(state.auditLogs) ? state.auditLogs : []).slice(0, 120).map(a => ({
+      const runPush = () => {
+        const compact = (Array.isArray(state.auditLogs) ? state.auditLogs : []).slice(0, 150).map(a => ({
           id: a.id,
           date: a.date,
           timestamp: a.timestamp,
@@ -3767,7 +3767,7 @@
           afterKitchen: Boolean(a.afterKitchen),
           actor: a.actor || 'STAFF'
         }));
-        enqueueBranchStoreSysUpdate({
+        return enqueueBranchStoreSysUpdate({
           rpcParams: null,
           fallbackMutate: (curSys) => {
             const existing = Array.isArray(curSys.auditLogs2in1) ? curSys.auditLogs2in1 : [];
@@ -3776,28 +3776,20 @@
             compact.forEach(x => { if (x && x.id) byId.set(String(x.id), x); });
             curSys.auditLogs2in1 = Array.from(byId.values())
               .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
-              .slice(0, 150);
+              .slice(0, 180);
             return true;
           }
-        });
-      }, 900);
+        }).then((res) => Boolean(res && res.ok));
+      };
+      if (immediate) return runPush();
+      auditMirrorTimer = setTimeout(runPush, 700);
+      return Promise.resolve(true);
     }
 
     function pushSingleAuditLogCloud(entry) {
       if (!entry || !entry.id) return;
-      const payload = {
-        id: String(entry.id),
-        branch_id: BRANCH_ID,
-        action: String(entry.action || 'AUDIT'),
-        details: 'WK2IN1_AUDIT:' + JSON.stringify(entry),
-        timestamp: Number(entry.timestamp) || Date.now()
-      };
       if (sb && navigator.onLine) {
-        sbSafe(sb.from('pos_history_logs').upsert(payload, { onConflict: 'id' })).then(({ error }) => {
-          if (error) {
-            scheduleMirrorAuditLogsToBranchStore();
-          }
-        });
+        scheduleMirrorAuditLogsToBranchStore(false);
       } else {
         if (typeof ensurePendingSyncShape === 'function') ensurePendingSyncShape();
         if (state.pendingSync && Array.isArray(state.pendingSync.auditLogs)) {
@@ -5961,6 +5953,23 @@ function applyRemoteTablesSnapshot(sysObj) {
       changed = true;
     }
   }
+  if (Array.isArray(sysObj.auditLogs2in1) && sysObj.auditLogs2in1.length) {
+    if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
+    const seenIds = new Set(state.auditLogs.map(x => String(x && x.id)));
+    let addedAud = false;
+    sysObj.auditLogs2in1.forEach(a => {
+      if (a && a.id && !seenIds.has(String(a.id))) {
+        seenIds.add(String(a.id));
+        state.auditLogs.push(a);
+        addedAud = true;
+      }
+    });
+    if (addedAud) {
+      state.auditLogs.sort((a, b) => (Number(b.timestamp) || new Date(b.date).getTime() || 0) - (Number(a.timestamp) || new Date(a.date).getTime() || 0));
+      if (state.auditLogs.length > 500) state.auditLogs = state.auditLogs.slice(0, 500);
+      changed = true;
+    }
+  }
   const remoteMap = sysObj.openTables2in1;
   if (remoteMap && typeof remoteMap === 'object') {
     state.tables.forEach(t => {
@@ -6557,26 +6566,12 @@ async function flushOfflineSyncQueue(notify = false) {
     }
   }
 
-  if (state.pendingSync.auditLogs.length) {
-    const remainAudit = [];
-    let needMirror = false;
-    for (const entry of state.pendingSync.auditLogs) {
-      if (!entry || !entry.id) continue;
-      const payload = {
-        id: String(entry.id),
-        branch_id: BRANCH_ID,
-        action: String(entry.action || 'AUDIT'),
-        details: 'WK2IN1_AUDIT:' + JSON.stringify(entry),
-        timestamp: Number(entry.timestamp) || Date.now()
-      };
-      const { error } = await sbSafe(sb.from('pos_history_logs').upsert(payload, { onConflict: 'id' }));
-      if (error) { needMirror = true; }
-      else syncedCount++;
+  if (state.pendingSync.auditLogs.length && typeof scheduleMirrorAuditLogsToBranchStore === 'function') {
+    const okAud = await scheduleMirrorAuditLogsToBranchStore(true);
+    if (okAud) {
+      syncedCount += state.pendingSync.auditLogs.length;
+      state.pendingSync.auditLogs = [];
     }
-    if (needMirror && typeof scheduleMirrorAuditLogsToBranchStore === 'function') {
-      scheduleMirrorAuditLogsToBranchStore();
-    }
-    state.pendingSync.auditLogs = remainAudit;
   }
 
   if (dirtyTableIds.size > 0 || tableLayoutDirty) {
@@ -6618,7 +6613,7 @@ async function syncWuKongCloudData(notify = false) {
     const nowDt = new Date();
     const monthStartMs = new Date(nowDt.getFullYear(), nowDt.getMonth(), 1).getTime();
     const syncWindowStartMs = Math.min(monthStartMs, Date.now() - 35 * 24 * 60 * 60 * 1000);
-    const [storeRes, prodRes, ordRes, expRes, histRes] = await Promise.all([
+    const [storeRes, prodRes, ordRes, expRes] = await Promise.all([
       sb.from('branch_store').select('shop_info, sys_settings').eq('branch_id', BRANCH_ID).maybeSingle(),
       sb.from('pos_products').select('*').eq('branch_id', BRANCH_ID),
       sb.from('pos_orders')
@@ -6633,13 +6628,7 @@ async function syncWuKongCloudData(notify = false) {
         .eq('branch_id', BRANCH_ID)
         .gte('timestamp', syncWindowStartMs)
         .order('timestamp', { ascending: false })
-        .limit(1000),
-      sbSafe(sb.from('pos_history_logs')
-        .select('id, action, details, timestamp')
-        .eq('branch_id', BRANCH_ID)
-        .gte('timestamp', syncWindowStartMs)
-        .order('timestamp', { ascending: false })
-        .limit(300))
+        .limit(1000)
     ]);
 
     ensurePendingSyncShape();
@@ -6834,35 +6823,6 @@ async function syncWuKongCloudData(notify = false) {
       mirrorArr.forEach(a => {
         if (a && a.id && !audById.has(String(a.id))) audById.set(String(a.id), a);
       });
-      if (histRes && !histRes.error && Array.isArray(histRes.data)) {
-        histRes.data.forEach(row => {
-          const det = String(row.details || '');
-          if (det.startsWith('WK2IN1_AUDIT:')) {
-            try {
-              const parsed = JSON.parse(det.slice('WK2IN1_AUDIT:'.length));
-              if (parsed && parsed.id && !audById.has(String(parsed.id))) {
-                audById.set(String(parsed.id), parsed);
-              }
-            } catch (_) {}
-          } else if (row.id && !audById.has(String(row.id))) {
-            const ts = Number(row.timestamp) || Date.now();
-            audById.set(String(row.id), {
-              id: String(row.id),
-              date: new Date(ts).toISOString(),
-              timestamp: ts,
-              category: /void|del|លុប/i.test(String(row.action || det)) ? 'VOID' : 'EDIT',
-              action: String(row.action || 'LOG'),
-              title: String(row.action || 'សកម្មភាព'),
-              target: BRANCH_ID,
-              details: det,
-              reason: '',
-              amount: 0,
-              afterKitchen: false,
-              actor: 'ADMIN_PIN'
-            });
-          }
-        });
-      }
       state.auditLogs = Array.from(audById.values())
         .sort((a, b) => (Number(b.timestamp) || new Date(b.date).getTime() || 0) - (Number(a.timestamp) || new Date(a.date).getTime() || 0))
         .slice(0, 500);
@@ -12987,7 +12947,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v63</span>
+          <span>⚡ WuKong POS Pro v64</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
