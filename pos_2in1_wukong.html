@@ -398,7 +398,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v58</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v59</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1132,11 +1132,11 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
               <h3 class="font-bold text-sm text-gold">🖨️ កំណត់ម៉ាស៊ីនព្រីនទាំង ៥ (Windows Printers)</h3>
               <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="openEasyPrinterWizard()" class="text-xs px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-sky-500 text-bgMain font-extrabold hover:opacity-95 shadow">
+                  ✨ ភ្ជាប់ម៉ាស៊ីនព្រីនងាយៗ (USB+LAN)
+                </button>
                 <button type="button" onclick="applySinglePrinterToAllStations()" title="ដាក់ឈ្មោះម៉ាស៊ីន Cashier ទៅគ្រប់ស្ថានីយ៍ទាំង ៥" class="text-xs px-2.5 py-1 rounded-lg bg-goldBright/20 text-goldBright border border-goldBright/40 hover:bg-goldBright/30 font-bold">
                   🖨️ ប្រើម៉ាស៊ីនតែ ១ ទាំងអស់
-                </button>
-                <button onclick="loadInstalledPrinters(true)" class="text-xs px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 hover:bg-sky-500/30">
-                  🔍 រកម៉ាស៊ីនព្រីន
                 </button>
                 <button onclick="testAll5Printers()" class="text-xs px-2.5 py-1 rounded-lg bg-hotpot/20 text-hotpot border border-hotpot/30 hover:bg-hotpot/30">
                   តេស្តព្រីនទាំង ៥
@@ -1817,6 +1817,56 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: EASY 1-CLICK PRINTER CONNECT WIZARD (USB + LAN + MULTI-SUBNET) ==================== -->
+  <div id="modal-easy-printer" class="fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-bgCard border border-sky-400/40 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl max-h-[92vh] flex flex-col gap-3">
+      <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div>
+          <h3 class="font-extrabold text-goldBright text-base sm:text-lg">✨ ជំនួយការភ្ជាប់ម៉ាស៊ីនព្រីនងាយៗ (USB + LAN)</h3>
+          <p class="text-[11px] text-cream/65">ស្កេនរកម៉ាស៊ីនព្រីនអូតូ ➔ ចុច 🔊 តេស្តប៊ីប ឱ្យដឹងម៉ាស៊ីនណា ➔ ចុចដាក់ផ្នែក ១ ចុចជាការស្រេច!</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-easy-printer')" class="w-8 h-8 rounded-xl bg-bgPanel text-cream/75 hover:text-white font-bold">✕</button>
+      </div>
+
+      <!-- PC Network & Multi-Subnet Unlock Box -->
+      <div class="p-3 rounded-xl bg-sky-950/35 border border-sky-400/35 flex flex-col gap-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-sky-300">🌐 វង់ IP ដែល PC ស្គាល់៖</span>
+            <span id="epw-subnets" class="font-mono font-bold text-goldBright ml-1">កំពុងពិនិត្យ...</span>
+          </div>
+          <button type="button" id="epw-scan-btn" onclick="scanAllEasyPrinters()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-bgMain font-extrabold text-xs">
+            🔍 ស្កេនរក USB + LAN ឥឡូវ
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-sky-400/20">
+          <span class="text-[11px] text-cream/75">ម៉ាស៊ីន LAN ខុសវង់ IP (ឧ. <code class="text-amber-300">192.168.0.114</code> / <code class="text-amber-300">192.168.123.100</code>)?</span>
+          <div class="flex flex-1 min-w-[210px] gap-1.5">
+            <input id="epw-unlock-ip" type="text" placeholder="វាយ IP ពី Self-Test (ឬទុកទទេដើម្បីបើក .0/.1/.123)" class="flex-1 bg-bgPanel border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-cream focus:outline-none focus:border-sky-400" />
+            <button type="button" id="epw-unlock-btn" onclick="unlockEasyPrinterSubnets()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-bgMain font-extrabold text-xs whitespace-nowrap">
+              🔓 ដោះសោវង់ IP
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current 5-Station Assignment Summary -->
+      <div id="epw-current-stations" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px]"></div>
+
+      <!-- Scanned Printers List -->
+      <div id="epw-status-line" class="text-xs font-bold text-emerald-300 px-1">⏳ ចុច «🔍 ស្កេនរក USB + LAN ឥឡូវ» ដើម្បីចាប់ផ្តើម...</div>
+      <div id="epw-printers-list" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1 min-h-[160px]"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <span class="text-[11px] text-cream/55">💡 គន្លឹះ៖ បើ IP ២ ម៉ាស៊ីនជាន់លេខដូចគ្នា (ឧ. .1.87 ដូចគ្នា) សូមដក ១ ចេញសិន រួចចុច 🌐 កែ IP ឱ្យខុសគ្នា។</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modal-easy-printer')" class="px-4 py-2 rounded-xl bg-bgPanel text-cream/80 text-xs font-bold">បិទ</button>
+          <button type="button" onclick="saveEasyPrinterWizardAndClose()" class="px-4 py-2 rounded-xl bg-goldBright text-bgMain font-extrabold text-xs">💾 រក្សាទុក & Sync Cloud</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: MANDATORY DELETE PIN + VOID REASON ==================== -->
   <div id="modal-delete-pin" class="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-red-500/45 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
@@ -2302,7 +2352,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 58;
+    const APP_VERSION_NUM = 59;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2447,7 +2497,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=58', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=59', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -7869,6 +7919,209 @@ async function loadInstalledPrinters(notify = false) {
   }
 }
 
+// ==================== EASY 1-CLICK PRINTER CONNECT WIZARD (USB + LAN + MULTI-SUBNET) ====================
+let epwFoundPrinters = [];
+
+function renderEasyWizardCurrentStations() {
+  const box = document.getElementById('epw-current-stations');
+  if (!box) return;
+  const defs = [
+    { key: 'CASHIER', label: '1. Cashier', icon: '🧾' },
+    { key: 'DRINKS',  label: '2. Drinks',  icon: '🥤' },
+    { key: 'NOODLES', label: '3. Noodles', icon: '🍜' },
+    { key: 'SNACKS',  label: '4. Snacks',  icon: '🥟' },
+    { key: 'HOTPOT',  label: '5. Hot Pot', icon: '🍲' }
+  ];
+  box.innerHTML = defs.map(d => {
+    const val = String((state.settings && state.settings.printers && state.settings.printers[d.key]) || '').trim();
+    return `<div class="p-2 rounded-xl bg-bgPanel border border-white/10 min-w-0">
+      <div class="text-cream/70 font-bold truncate">${d.icon} ${d.label}</div>
+      <div class="font-mono text-[10.5px] font-extrabold text-goldBright truncate mt-0.5" title="${escHtml(val || 'មិនទាន់ដាក់')}">${escHtml(val || '—')}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderEasyWizardList() {
+  const box = document.getElementById('epw-printers-list');
+  if (!box) return;
+  if (!epwFoundPrinters.length) {
+    box.innerHTML = `<div class="text-center py-8 text-xs text-cream/55 bg-bgPanel/50 rounded-xl border border-white/5 px-4">
+      រកមិនទាន់ឃើញម៉ាស៊ីនព្រីនទេ — ពិនិត្យថាបានដោតភ្លើង + ខ្សែ LAN/USB រួចចុច <b>«🔍 ស្កេនរក USB + LAN ឥឡូវ»</b><br>
+      <span class="text-amber-300 mt-1 inline-block">បើម៉ាស៊ីន LAN មាន IP ខុសវង់ (ឧ. 192.168.0.114 ឬ 192.168.123.100) សូមចុច <b>«🔓 ដោះសោវង់ IP»</b> ខាងលើ!</span>
+    </div>`;
+    return;
+  }
+  const stationBtns = [
+    { key: 'CASHIER', lbl: '1.Cashier' },
+    { key: 'DRINKS',  lbl: '2.Drinks' },
+    { key: 'NOODLES', lbl: '3.Noodles' },
+    { key: 'SNACKS',  lbl: '4.Snacks' },
+    { key: 'HOTPOT',  lbl: '5.HotPot' }
+  ];
+  const curPrinters = (state.settings && state.settings.printers) || {};
+
+  box.innerHTML = epwFoundPrinters.map(p => {
+    const isLan = p.type === 'LAN';
+    const badge = isLan
+      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-extrabold">🟢 LAN Online</span>'
+      : '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-extrabold">🔌 USB Windows</span>';
+    return `
+      <div class="p-3 rounded-xl bg-bgPanel border border-white/10 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono font-extrabold text-sm text-cream truncate">${escHtml(p.target)}</span>
+            ${badge}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${isLan ? `<button type="button" onclick="window.open('http://${escJs(p.target)}','_blank')" title="បើកទំព័រកែ IP ម៉ាស៊ីនព្រីន" class="px-2.5 py-1 rounded-lg bg-bgCard border border-white/15 text-sky-300 text-xs font-bold hover:border-sky-400">🌐 កែ IP</button>` : ''}
+            <button type="button" onclick="testSingleEasyPrinter('${escJs(p.target)}')" class="px-3 py-1 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold hover:bg-amber-500/35">
+              🔊 តេស្តប៊ីប (រកម៉ាស៊ីន)
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-cream/60 mr-0.5">ដាក់ឱ្យផ្នែក៖</span>
+          ${stationBtns.map(sbItem => {
+            const assigned = String(curPrinters[sbItem.key] || '').trim().toLowerCase() === String(p.target).trim().toLowerCase();
+            return `<button type="button" onclick="assignEasyPrinterToStation('${escJs(p.target)}', '${sbItem.key}')"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${assigned ? 'bg-emerald-500 text-bgMain shadow' : 'bg-bgCard border border-white/15 text-cream/85 hover:border-goldBright'}">
+              ${assigned ? '✓ ' : ''}${sbItem.lbl}
+            </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function assignEasyPrinterToStation(target, stationKey) {
+  if (!state.settings.printers) state.settings.printers = {};
+  state.settings.printers[stationKey] = target;
+  const inp = document.getElementById('set-pr-' + stationKey);
+  if (inp) inp.value = target;
+  saveState(false);
+  renderEasyWizardCurrentStations();
+  renderEasyWizardList();
+  showToast(`✅ បានភ្ជាប់ ${target} ទៅផ្នែក ${stationKey} រួចរាល់!`, 'success');
+}
+
+async function testSingleEasyPrinter(target) {
+  const stEl = document.getElementById('epw-status-line');
+  if (stEl) stEl.textContent = `⏳ កំពុងបាញ់តេស្ត + ប៊ីប ទៅ ${target}... (ស្តាប់សំឡេងប៊ីបលើម៉ាស៊ីនព្រីន!)`;
+  const r = await sendToLocalPrintBridge({
+    type: 'TEST_PRINT',
+    singleTest: true,
+    beep: true,
+    printer: target,
+    html: `<div style="text-align:center;border:2px solid #000;padding:8px;font-family:'Kantumruy Pro',sans-serif;color:#000;">
+      <div style="font-size:16px;font-weight:900;">WUKONG EASY CONNECT</div>
+      <div style="font-size:18px;font-weight:900;margin:6px 0;">${escHtml(target)}</div>
+      <div style="font-size:13px;font-weight:700;">ភ្ជាប់ជោគជ័យ 100% ✓</div>
+    </div>`,
+    text: 'WUKONG TEST ' + target
+  });
+  if (r && r.ok) {
+    if (stEl) stEl.textContent = `✅ តេស្តជោគជ័យ (${target}) — ម៉ាស៊ីនណាដែលឮប៊ីប & ចេញក្រដាស ចុចរើសផ្នែកឱ្យវាខាងក្រោម!`;
+    showToast(`✅ ម៉ាស៊ីន ${target} ព្រីន + ប៊ីប ជោគជ័យ!`, 'success');
+  } else {
+    if (stEl) stEl.textContent = `⚠️ មិនអាចភ្ជាប់ ${target} បានទេ: ${(r && r.error) || 'Offline'}`;
+  }
+}
+
+async function scanAllEasyPrinters() {
+  const base = getBridgeBaseUrl();
+  const stEl = document.getElementById('epw-status-line');
+  const btn = document.getElementById('epw-scan-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ កំពុងស្កេន...'; }
+  if (stEl) stEl.textContent = '🔍 កំពុងស្កេនរកម៉ាស៊ីនព្រីន USB និង LAN គ្រប់វង់ក្នុងហាង (២–៣ វិនាទី)...';
+
+  await checkPrintBridge(false);
+  if (!ui.bridgeConnected) {
+    if (stEl) stEl.textContent = '⚠️ សូមបើក WuKong POS លើកុំព្យូទ័រ Cashier (Desktop App .exe) ដើម្បីស្កេន USB និង LAN!';
+    if (btn) { btn.disabled = false; btn.textContent = '🔍 ស្កេនរក USB + LAN ឥឡូវ'; }
+    renderEasyWizardList();
+    return;
+  }
+
+  try {
+    const [prRes, lanRes] = await Promise.all([
+      fetch(`${base}/printers`).then(r => r.json()).catch(() => ({ printers: [] })),
+      fetch(`${base}/scan-lan`).then(r => r.json()).catch(() => ({ found: [], subnets: [] }))
+    ]);
+    const snEl = document.getElementById('epw-subnets');
+    if (snEl && Array.isArray(lanRes.subnets) && lanRes.subnets.length) {
+      snEl.textContent = lanRes.subnets.map(s => s + '.x').join(' , ');
+    }
+    const lanIps = Array.isArray(lanRes.found) ? lanRes.found : [];
+    const winPrinters = Array.isArray(prRes.printers) ? prRes.printers : [];
+    const usbThermal = winPrinters.filter(p => !/^\d+\.\d+\.\d+\.\d+$/.test(p) && /80mm|pos|xp-|xprinter|antech|thermal|receipt|epson|datap/i.test(p));
+    const otherUsb = winPrinters.filter(p => !/^\d+\.\d+\.\d+\.\d+$/.test(p) && !usbThermal.includes(p) && !/onenote|pdf|xps|fax/i.test(p));
+
+    epwFoundPrinters = [
+      ...usbThermal.map(t => ({ target: t, type: 'USB' })),
+      ...lanIps.map(ip => ({ target: ip, type: 'LAN' })),
+      ...otherUsb.map(t => ({ target: t, type: 'USB' }))
+    ];
+    renderEasyWizardCurrentStations();
+    renderEasyWizardList();
+    if (stEl) {
+      stEl.textContent = epwFoundPrinters.length
+        ? `✅ រកឃើញម៉ាស៊ីនព្រីន ${epwFoundPrinters.length} គ្រឿង (USB ${usbThermal.length + otherUsb.length}, LAN ${lanIps.length}) — ចុច 🔊 តេស្តប៊ីប ហើយរើសផ្នែក!`
+        : '⚠️ រកមិនឃើញម៉ាស៊ីនព្រីន LAN/USB ទេ — ពិនិត្យភ្លើង/ខ្សែ ឬចុច «🔓 ដោះសោវង់ IP» បើម៉ាស៊ីននៅវង់ IP ផ្សេង!';
+    }
+  } catch (e) {
+    if (stEl) stEl.textContent = '⚠️ ស្កេនមិនបានសម្រេច: ' + (e && e.message ? e.message : 'Error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔍 ស្កេនរក USB + LAN ឥឡូវ'; }
+  }
+}
+
+async function unlockEasyPrinterSubnets() {
+  const base = getBridgeBaseUrl();
+  const rawIp = (document.getElementById('epw-unlock-ip')?.value || '').trim();
+  const stEl = document.getElementById('epw-status-line');
+  const btn = document.getElementById('epw-unlock-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ កំពុងដោះសោ...'; }
+  if (stEl) stEl.textContent = '🔓 កំពុងសុំសិទ្ធិ Windows ដោះសោវង់ IP (.0.x, .1.x, .123.x' + (rawIp ? ', ' + rawIp : '') + ') — សូមចុច Yes...';
+  try {
+    const res = await fetch(`${base}/network/unlock-subnets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ip: rawIp })
+    }).then(r => r.json());
+    if (res && res.ok) {
+      const snEl = document.getElementById('epw-subnets');
+      if (snEl && Array.isArray(res.subnets)) snEl.textContent = res.subnets.map(s => s + '.x').join(' , ');
+      showToast('✅ បានដោះសោវង់ IP ជោគជ័យ! កំពុងស្កេនរកម៉ាស៊ីនព្រីន...', 'success');
+      await scanAllEasyPrinters();
+    } else {
+      if (stEl) stEl.textContent = '⚠️ ដោះសោមិនបានសម្រេច៖ ' + ((res && res.error) || 'សូមដំឡើង Desktop App v3.8.0 ឡើងទៅ');
+      showToast('⚠️ ត្រូវការ WuKong Desktop App v3.8.0 ដើម្បីដោះសោវង់ IP អូតូ', 'error');
+    }
+  } catch (_) {
+    if (stEl) stEl.textContent = '⚠️ ត្រូវការ WuKong Desktop App v3.8.0 លើ Windows PC ដើម្បីដោះសោវង់ IP អូតូ!';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔓 ដោះសោវង់ IP'; }
+  }
+}
+
+function saveEasyPrinterWizardAndClose() {
+  saveState(false);
+  if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+  if (ui.activeTab === 'settings' && typeof renderSettings === 'function') renderSettings();
+  closeModal('modal-easy-printer');
+  showToast('💾 បានរក្សាទុក និង Sync ម៉ាស៊ីនព្រីនទាំង ៥ ស្ថានីយ៍ជោគជ័យ!', 'success');
+}
+
+function openEasyPrinterWizard() {
+  if (!AdminAuth.isUnlocked()) {
+    showToast('🔒 សូមបើកសោម្ចាស់ហាង (PIN) ជាមុនសិន!', 'error');
+    return;
+  }
+  renderEasyWizardCurrentStations();
+  openModal('modal-easy-printer');
+  scanAllEasyPrinters();
+}
+
 async function checkPrintBridge(notify = false) {
   const liveBridgeInput = (ui.activeTab === 'settings') ? (document.getElementById('set-bridge-url')?.value || '').trim() : '';
   const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
@@ -11693,7 +11946,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v58</span>
+          <span>⚡ WuKong POS Pro v59</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -11704,6 +11957,7 @@ function importBackupJSON(e) {
           <button type="button" data-wk-act="sales" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📊 របាយការណ៍លក់ & ចំនួនចាន (Staff)</button>
           <button type="button" data-wk-act="payroll" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">💼 បញ្ជីប្រាក់ខែបុគ្គលិក (Excel)</button>
           <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
+          <button type="button" data-wk-act="easyprinter" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(16,185,129,0.45);background:#122922;color:#6ee7b7;font-weight:700;font-size:12px;cursor:pointer;">✨ ភ្ជាប់ម៉ាស៊ីនព្រីនងាយៗ (USB+LAN)</button>
           <button type="button" data-wk-act="backup" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:#2a2219;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">💾 Backup ទិន្នន័យ POS (.json)</button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <button type="button" data-wk-act="health" style="padding:7px;border-radius:9px;border:1px solid rgba(56,189,248,0.3);background:#172733;color:#7dd3fc;font-weight:700;font-size:11px;cursor:pointer;">📡 ឆែក LAN</button>
@@ -11853,6 +12107,7 @@ function importBackupJSON(e) {
       health: checkLanPrintersHealth,
       screen2: openCustomerDisplayWindow,
       ordersheet: function () { window.open('./wukong_order_sheet_a4.html', '_blank'); },
+      easyprinter: function () { if (typeof openEasyPrinterWizard === 'function') openEasyPrinterWizard(); },
       backup: function () { if (typeof exportBackupJSON === 'function') exportBackupJSON(); },
       tables70: function () { if (typeof installStandard70Tables === 'function') installStandard70Tables(); },
       menu2unit: installRecommended2UnitMenu

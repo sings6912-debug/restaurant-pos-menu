@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.7.0';
+const APP_ENGINE_VERSION = '3.8.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -625,42 +625,158 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 3000) {
   });
 }
 
-function scanLanPrinters() {
+function getLocalNetworkInfo() {
+  const ips = [];
   const subnets = new Set();
   const nets = os.networkInterfaces();
   for (const name of Object.keys(nets)) {
     for (const iface of nets[name] || []) {
-      if (iface.family === 'IPv4' && !iface.internal) {
+      if (iface.family === 'IPv4' && !iface.internal && !iface.address.startsWith('169.254.')) {
+        ips.push({ adapter: name, address: iface.address, netmask: iface.netmask || '255.255.255.0' });
         const parts = iface.address.split('.');
         if (parts.length === 4) subnets.add(`${parts[0]}.${parts[1]}.${parts[2]}`);
       }
     }
   }
+  return { ips, subnets: Array.from(subnets) };
+}
+
+function probeTcpPort(ip, port, timeoutMs = 380) {
+  return new Promise((resolve) => {
+    const sock = new net.Socket();
+    let finished = false;
+    const end = (ok) => {
+      if (finished) return;
+      finished = true;
+      try { sock.destroy(); } catch (_) {}
+      resolve(ok);
+    };
+    sock.setTimeout(timeoutMs);
+    sock.on('timeout', () => end(false));
+    sock.on('error', () => end(false));
+    sock.connect(port, ip, () => end(true));
+  });
+}
+
+async function scanLanPrinters(extraIps = []) {
+  const info = getLocalNetworkInfo();
+  const subnets = new Set(info.subnets);
   if (!subnets.size) subnets.add('192.168.1');
 
-  const tasks = [];
-  const found = [];
+  const candidates = [];
+  const seen = new Set();
+  const addCand = (ip) => {
+    if (ip && IP_REGEX.test(ip) && !seen.has(ip)) {
+      seen.add(ip);
+      candidates.push(ip);
+    }
+  };
+  (Array.isArray(extraIps) ? extraIps : []).forEach(addCand);
+  ['192.168.123.100', '192.168.0.114', '192.168.0.87', '192.168.1.87', '192.168.1.89', '192.168.1.90', '192.168.1.52', '192.168.1.100', '192.168.1.251'].forEach(addCand);
   for (const prefix of subnets) {
     for (let i = 1; i <= 254; i++) {
-      const ip = `${prefix}.${i}`;
-      tasks.push(new Promise((resolve) => {
-        const sock = new net.Socket();
-        let finished = false;
-        const end = (ok) => {
-          if (finished) return;
-          finished = true;
-          try { sock.destroy(); } catch (_) {}
-          if (ok && !found.includes(ip)) found.push(ip);
-          resolve();
-        };
-        sock.setTimeout(450);
-        sock.on('timeout', () => end(false));
-        sock.on('error', () => end(false));
-        sock.connect(9100, ip, () => end(true));
-      }));
+      addCand(`${prefix}.${i}`);
     }
   }
-  return Promise.all(tasks).then(() => found.sort());
+
+  const found = [];
+  const BATCH = 75;
+  for (let idx = 0; idx < candidates.length; idx += BATCH) {
+    const slice = candidates.slice(idx, idx + BATCH);
+    const res = await Promise.all(slice.map(async (ip) => (await probeTcpPort(ip, 9100, 380)) ? ip : null));
+    res.forEach((ip) => { if (ip && !found.includes(ip)) found.push(ip); });
+  }
+  return found.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function unlockWindowsMultiSubnets(requestedPrefixes = []) {
+  return new Promise((resolve, reject) => {
+    if (process.platform !== 'win32') {
+      return reject(new Error('មុខងារដោះសោវង់ IP ដំណើរការតែលើ Windows PC ប៉ុណ្ណោះ'));
+    }
+    const cleanPrefixes = [];
+    ['192.168.0', '192.168.1', '192.168.123', ...(Array.isArray(requestedPrefixes) ? requestedPrefixes : [])].forEach((raw) => {
+      const m = String(raw || '').trim().match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})(?:\.\d{1,3})?$/);
+      if (m && !cleanPrefixes.includes(m[1])) cleanPrefixes.push(m[1]);
+    });
+    if (!cleanPrefixes.length) return reject(new Error('គ្មានវង់ IP ត្រឹមត្រូវទេ'));
+
+    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const tmpPs1 = path.join(os.tmpdir(), `wukong_multisubnet_${stamp}.ps1`);
+    const tmpOut = path.join(os.tmpdir(), `wukong_multisubnet_${stamp}.txt`);
+    const prefixArrPs = cleanPrefixes.map((p) => `'${p}'`).join(', ');
+    const safeOut = tmpOut.replace(/'/g, "''");
+
+    const scriptBody = `
+$ErrorActionPreference = 'Stop'
+$logFile = '${safeOut}'
+try {
+  $cfg = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | Sort-Object { if ($_.InterfaceAlias -match 'Ethernet|LAN') { 0 } else { 1 } } | Select-Object -First 1
+  if (-not $cfg) {
+    $cfg = Get-NetIPConfiguration | Where-Object { $_.IPv4Address -ne $null -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1
+  }
+  if (-not $cfg) { throw 'No active network adapter found' }
+
+  $ifIdx = $cfg.InterfaceIndex
+  $alias = $cfg.InterfaceAlias
+  $primaryIp = ($cfg.IPv4Address | Select-Object -First 1).IPAddress
+  $prefixLen = ($cfg.IPv4Address | Select-Object -First 1).PrefixLength
+  if (-not $prefixLen) { $prefixLen = 24 }
+  $gw = if ($cfg.IPv4DefaultGateway) { $cfg.IPv4DefaultGateway.NextHop } else { $null }
+  $dns = @($cfg.DNSServer | Where-Object { $_.AddressFamily -eq 2 } | Select-Object -ExpandProperty ServerAddresses)
+  if (-not $dns -or $dns.Count -eq 0) { $dns = @('8.8.8.8', '1.1.1.1') }
+
+  $iface = Get-NetIPInterface -InterfaceIndex $ifIdx -AddressFamily IPv4
+  if ($iface.Dhcp -eq 'Enabled') {
+    Set-NetIPInterface -InterfaceIndex $ifIdx -AddressFamily IPv4 -Dhcp Disabled | Out-Null
+    $existingNow = Get-NetIPAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -eq $primaryIp }
+    if (-not $existingNow) {
+      if ($gw) {
+        New-NetIPAddress -InterfaceIndex $ifIdx -IPAddress $primaryIp -PrefixLength $prefixLen -DefaultGateway $gw -ErrorAction SilentlyContinue | Out-Null
+      } else {
+        New-NetIPAddress -InterfaceIndex $ifIdx -IPAddress $primaryIp -PrefixLength $prefixLen -ErrorAction SilentlyContinue | Out-Null
+      }
+    }
+    Set-DnsClientServerAddress -InterfaceIndex $ifIdx -ServerAddresses $dns -ErrorAction SilentlyContinue | Out-Null
+  }
+
+  $existingIps = @(Get-NetIPAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty IPAddress)
+  $existingSubnets = @($existingIps | ForEach-Object { ($_.Split('.')[0..2]) -join '.' })
+  $added = @()
+  $prefixes = @(${prefixArrPs})
+  foreach ($pf in $prefixes) {
+    if ($existingSubnets -contains $pf) { continue }
+    $cand = "$pf.200"
+    if ($existingIps -contains $cand) { $cand = "$pf.205" }
+    New-NetIPAddress -InterfaceIndex $ifIdx -IPAddress $cand -PrefixLength 24 -SkipAsSource $true -ErrorAction SilentlyContinue | Out-Null
+    $added += $cand
+  }
+  "OK|$alias|$primaryIp|" + ($added -join ',') | Set-Content -Path $logFile -Encoding UTF8
+} catch {
+  "ERR|" + $_.Exception.Message | Set-Content -Path $logFile -Encoding UTF8
+}
+`;
+    fs.writeFileSync(tmpPs1, scriptBody, 'utf8');
+    const safePs1 = tmpPs1.replace(/'/g, "''");
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Start-Process powershell.exe -ArgumentList '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${safePs1}"' -Verb RunAs -Wait`],
+      { windowsHide: true, timeout: 45000 },
+      (err) => {
+        let outTxt = '';
+        try { if (fs.existsSync(tmpOut)) outTxt = fs.readFileSync(tmpOut, 'utf8').trim(); } catch (_) {}
+        try { fs.unlinkSync(tmpPs1); } catch (_) {}
+        try { fs.unlinkSync(tmpOut); } catch (_) {}
+        if (err && !outTxt) {
+          return reject(new Error('អ្នកបានបោះបង់ផ្ទាំងអនុញ្ញាត Administrator (UAC) ឬមិនអាចកែបណ្តាញបានទេ'));
+        }
+        if (outTxt.startsWith('ERR|')) {
+          return reject(new Error(outTxt.slice(4)));
+        }
+        resolve({ raw: outTxt, network: getLocalNetworkInfo() });
+      }
+    );
+  });
 }
 
 function buildReceiptHtml(snippet, fontPx) {
@@ -977,6 +1093,16 @@ function buildPrinterManagerHtml() {
         <label class="btn-lbl btn-rs">⬆️ Restore (.json)<input type="file" accept=".json" style="display:none;" onchange="restoreCfg(event)" /></label>
       </div>
     </div>
+    <div class="bar" style="border-color:#0369a1;background:#0e1b24;">
+      <div style="font-size:12px;">
+        <div style="color:#7dd3fc;font-weight:800;">🌐 វង់ IP ដែលកុំព្យូទ័រស្គាល់៖ <span id="netSubnetsLbl" style="color:#fde68a;">កំពុងពិនិត្យ...</span></div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">បើម៉ាស៊ីនព្រីន LAN មាន IP ខុសវង់ (ឧ. 192.168.0.114 ឬ 192.168.123.100) ចុចដោះសោវង់ IP ១ ចុច!</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <input id="inpUnlockIp" placeholder="វាយ IP ពី Self-Test (បើខុសវង់)" style="width:185px;padding:6px 9px;font-size:12px;" />
+        <button class="btn-edit" onclick="unlockSubnets()">🔓 ដោះសោវង់ IP</button>
+      </div>
+    </div>
     <div id="editBanner" class="edit-banner">
       <span id="editBannerText">✏️ កំពុងកែម៉ាស៊ីនព្រីន...</span>
       <button class="btn-cancel" onclick="cancelEdit()">✕ បោះបង់ការកែ</button>
@@ -1000,8 +1126,15 @@ function buildPrinterManagerHtml() {
   </div><script>
     let winP=[], listP=[], editingId=null;
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+    function openWebIp(ip){ window.open('http://' + ip, '_blank'); }
     async function loadData(){
-      const [pr,cfg]=await Promise.all([fetch('/printers').then(r=>r.json()),fetch('/config').then(r=>r.json())]);
+      const [pr,cfg,net]=await Promise.all([
+        fetch('/printers').then(r=>r.json()),
+        fetch('/config').then(r=>r.json()),
+        fetch('/network-info').then(r=>r.json()).catch(()=>({subnets:[],ips:[]}))
+      ]);
+      const snEl=document.getElementById('netSubnetsLbl');
+      if(snEl) snEl.textContent=(net&&net.subnets&&net.subnets.length)?net.subnets.map(s=>s+'.x').join(' , '):'192.168.1.x';
       listP=pr.items||[];
       const savedTargets=listP.map(x=>x.target.toLowerCase());
       winP=(pr.printers||[]).filter(p=>!savedTargets.includes(p.toLowerCase()));
@@ -1014,7 +1147,7 @@ function buildPrinterManagerHtml() {
       winP.forEach(p=>{if(/80mm|pos|antech|xprinter/i.test(p)){h+='<div class="card"><div><b>'+esc(p)+'</b> <span class="badge">USB Windows</span></div><div><button class="btn-test" onclick="testP(\''+esc(p)+'\')">🔊 តេស្ត + ប៊ីប</button></div></div>';}});
       listP.forEach(p=>{
         const isEd = editingId && editingId === p.id;
-        h+='<div class="card '+(p.enabled===false?'off ':'')+(isEd?'editing':'')+'"><div><b>'+esc(p.label||p.target)+'</b> <span class="badge">'+esc(p.target)+'</span> '+(p.station?'<span class="badge badge-st">ភ្ជាប់: '+esc(p.station)+'</span>':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-edit" onclick="startEdit(\''+esc(p.id)+'\')">✏️ កែ</button><button class="btn-tog" onclick="toggleP(\''+esc(p.id)+'\')">'+(p.enabled===false?'▶️ បើកវិញ':'⏸️ បិទសិន')+'</button><button class="btn-test" onclick="testP(\''+esc(p.target)+'\')">🔊 តេស្ត</button><button class="btn-del" onclick="delP(\''+esc(p.target)+'\')">🗑️ លុប</button></div></div>';
+        h+='<div class="card '+(p.enabled===false?'off ':'')+(isEd?'editing':'')+'"><div><b>'+esc(p.label||p.target)+'</b> <span class="badge">'+esc(p.target)+'</span> '+(p.station?'<span class="badge badge-st">ភ្ជាប់: '+esc(p.station)+'</span>':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;">'+(/^\d+\.\d+\.\d+\.\d+$/.test(p.target)?'<button class="btn-bk" title="បើកទំព័រដូរ IP របស់ម៉ាស៊ីនព្រីន" onclick="openWebIp(\''+esc(p.target)+'\')">🌐 IP</button>':'')+'<button class="btn-edit" onclick="startEdit(\''+esc(p.id)+'\')">✏️ កែ</button><button class="btn-tog" onclick="toggleP(\''+esc(p.id)+'\')">'+(p.enabled===false?'▶️ បើកវិញ':'⏸️ បិទសិន')+'</button><button class="btn-test" onclick="testP(\''+esc(p.target)+'\')">🔊 តេស្ត</button><button class="btn-del" onclick="delP(\''+esc(p.target)+'\')">🗑️ លុប</button></div></div>';
       });
       document.getElementById('list').innerHTML=h||'<div style="font-size:13px;color:#aaa;">គ្មានម៉ាស៊ីនព្រីនទេ — ចុច ➕ ថែមម៉ាស៊ីន ឬ 🔍 ស្កេន LAN</div>';
     }
@@ -1082,10 +1215,27 @@ function buildPrinterManagerHtml() {
       document.getElementById('log').textContent=d.ok?('✅ ជោគជ័យ: '+d.info):('❌ បរាជ័យ: '+d.error);
     }
     async function scanLan(){
-      document.getElementById('log').textContent='🔍 កំពុងស្កេនរក IP LAN ក្នុងហាង (២ វិនាទី)...';
+      document.getElementById('log').textContent='🔍 កំពុងស្កេនរក IP LAN គ្រប់វង់ក្នុងហាង (២–៣ វិនាទី)...';
       const d=await fetch('/scan-lan').then(r=>r.json());
-      const found=d.found||[]; listP=d.items||listP; render();
-      document.getElementById('log').textContent=found.length?('✅ រកឃើញ IP LAN: '+found.join(', ')):'⚠️ រកមិនឃើញ IP LAN ថ្មីទេ (ពិនិត្យភ្លើង & ខ្សែ LAN)';
+      const found=d.found||[]; listP=d.items||listP;
+      if(d.subnets&&d.subnets.length){const snEl=document.getElementById('netSubnetsLbl'); if(snEl)snEl.textContent=d.subnets.map(s=>s+'.x').join(' , ');}
+      render();
+      document.getElementById('log').textContent=found.length?('✅ រកឃើញ IP LAN: '+found.join(', ')):'⚠️ រកមិនឃើញ IP LAN ថ្មីទេ — បើ IP ខុសវង់ សូមចុច «🔓 ដោះសោវង់ IP» រួចស្កេនម្តងទៀត!';
+    }
+    async function unlockSubnets(){
+      const rawIp=(document.getElementById('inpUnlockIp').value||'').trim();
+      document.getElementById('log').textContent='🔓 កំពុងសុំសិទ្ធិ Windows ដោះសោវង់ IP (.0.x, .1.x, .123.x'+(rawIp?', '+rawIp:'')+') — សូមចុច Yes...';
+      try{
+        const d=await fetch('/network/unlock-subnets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip:rawIp})}).then(r=>r.json());
+        if(d&&d.ok){
+          const snEl=document.getElementById('netSubnetsLbl');
+          if(snEl&&d.subnets) snEl.textContent=d.subnets.map(s=>s+'.x').join(' , ');
+          document.getElementById('log').textContent='✅ ដោះសោវង់ IP ជោគជ័យ! កំពុងស្កេនរកម៉ាស៊ីនព្រីន LAN...';
+          await scanLan();
+        }else{
+          document.getElementById('log').textContent='⚠️ មិនអាចដោះសោបានទេ: '+(d&&d.error||'Failed');
+        }
+      }catch(e){document.getElementById('log').textContent='⚠️ Error: '+(e&&e.message||'Failed');}
     }
     async function backupCfg(){
       const data=await fetch('/config/backup').then(r=>r.json());
@@ -1503,9 +1653,39 @@ function createRequestHandler() {
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, results }));
     }
 
+    if (req.method === 'GET' && lowerPath === '/network-info') {
+      const info = getLocalNetworkInfo();
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+        ok: true,
+        ips: info.ips,
+        subnets: info.subnets
+      }));
+    }
+
+    if (req.method === 'POST' && lowerPath === '/network/unlock-subnets') {
+      const body = await readJsonBody(req);
+      const extras = Array.isArray(body.subnets) ? body.subnets : (body.ip ? [body.ip] : []);
+      try {
+        const resUnlock = await unlockWindowsMultiSubnets(extras);
+        return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+          ok: true,
+          detail: resUnlock.raw,
+          ips: resUnlock.network.ips,
+          subnets: resUnlock.network.subnets
+        }));
+      } catch (err) {
+        return writeResponse(res, 500, 'application/json; charset=utf-8', JSON.stringify({
+          ok: false,
+          error: err.message || 'Unlock failed'
+        }));
+      }
+    }
+
     if (req.method === 'GET' && lowerPath === '/scan-lan') {
-      const found = await scanLanPrinters();
       const cfg = loadConfig();
+      const extraIps = (cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t));
+      const found = await scanLanPrinters(extraIps);
+      const netInfo = getLocalNetworkInfo();
       for (const ip of found) {
         if (!cfg.printersList.some((x) => x.target === ip)) {
           cfg.printersList.push(normalizePrinterItem({ label: 'LAN ' + ip, target: ip, station: '', enabled: true }));
@@ -1515,6 +1695,8 @@ function createRequestHandler() {
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         found,
+        subnets: netInfo.subnets,
+        pcIps: netInfo.ips.map((x) => x.address),
         items: cfg.printersList,
         saved: cfg.savedPrinters
       }));
