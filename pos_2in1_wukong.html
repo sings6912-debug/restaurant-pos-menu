@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v66</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v68</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2028,13 +2028,17 @@
 
   <!-- ==================== MODAL: MANDATORY DELETE PIN + VOID REASON ==================== -->
   <div id="modal-delete-pin" class="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-bgCard border border-red-500/45 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
+    <div class="bg-bgCard border border-red-500/45 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-2">
         <h3 id="dpin-title" class="font-bold text-red-300 text-sm sm:text-base">🔒 បញ្ចូល PIN ដើម្បីលុប</h3>
         <button type="button" onclick="closeModal('modal-delete-pin')" class="text-cream/60 hover:text-white">✕</button>
       </div>
       <p id="dpin-msg" class="text-xs text-cream/75 mb-2.5 leading-relaxed"></p>
-      <input id="dpin-reason" type="text" placeholder="មូលហេតុលុប (ឧ. ភ្ញៀវដូរចិត្ត / ច្រឡំមី)..." class="hidden w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-xs text-cream mb-2.5 focus:outline-none focus:border-gold" />
+      <div id="dpin-reason-presets-wrap" class="hidden mb-2">
+        <div class="text-[11px] font-bold text-amber-300 mb-1.5">👆 ចុចរើសមូលហេតុ ១ ចុច (មិនបាច់វាយអក្សរ)៖</div>
+        <div id="dpin-reason-presets" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <input id="dpin-reason" type="text" oninput="syncDeletePinPresetHighlight()" placeholder="មូលហេតុផ្សេងទៀត (មិនបាច់វាយក៏បាន)..." class="hidden w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-xs text-cream mb-2.5 focus:outline-none focus:border-gold" />
       <input id="dpin-input" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="••••"
         onkeydown="if(event.key==='Enter'){event.preventDefault();submitDeletePinModal();}"
         class="pin-mask-input w-full text-center tracking-[0.5em] text-xl font-bold bg-bgPanel border border-red-400/35 rounded-xl py-2.5 mb-2 text-cream focus:outline-none focus:border-red-400" />
@@ -2581,7 +2585,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 66;
+    const APP_VERSION_NUM = 68;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2726,7 +2730,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=66', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=68', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3554,9 +3558,10 @@
       if (!bowl || !Array.isArray(bowl.addons) || !bowl.addons[addonIdx]) return;
       const ad = bowl.addons[addonIdx];
       if (delta < 0) {
+        const wasBillPrinted = Boolean(tbl && tbl.billPrinted);
         openDeletePinModal({
           title: '❌ លុប / ដកគ្រឿងថែម (Void PIN)',
-          msg: `ដក "${ad.name}" ចេញពី "${bowl.name}" (${tbl.name})`,
+          msg: `ដក "${ad.name}" ចេញពី "${bowl.name}" (${tbl.name})${wasBillPrinted ? ' — ⚠️ តុនេះបានព្រីន Check Bill រួចហើយ!' : ''}`,
           showReason: true,
           pinScope: 'VOID',
           onApproved: async (reason, pinRole) => {
@@ -3577,14 +3582,23 @@
               pinRole,
               amount: lostAmt,
               afterKitchen: wasSentBowl,
+              afterBillPrinted: wasBillPrinted,
               action: 'VOID_ADDON'
             });
             mergeDuplicateCartRows(tbl);
             saveState(true, tbl.id, false);
             renderCart();
             renderInlineTableStrip();
-            if (typeof dispatchVoidTicketsToPrinters === 'function') {
-              await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
+            if (wasSentBowl) {
+              if (typeof dispatchVoidTicketsToPrinters === 'function') {
+                await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
+              }
+              notifyOwnerTelegramSilent(`❌ ដកគ្រឿងថែមក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+            } else if (wasBillPrinted) {
+              notifyOwnerTelegramSilent(`🚨 ដកគ្រឿងថែមក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+              showToast(`🚨 បានដក "${ad.name}" ក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+            } else {
+              showToast(`🗑️ បានដក "${ad.name}" ចេញ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
             }
           }
         });
@@ -3602,9 +3616,10 @@
       const bowl = tbl.items[bowlIdx];
       if (!bowl || !Array.isArray(bowl.addons) || !bowl.addons[addonIdx]) return;
       const ad = bowl.addons[addonIdx];
+      const wasBillPrinted = Boolean(tbl && tbl.billPrinted);
       openDeletePinModal({
         title: '❌ លុបគ្រឿងថែម (Void PIN)',
-        msg: `លុប "${ad.name}" ×${ad.qty} ចេញពី "${bowl.name}" (${tbl.name})`,
+        msg: `លុប "${ad.name}" ×${ad.qty} ចេញពី "${bowl.name}" (${tbl.name})${wasBillPrinted ? ' — ⚠️ តុនេះបានព្រីន Check Bill រួចហើយ!' : ''}`,
         showReason: true,
         pinScope: 'VOID',
         onApproved: async (reason, pinRole) => {
@@ -3624,14 +3639,23 @@
             pinRole,
             amount: lostAmt,
             afterKitchen: wasSentBowl,
+            afterBillPrinted: wasBillPrinted,
             action: 'VOID_ADDON'
           });
           mergeDuplicateCartRows(tbl);
           saveState(true, tbl.id, false);
           renderCart();
           renderInlineTableStrip();
-          if (typeof dispatchVoidTicketsToPrinters === 'function') {
-            await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
+          if (wasSentBowl) {
+            if (typeof dispatchVoidTicketsToPrinters === 'function') {
+              await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
+            }
+            notifyOwnerTelegramSilent(`❌ លុបគ្រឿងថែមក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          } else if (wasBillPrinted) {
+            notifyOwnerTelegramSilent(`🚨 លុបគ្រឿងថែមក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+            showToast(`🚨 បានលុប "${ad.name}" ក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+          } else {
+            showToast(`🗑️ បានលុប "${ad.name}" ចេញ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
           }
         }
       });
@@ -3801,6 +3825,7 @@
           reason: String(a.reason || '').slice(0, 70),
           amount: Number(a.amount) || 0,
           afterKitchen: Boolean(a.afterKitchen),
+          afterBillPrinted: Boolean(a.afterBillPrinted),
           actor: a.actor || 'STAFF'
         }));
         return enqueueBranchStoreSysUpdate({
@@ -3836,7 +3861,43 @@
       }
     }
 
-    function recordAuditLog({ category = 'EDIT', action = 'EDIT', title = '', target = '', details = '', reason = '', amount = 0, afterKitchen = false, actor = 'STAFF' }) {
+    const VOID_REASON_PRESETS = [
+      'ចុចច្រឡំមី / ចំនួន',
+      'ភ្ញៀវដូរមុខម្ហូប',
+      'ភ្ញៀវលុបចោល',
+      'អស់ស្តុក / យូរពេក',
+      'ធ្វើខុស / ខុសកម្រិតហឹរ'
+    ];
+    window.VOID_REASON_PRESETS = VOID_REASON_PRESETS;
+
+    function renderDeletePinReasonPresets() {
+      const box = document.getElementById('dpin-reason-presets');
+      if (!box) return;
+      const curVal = (document.getElementById('dpin-reason')?.value || '').trim();
+      box.innerHTML = VOID_REASON_PRESETS.map(txt => {
+        const active = curVal === txt;
+        return `<button type="button" onclick="selectDeletePinReasonPreset('${escJs(txt)}')"
+          class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95 ${active
+            ? 'bg-amber-400 text-bgMain border-amber-300 shadow'
+            : 'bg-bgPanel text-cream/90 border-white/15 hover:border-amber-400/50'}">
+          ${active ? '✓ ' : ''}${escHtml(txt)}
+        </button>`;
+      }).join('');
+    }
+
+    function selectDeletePinReasonPreset(txt) {
+      const rInp = document.getElementById('dpin-reason');
+      if (!rInp) return;
+      playSoftClick();
+      rInp.value = (rInp.value.trim() === txt) ? '' : txt;
+      renderDeletePinReasonPresets();
+    }
+
+    function syncDeletePinPresetHighlight() {
+      renderDeletePinReasonPresets();
+    }
+
+    function recordAuditLog({ category = 'EDIT', action = 'EDIT', title = '', target = '', details = '', reason = '', amount = 0, afterKitchen = false, afterBillPrinted = false, actor = 'STAFF' }) {
       if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
       const now = Date.now();
       const entry = {
@@ -3851,6 +3912,7 @@
         reason: String(reason || ''),
         amount: Number((Number(amount) || 0).toFixed(2)),
         afterKitchen: Boolean(afterKitchen),
+        afterBillPrinted: Boolean(afterBillPrinted),
         actor: String(actor || (AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'))
       };
       state.auditLogs.unshift(entry);
@@ -3863,7 +3925,7 @@
       return entry;
     }
 
-    function recordVoidAuditLog({ tableName, itemsSummary, reason = '', pinRole = 'VOID_PIN', amount = 0, afterKitchen = false, action = 'VOID_ITEM', title = '' }) {
+    function recordVoidAuditLog({ tableName, itemsSummary, reason = '', pinRole = 'VOID_PIN', amount = 0, afterKitchen = false, afterBillPrinted = false, action = 'VOID_ITEM', title = '' }) {
       const lbl = title || (action === 'VOID_TABLE' ? '❌ លុបកន្ត្រកតុទាំងមូល' : (action === 'VOID_ADDON' ? '❌ ដកគ្រឿងថែម' : '❌ លុបមី / មុខម្ហូប'));
       return recordAuditLog({
         category: 'VOID',
@@ -3874,6 +3936,7 @@
         reason: String(reason || ''),
         amount: Number(amount) || 0,
         afterKitchen: Boolean(afterKitchen),
+        afterBillPrinted: Boolean(afterBillPrinted),
         actor: String(pinRole || 'VOID_PIN')
       });
     }
@@ -3885,11 +3948,14 @@
       pendingDeletePinScope = pinScope || 'VOID';
       document.getElementById('dpin-title').textContent = title || (pendingDeletePinScope === 'ADMIN' ? '👑 បញ្ចូល Admin PIN' : '❌ បញ្ចូលលេខកូដលុបមី (Void PIN)');
       document.getElementById('dpin-msg').textContent = msg || 'តម្រូវឱ្យបញ្ចូលលេខកូដសម្ងាត់មុនពេលលុប។';
+      const pWrap = document.getElementById('dpin-reason-presets-wrap');
+      if (pWrap) pWrap.classList.toggle('hidden', !showReason);
       const rInp = document.getElementById('dpin-reason');
       if (rInp) {
         rInp.value = '';
         rInp.classList.toggle('hidden', !showReason);
       }
+      if (showReason) renderDeletePinReasonPresets();
       const pInp = document.getElementById('dpin-input');
       if (pInp) pInp.value = '';
       const err = document.getElementById('dpin-error');
@@ -3939,17 +4005,25 @@
       const nextQty = it.qty + delta;
       if (delta < 0) {
         const removedQty = Math.abs(delta);
+        const curQtyBefore = Number(it.qty) || 1;
+        const sentBefore = Number(it.sentQty) || 0;
+        const unsentBefore = Math.max(0, curQtyBefore - sentBefore);
+        const voidSentQty = Math.max(0, removedQty - unsentBefore);
+        const wasBillPrinted = Boolean(table && table.billPrinted);
         const snapshotItem = JSON.parse(JSON.stringify(it));
         snapshotItem.qty = removedQty;
-        const wasSent = (it.sentQty || 0) > 0;
         openDeletePinModal({
           title: '❌ លុប / ដកមុខម្ហូប (Void PIN)',
-          msg: `ដក "${it.name}" ×${removedQty}${it.note ? ' (' + it.note + ')' : ''} ពី ${table.name}${wasSent ? ' — នឹងព្រីនបុងឈូតចោល (VOID) ទៅចុងភៅដោយស្វ័យប្រវត្តិ!' : ' — បញ្ចូលលេខកូដលុបមី (Void PIN)។'}`,
+          msg: `ដក "${it.name}" ×${removedQty}${it.note ? ' (' + it.note + ')' : ''} ពី ${table.name}${voidSentQty > 0 ? ` — នឹងព្រីនបុងឈូតចោល (VOID ×${voidSentQty}) ទៅចុងភៅ!` : (wasBillPrinted ? ' — ⚠️ តុនេះបានព្រីន Check Bill រួចហើយ (នឹងផ្ញើដំណឹង Telegram ជូនម្ចាស់ហាង)!' : ' — មិនទាន់ផ្ញើផ្ទះបាយទេ (មិនព្រីនបុងឈូតចោលឡើយ)។')}`,
           showReason: true,
           pinScope: 'VOID',
           onApproved: async (reason, pinRole) => {
             const curItem = table.items[idx];
             if (!curItem) return;
+            const liveSent = Number(curItem.sentQty) || 0;
+            const liveUnsent = Math.max(0, (Number(curItem.qty) || 1) - liveSent);
+            const actualVoidSent = Math.max(0, removedQty - liveUnsent);
+            const lostAmount = getItemLineTotal(snapshotItem);
             curItem.qty = curItem.qty + delta;
             if (curItem.qty <= 0) table.items.splice(idx, 1);
             else if (curItem.sentQty > curItem.qty) curItem.sentQty = curItem.qty;
@@ -3958,18 +4032,27 @@
               itemsSummary: `${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}`,
               reason,
               pinRole,
-              amount: getItemLineTotal(snapshotItem),
-              afterKitchen: Boolean(wasSent),
+              amount: lostAmount,
+              afterKitchen: actualVoidSent > 0,
+              afterBillPrinted: wasBillPrinted,
               action: 'VOID_ITEM'
             });
             saveState(true, table.id, false);
             renderCart();
             renderInlineTableStrip();
             renderBadges();
-            if (typeof dispatchVoidTicketsToPrinters === 'function') {
-              await dispatchVoidTicketsToPrinters(table.name, [snapshotItem], reason);
+            if (actualVoidSent > 0) {
+              const kitchenVoidItem = { ...snapshotItem, qty: actualVoidSent };
+              if (typeof dispatchVoidTicketsToPrinters === 'function') {
+                await dispatchVoidTicketsToPrinters(table.name, [kitchenVoidItem], reason);
+              }
+              notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូបក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${actualVoidSent} (-${fmtUSD(lostAmount)})${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+            } else if (wasBillPrinted) {
+              notifyOwnerTelegramSilent(`🚨 លុបមុខម្ហូបក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${removedQty} (-${fmtUSD(lostAmount)})${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+              showToast(`🚨 បានដក "${snapshotItem.name}" ×${removedQty} ក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+            } else {
+              showToast(`🗑️ បានដក "${snapshotItem.name}" ×${removedQty} ចេញពីកន្ត្រក (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
             }
-            notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូប (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
           }
         });
         return;
@@ -4353,9 +4436,11 @@
       if (!table.items.length) return;
       const snapshotItems = JSON.parse(JSON.stringify(table.items));
       const allSummary = snapshotItems.map(i => `${i.name} ×${i.qty}`).join(', ');
+      const sentItemsPreview = snapshotItems.filter(i => (Number(i.sentQty) || 0) > 0);
+      const wasBillPrinted = Boolean(table && table.billPrinted);
       openDeletePinModal({
         title: '❌ លុបកន្ត្រកតុទាំងមូល (Void PIN)',
-        msg: `លុបមុខម្ហូបទាំងអស់ (${snapshotItems.length} មុខ) ក្នុង ${table.name} — នឹងព្រីនបុងឈូតចោល (VOID) ទៅចុងភៅតាមផ្នែកនីមួយៗ!`,
+        msg: `លុបមុខម្ហូបទាំងអស់ (${snapshotItems.length} មុខ) ក្នុង ${table.name}${sentItemsPreview.length ? ` — នឹងព្រីនបុងឈូតចោល (VOID) សម្រាប់ ${sentItemsPreview.length} មុខដែលបានផ្ញើផ្ទះបាយរួច!` : (wasBillPrinted ? ' — ⚠️ តុនេះបានព្រីន Check Bill រួចហើយ (នឹងផ្ញើដំណឹង Telegram ជូនម្ចាស់ហាង)!' : ' — មិនទាន់ផ្ញើផ្ទះបាយទេ (មិនព្រីនបុងឈូតចោលឡើយ)។')}`,
         showReason: true,
         pinScope: 'VOID',
         onApproved: async (reason, pinRole) => {
@@ -4364,7 +4449,10 @@
           table.discountType = 'USD';
           table.billPrinted = false;
           const clearedTotal = calcCartTotals(snapshotItems, false).total;
-          const anyWasSent = snapshotItems.some(i => (Number(i.sentQty) || 0) > 0);
+          const sentItemsForVoid = snapshotItems
+            .filter(i => (Number(i.sentQty) || 0) > 0)
+            .map(i => ({ ...i, qty: Number(i.sentQty) || 0 }));
+          const anyWasSent = sentItemsForVoid.length > 0;
           recordVoidAuditLog({
             tableName: table.name,
             itemsSummary: `[លុបតុទាំងមូល] ${allSummary}`,
@@ -4372,17 +4460,26 @@
             pinRole,
             amount: clearedTotal,
             afterKitchen: anyWasSent,
+            afterBillPrinted: wasBillPrinted,
             action: 'VOID_TABLE'
           });
           saveState(true, table.id, false);
           renderCart();
           renderInlineTableStrip();
           renderBadges();
-          showToast('🗑️ បានលុបកន្ត្រកតុ និងផ្ញើបុងឈូតចោលរួចរាល់', 'info');
-          if (typeof dispatchVoidTicketsToPrinters === 'function') {
-            await dispatchVoidTicketsToPrinters(table.name, snapshotItems, reason || 'លុបតុទាំងមូល');
+          if (anyWasSent) {
+            showToast('🗑️ បានលុបកន្ត្រកតុ និងព្រីនបុងឈូតចោលរួចរាល់', 'info');
+            if (typeof dispatchVoidTicketsToPrinters === 'function') {
+              await dispatchVoidTicketsToPrinters(table.name, sentItemsForVoid, reason || 'លុបតុទាំងមូល');
+            }
+            const sentSummary = sentItemsForVoid.map(i => `${i.name} ×${i.qty}`).join(', ');
+            notifyOwnerTelegramSilent(`❌ លុបកន្ត្រកតុទាំងមូលក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n💰 ទឹកប្រាក់: -${fmtUSD(clearedTotal)}\n📋 មុខម្ហូបផ្ញើផ្ទះបាយ៖ ${sentSummary}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          } else if (wasBillPrinted) {
+            notifyOwnerTelegramSilent(`🚨 លុបកន្ត្រកតុទាំងមូលក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n💰 ទឹកប្រាក់: -${fmtUSD(clearedTotal)}\n📋 មុខម្ហូប៖ ${allSummary}\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+            showToast('🚨 បានលុបកន្ត្រកតុក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!', 'info');
+          } else {
+            showToast('🗑️ បានលុបកន្ត្រកតុរួចរាល់ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)', 'info');
           }
-          notifyOwnerTelegramSilent(`❌ លុបកន្ត្រកតុទាំងមូល (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n📋 មុខម្ហូប: ${allSummary}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
         }
       });
     }
@@ -7466,6 +7563,42 @@ function buildDepartmentVoidTicketHtml(tableName, station, items, reason = '') {
     </div>`;
 }
 
+function buildGroupedVoidTicketHtml(tableName, grp, reason = '') {
+  if (!grp || !Array.isArray(grp.tickets) || !grp.tickets.length) return '';
+  if (grp.tickets.length === 1) {
+    return buildDepartmentVoidTicketHtml(tableName, grp.tickets[0].station, grp.tickets[0].items, reason);
+  }
+  const timeStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const bannerTitle = grp.stations.map(s => getDeptTicketTitle(s)).join(' + ');
+  let totalVoidQty = 0;
+  const sectionsHtml = grp.tickets.map(tk => {
+    const items = tk.items || [];
+    items.forEach(it => { totalVoidQty += (Number(it.qty) || 1); });
+    return `
+      <div style="margin-top:6px;">
+        <div class="print-dark-banner" style="background:#000; color:#fff; font-size:13px; font-weight:800; padding:3px 6px; margin-bottom:4px;">
+          ${escHtml(getDeptTicketTitle(tk.station))}
+        </div>
+        ${items.map((it, idx) => renderKitchenItemRowHtml(it, idx, tk.station, true)).join('')}
+      </div>`;
+  }).join('');
+  return `
+    <div style="font-family:'Kantumruy Pro',sans-serif; color:#000;">
+      <div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; padding:6px; margin-bottom:6px;">
+        <div style="font-size:16px; font-weight:900;">❌ លុបចោលសរុប — ${escHtml(bannerTitle)}</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #000; padding-bottom:4px; margin-bottom:5px;">
+        <span style="font-size:17px; font-weight:900;">${escHtml(tableName)} (PIN ✓)</span>
+        <span style="font-size:13px; font-weight:800;">${escHtml(timeStr)}</span>
+      </div>
+      <div>${sectionsHtml}</div>
+      ${reason ? `<div style="font-size:13px; font-weight:800; margin-top:5px;">📝 មូលហេតុ៖ ${escHtml(reason)}</div>` : ''}
+      <div style="text-align:center; border-top:2px solid #000; border-bottom:2px solid #000; padding:5px 2px; margin-top:6px; font-size:15px; font-weight:900;">
+        ⚠️ ឈប់ធ្វើមុខម្ហូបទាំង ${totalVoidQty} នេះ (ភ្ញៀវលុបចោល)
+      </div>
+    </div>`;
+}
+
 async function dispatchVoidTicketsToPrinters(tableName, deletedItems, reason = '') {
   const list = Array.isArray(deletedItems) ? deletedItems : [];
   if (!list.length) return;
@@ -7479,20 +7612,23 @@ async function dispatchVoidTicketsToPrinters(tableName, deletedItems, reason = '
   const stations = Object.keys(byStation);
   if (!stations.length) return;
 
+  // Group stations sharing the same physical printer into 1 combined VOID slip!
+  const fakeTickets = stations.map(st => ({ station: st, items: byStation[st] }));
+  const groups = groupKitchenTicketsByPrinter(fakeTickets);
+
   if (!ui.bridgeConnected) {
     await checkPrintBridge(false);
   }
 
   if (ui.bridgeConnected) {
-    const jobs = stations.map(st => {
-      const printerName = getNormalizedPrinterName(st);
-      const html = buildDepartmentVoidTicketHtml(tableName, st, byStation[st], reason);
+    const jobs = groups.map(grp => {
+      const html = buildGroupedVoidTicketHtml(tableName, grp, reason);
       return sendToLocalPrintBridge({
         type: 'KITCHEN_VOID',
         isVoid: true,
         beep: true,
-        station: st,
-        printer: printerName,
+        station: grp.stations.join('+'),
+        printer: grp.printerName,
         html
       });
     });
@@ -7502,13 +7638,13 @@ async function dispatchVoidTicketsToPrinters(tableName, deletedItems, reason = '
       showToast(`🖨️ បានព្រីនបុងឈូតចោល (VOID) ទៅផ្នែក ${stations.join(', ')} រួចរាល់!`, 'success');
     }
   } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
-    stations.forEach(st => {
-      const html = buildDepartmentVoidTicketHtml(tableName, st, byStation[st], reason);
-      relayHtmlToCashierHost({ type: 'KITCHEN_VOID', station: st, tableName: tableName + ' [VOID]', html, silentToast: true });
+    groups.forEach(grp => {
+      const html = buildGroupedVoidTicketHtml(tableName, grp, reason);
+      relayHtmlToCashierHost({ type: 'KITCHEN_VOID', station: grp.stations.join('+'), tableName: tableName + ' [VOID]', html, silentToast: true });
     });
     showToast(`☁️ បានបញ្ជូនបុងឈូតចោល (VOID) ទៅម៉ាស៊ីន Cashier (${stations.join(', ')})!`, 'info');
   } else if (state.settings.browserPrintKotFallback) {
-    const combined = stations.map(st => `<div class="ticket-page-break">${buildDepartmentVoidTicketHtml(tableName, st, byStation[st], reason)}</div>`).join('');
+    const combined = groups.map(grp => `<div class="ticket-page-break">${buildGroupedVoidTicketHtml(tableName, grp, reason)}</div>`).join('');
     printHtmlViaRoot(combined);
   }
 }
@@ -9541,11 +9677,14 @@ function renderAuditLogView() {
   tbody.innerHTML = shown.map(a => {
     const dtStr = new Date(a.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const badgeCls = catStyle[a.category] || 'bg-bgPanel text-cream/80 border-white/15';
-    const akBadge = a.afterKitchen
+    const billPrintBadge = a.afterBillPrinted
+      ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-amber-500/30 border border-amber-300/60 text-amber-200 text-[10px] font-extrabold">🧾 ក្រោយព្រីន Check Bill</span>'
+      : '';
+    const akBadge = (a.afterKitchen
       ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-red-600/35 border border-red-400/60 text-red-200 text-[10px] font-extrabold">⚠️ ក្រោយផ្ញើផ្ទះបាយ</span>'
       : (a.action === 'VOID_ITEM' || a.action === 'VOID_ADDON' || a.action === 'VOID_TABLE'
           ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-white/10 text-cream/65 text-[10px]">មុនផ្ញើផ្ទះបាយ</span>'
-          : '');
+          : '')) + billPrintBadge;
     const actorBadge = a.actor === 'ADMIN_PIN'
       ? '<span class="px-2 py-0.5 rounded bg-gold/20 text-goldBright text-[10px] font-bold">👑 Admin PIN</span>'
       : (a.actor === 'VOID_PIN'
@@ -12338,27 +12477,57 @@ function importBackupJSON(e) {
       return;
     }
     closeOverlayModal();
-    const modal = createOverlayModal('❌ លុបមុខម្ហូប + ព្រីនបុងឈូតចោលទៅផ្ទះបាយ (លេខកូដលុបមី Void PIN)');
-    let selectedIdx = 0;
+    const modal = createOverlayModal('❌ លុបមុខម្ហូបសរុប (រើសបានច្រើនមុខ • Void PIN)');
+    const selectedSet = new Set([0]);
     let enteredPin = '';
+    let selectedReason = '';
+    const reasonPresets = Array.isArray(window.VOID_REASON_PRESETS) ? window.VOID_REASON_PRESETS : [
+      'ចុចច្រឡំមី / ចំនួន', 'ភ្ញៀវដូរមុខម្ហូប', 'ភ្ញៀវលុបចោល', 'អស់ស្តុក / យូរពេក', 'ធ្វើខុស / ខុសកម្រិតហឹរ'
+    ];
 
     function render() {
+      const selCount = selectedSet.size;
+      const sentSelCount = ref.items.filter((it, i) => selectedSet.has(i) && (Number(it.sentQty) || 0) > 0).length;
+      const isBillPrinted = Boolean(ref.container && ref.container.billPrinted);
       modal.body.innerHTML = `
         <div class="space-y-3 text-sm">
+          ${isBillPrinted ? '<div class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold">⚠️ តុនេះបានព្រីន Check Bill រួចហើយ — ការលុបនឹងផ្ញើដំណឹង Telegram ជូនម្ចាស់ហាង!</div>' : ''}
           <div>
-            <div class="font-bold text-amber-300 mb-1.5">១. ជ្រើសមុខម្ហូបដែលត្រូវលុប (${esc(ref.tableName)})</div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="font-bold text-amber-300">១. គ្រីសរើសមុខម្ហូបត្រូវលុប (${esc(ref.tableName)})</span>
+              <div class="flex gap-1 text-xs">
+                <button type="button" id="wk-void-sel-all" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-amber-300 font-bold">រើសទាំងអស់</button>
+                <button type="button" id="wk-void-sel-none" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-white/70">ដកទាំងអស់</button>
+              </div>
+            </div>
             <div class="space-y-1.5 max-h-40 overflow-y-auto">
               ${ref.items.map(function (it, i) {
-                const active = i === selectedIdx;
-                return `<button type="button" data-v-idx="${i}" class="w-full flex justify-between items-center px-3 py-2 rounded-lg border text-left ${active ? 'bg-red-500/25 border-red-400 text-white font-bold' : 'bg-black/40 border-white/10 text-white/80'}">
-                  <span>${esc(it.qty || 1)} x ${esc(it.name)} ${it.note ? '(' + esc(it.note) + ')' : ''}</span>
-                  <span class="text-xs px-2 py-0.5 rounded bg-white/10">${esc(it.printerStation || 'NOODLES')}</span>
+                const active = selectedSet.has(i);
+                const isSent = (Number(it.sentQty) || 0) > 0;
+                return `<button type="button" data-v-idx="${i}" class="w-full flex justify-between items-center gap-2 px-3 py-2 rounded-lg border text-left ${active ? 'bg-red-500/25 border-red-400 text-white font-bold' : 'bg-black/40 border-white/10 text-white/80'}">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-4 h-4 rounded flex items-center justify-center border ${active ? 'bg-red-500 border-red-300 text-white text-xs' : 'border-white/30'}">${active ? '✓' : ''}</span>
+                    <span class="truncate">${esc(it.qty || 1)} x ${esc(it.name)} ${it.note ? '(' + esc(it.note) + ')' : ''}</span>
+                  </span>
+                  <span class="flex items-center gap-1 shrink-0">
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${isSent ? 'bg-red-600/40 text-red-200 border border-red-400/50' : 'bg-white/10 text-white/60'}">${isSent ? '⚠️ ផ្ញើផ្ទះបាយរួច' : 'មិនទាន់ផ្ញើ'}</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-white/10">${esc(it.printerStation || 'NOODLES')}</span>
+                  </span>
                 </button>`;
               }).join('')}
             </div>
           </div>
 
-          <input id="wk-void-reason" placeholder="មូលហេតុលុប (ឧ. ភ្ញៀវដូរមុខម្ហូប / ច្រឡំមី)" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 text-white text-xs" />
+          <div>
+            <div class="text-xs font-bold text-amber-300 mb-1.5">👆 ចុចរើសមូលហេតុ ១ ចុច (មិនបាច់វាយអក្សរ)៖</div>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              ${reasonPresets.map(function (rp) {
+                const activeRp = selectedReason === rp;
+                return `<button type="button" data-rp="${esc(rp)}" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition ${activeRp ? 'bg-amber-400 text-black border-amber-300 shadow' : 'bg-black/50 text-white/90 border-white/15 hover:border-amber-400/50'}">${activeRp ? '✓ ' : ''}${esc(rp)}</button>`;
+              }).join('')}
+            </div>
+            <input id="wk-void-reason" value="${esc(selectedReason)}" placeholder="មូលហេតុផ្សេងទៀត (មិនបាច់វាយក៏បាន)..." class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 text-white text-xs" />
+          </div>
 
           ${isAdminUnlocked()
             ? '<div class="text-xs text-emerald-300 font-bold">🔓 ម្ចាស់ហាងបានបើកសោ Admin រួចហើយ — អាចចុចលុបបានភ្លាម</div>'
@@ -12374,13 +12543,36 @@ function importBackupJSON(e) {
           }
 
           <button type="button" id="wk-confirm-void" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold">
-            ❌ បញ្ជាក់លុប & ព្រីនបុងឈូតចោល (VOID) ទៅផ្ទះបាយ
+            ${sentSelCount > 0
+              ? `❌ បញ្ជាក់លុប (${selCount} មុខ) & ព្រីនបុងឈូតចោល (${sentSelCount} មុខផ្ញើផ្ទះបាយ)`
+              : `🗑️ បញ្ជាក់លុប (${selCount} មុខ) — មិនទាន់ផ្ញើផ្ទះបាយ (មិនព្រីនបុងឈូត)`}
           </button>
         </div>
       `;
 
+      const selAllBtn = modal.body.querySelector('#wk-void-sel-all');
+      const selNoneBtn = modal.body.querySelector('#wk-void-sel-none');
+      if (selAllBtn) selAllBtn.onclick = function () { ref.items.forEach((_, i) => selectedSet.add(i)); render(); };
+      if (selNoneBtn) selNoneBtn.onclick = function () { selectedSet.clear(); render(); };
+
       modal.body.querySelectorAll('[data-v-idx]').forEach(function (b) {
-        b.onclick = function () { selectedIdx = Number(b.getAttribute('data-v-idx')); render(); };
+        b.onclick = function () {
+          const idx = Number(b.getAttribute('data-v-idx'));
+          if (selectedSet.has(idx)) selectedSet.delete(idx);
+          else selectedSet.add(idx);
+          render();
+        };
+      });
+      const reasonInpEl = modal.body.querySelector('#wk-void-reason');
+      if (reasonInpEl) {
+        reasonInpEl.oninput = function () { selectedReason = reasonInpEl.value; };
+      }
+      modal.body.querySelectorAll('[data-rp]').forEach(function (b) {
+        b.onclick = function () {
+          const val = b.getAttribute('data-rp') || '';
+          selectedReason = (selectedReason === val) ? '' : val;
+          render();
+        };
       });
       modal.body.querySelectorAll('[data-pin-k]').forEach(function (b) {
         b.onclick = function () {
@@ -12392,6 +12584,10 @@ function importBackupJSON(e) {
         };
       });
       modal.body.querySelector('#wk-confirm-void').onclick = async function () {
+        if (!selectedSet.size) {
+          toast('⚠️ សូមជ្រើសមុខម្ហូបយ៉ាងតិច ១ មុខ!', 'error');
+          return;
+        }
         let usedRole = 'ADMIN_PIN';
         if (!isAdminUnlocked()) {
           const auth = getAdminAuth();
@@ -12407,22 +12603,55 @@ function importBackupJSON(e) {
           usedRole = res.role || 'VOID_PIN';
         }
         const reason = (modal.body.querySelector('#wk-void-reason').value || '').trim();
-        const removed = ref.items.splice(selectedIdx, 1)[0];
-        if (removed && typeof recordVoidAuditLog === 'function') {
-          const remAmt = (typeof getItemLineTotal === 'function') ? getItemLineTotal(removed) : ((Number(removed.price) || 0) * (Number(removed.qty) || 1));
+        const wasBillPrinted = Boolean(ref.container && ref.container.billPrinted);
+        const sortedDesc = Array.from(selectedSet).sort((a, b) => b - a);
+        const removedItems = [];
+        sortedDesc.forEach(idx => {
+          if (idx >= 0 && idx < ref.items.length) {
+            removedItems.unshift(ref.items.splice(idx, 1)[0]);
+          }
+        });
+        if (!removedItems.length) { closeOverlayModal(); return; }
+
+        const totalAmt = removedItems.reduce((s, it) => s + (typeof getItemLineTotal === 'function' ? getItemLineTotal(it) : ((Number(it.price) || 0) * (Number(it.qty) || 1))), 0);
+        const combinedSummary = removedItems.map(it => `${it.name} ×${it.qty || 1}${it.note ? ' (' + it.note + ')' : ''}`).join(', ');
+        const sentToVoid = removedItems
+          .filter(it => (Number(it.sentQty) || 0) > 0)
+          .map(it => ({ ...it, qty: Number(it.sentQty) || 0 }));
+        const anySent = sentToVoid.length > 0;
+
+        if (typeof recordVoidAuditLog === 'function') {
           recordVoidAuditLog({
             tableName: ref.tableName,
-            itemsSummary: `${removed.name} ×${removed.qty || 1}${removed.note ? ' (' + removed.note + ')' : ''}`,
+            itemsSummary: combinedSummary,
             reason,
             pinRole: usedRole,
-            amount: remAmt,
-            afterKitchen: (Number(removed.sentQty) || 0) > 0,
-            action: 'VOID_ITEM'
+            amount: totalAmt,
+            afterKitchen: anySent,
+            afterBillPrinted: wasBillPrinted,
+            action: removedItems.length > 1 ? 'VOID_TABLE' : 'VOID_ITEM',
+            title: removedItems.length > 1 ? `❌ លុបមុខម្ហូបសរុប (${removedItems.length} មុខ)` : '❌ លុបមី / មុខម្ហូប'
           });
         }
         saveStateSafely();
-        if (removed) {
-          await sendVoidTicketToStation(ref.tableName, removed, reason);
+        if (anySent) {
+          playChime(true);
+          if (typeof dispatchVoidTicketsToPrinters === 'function') {
+            await dispatchVoidTicketsToPrinters(ref.tableName, sentToVoid, reason);
+          } else {
+            for (const it of sentToVoid) await sendVoidTicketToStation(ref.tableName, it, reason);
+          }
+          if (typeof notifyOwnerTelegramSilent === 'function') {
+            const sentDesc = sentToVoid.map(it => `${it.name} ×${it.qty}`).join(', ');
+            notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូបក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${usedRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🪑 តុ: ${ref.tableName}\n💰 ទឹកប្រាក់: -${fmtUSD(totalAmt)}\n🍜 មុខម្ហូប៖ ${sentDesc}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          }
+        } else if (wasBillPrinted) {
+          if (typeof notifyOwnerTelegramSilent === 'function') {
+            notifyOwnerTelegramSilent(`🚨 លុបមុខម្ហូបក្រោយព្រីន Check Bill រួច! (${usedRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🪑 តុ: ${ref.tableName}\n💰 ទឹកប្រាក់: -${fmtUSD(totalAmt)}\n🍜 មុខម្ហូប៖ ${combinedSummary}\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          }
+          toast(`🚨 បានលុប ${removedItems.length} មុខក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+        } else {
+          toast(`🗑️ បានលុប ${removedItems.length} មុខចេញពីកន្ត្រក (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
         }
         closeOverlayModal();
       };
@@ -13171,7 +13400,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v66</span>
+          <span>⚡ WuKong POS Pro v68</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
