@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v64</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v66</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1145,6 +1145,30 @@
                 <div class="text-[11px] text-cream/55">បិទសិនបើហាងមិនទាន់មាន TV ផ្ទះបាយ — អាចបើកវិញពេលក្រោយបាន (ម៉ាស៊ីនព្រីនផ្ទះបាយនៅដើរធម្មតា)</div>
               </div>
               <input id="tog-kitchen-display" type="checkbox" onchange="toggleFeatureSwitch('enableKitchenDisplay', this.checked)" class="w-5 h-5 accent-sky-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-emerald-400/35 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-emerald-300">🌿 របៀបសន្សំកូតា Cloud កម្រិតខ្ពស់ (Ultra Low-Egress • ណែនាំ)</div>
+                <div class="text-[11px] text-cream/55">ឆែក updated_at 60-byte មុនទាញ, ទាញតែបុងថ្មី (Delta Sync), រក្សាម៉ឺនុយ ២៤ ម៉ោង និងបង្រួមទំហំ JSON (សន្សំកូតា ~95%)</div>
+              </div>
+              <input id="tog-low-egress" type="checkbox" onchange="toggleFeatureSwitch('lowEgressMode', this.checked)" class="w-5 h-5 accent-emerald-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-cyan-400/35 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-cyan-300">🧊 របៀបប្រើតែ PC ១ គ្រឿង (បិទ Realtime &amp; Sync តុ • សន្សំ 99%)</div>
+                <div class="text-[11px] text-cream/55">បើកជម្រើសនេះបើហាងប្រើតែកុំព្យូទ័រ Cashier ១ គ្រឿង (មិនប្រើទូរស័ព្ទកុម្ម៉ង់តុ) — បាញ់ឡើង Cloud តែបុងគិតលុយ និងចំណាយប៉ុណ្ណោះ!</div>
+              </div>
+              <input id="tog-single-pc-saver" type="checkbox" onchange="toggleFeatureSwitch('singlePcUltraSaver', this.checked)" class="w-5 h-5 accent-cyan-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-cream">🔔 បើកឆែកការកុម្ម៉ង់ពី QR Menu Online ស្វ័យប្រវត្តិ</div>
+                <div class="text-[11px] text-cream/55">បិទសិនបើភ្ញៀវមិនទាន់ប្រើ QR ស្កេនកុម្ម៉ង់ខ្លួនឯង (ជួយសន្សំ Request Supabase — នៅតែចុចប៊ូតុង 🔔 ឆែកដោយដៃបាន)</div>
+              </div>
+              <input id="tog-online-qr" type="checkbox" onchange="toggleFeatureSwitch('enableOnlineQrOrders', this.checked)" class="w-5 h-5 accent-sky-400 shrink-0" />
             </label>
 
             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
@@ -2143,6 +2167,13 @@
       enableKitchenTimer: true,
       enableItemSplitBill: true,
       mutePcSound: false,
+      lowEgressMode: true,
+      singlePcUltraSaver: false,
+      enableOnlineQrOrders: false,
+      lastMenuSyncTs: 0,
+      lastOrderSyncTs: 0,
+      lastExpenseSyncTs: 0,
+      lastBranchStoreUpdatedAt: '',
       quickNotePresets: {
         noodle: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'អត់បន្លែ', 'អត់ហតដក', 'អត់ខ្ទឹម', 'សាច់គោសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'ហតដកសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ'],
         hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម'],
@@ -2224,6 +2255,10 @@
       activeReceiptStation: 'ALL',
       activeReceiptUnsentTickets: null,
       dashInvoicesLimit: 50,
+      cloudHistoryScopeLoaded: 'recent',
+      lastWakeSyncTs: 0,
+      lastCloudSyncTs: 0,
+      pollCycleCount: 0,
       isCheckingOut: false,
       isSendingTelegram: false
     };
@@ -2546,7 +2581,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 64;
+    const APP_VERSION_NUM = 66;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2691,7 +2726,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=64', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=66', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3751,9 +3786,10 @@
     let auditMirrorTimer = null;
     function scheduleMirrorAuditLogsToBranchStore(immediate = false) {
       if (!sb || !navigator.onLine || typeof enqueueBranchStoreSysUpdate !== 'function') return Promise.resolve(false);
+      if (state.settings && state.settings.singlePcUltraSaver && !immediate) return Promise.resolve(false);
       clearTimeout(auditMirrorTimer);
       const runPush = () => {
-        const compact = (Array.isArray(state.auditLogs) ? state.auditLogs : []).slice(0, 150).map(a => ({
+        const compact = (Array.isArray(state.auditLogs) ? state.auditLogs : []).slice(0, 30).map(a => ({
           id: a.id,
           date: a.date,
           timestamp: a.timestamp,
@@ -3761,8 +3797,8 @@
           action: a.action,
           title: a.title,
           target: a.target,
-          details: String(a.details || '').slice(0, 220),
-          reason: String(a.reason || '').slice(0, 120),
+          details: String(a.details || '').slice(0, 120),
+          reason: String(a.reason || '').slice(0, 70),
           amount: Number(a.amount) || 0,
           afterKitchen: Boolean(a.afterKitchen),
           actor: a.actor || 'STAFF'
@@ -3776,13 +3812,13 @@
             compact.forEach(x => { if (x && x.id) byId.set(String(x.id), x); });
             curSys.auditLogs2in1 = Array.from(byId.values())
               .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
-              .slice(0, 180);
+              .slice(0, 30);
             return true;
           }
         }).then((res) => Boolean(res && res.ok));
       };
       if (immediate) return runPush();
-      auditMirrorTimer = setTimeout(runPush, 700);
+      auditMirrorTimer = setTimeout(runPush, 4000);
       return Promise.resolve(true);
     }
 
@@ -5341,6 +5377,9 @@
       }
       saveState(true);
 
+      const slimOrderItems = (typeof slimCartItemsForCloud === 'function')
+        ? slimCartItemsForCloud(invoice.items)
+        : invoice.items;
       const cloudOrderPayload = {
         id: String(invoice.id),
         branch_id: BRANCH_ID,
@@ -5349,7 +5388,7 @@
         paid_amount: invoice.total,
         status: 'paid',
         seller: 'SKM POS 2-in-1',
-        order_data: invoice.items,
+        order_data: slimOrderItems,
         note: `[2-in-1 ${invoice.paymentMethod} Seq:${invoice.dailyNo || ''} Disc:${(Number(invoice.discount) || 0).toFixed(2)} Noodles:${invoice.noodlesTotal.toFixed(2)} | HotPot:${invoice.hotpotTotal.toFixed(2)}]`,
         timestamp: Date.now()
       };
@@ -5362,7 +5401,6 @@
             saveState(false);
           }
         });
-        sbSafe(sb.from('branch_store').update({ updated_at: new Date().toISOString() }).eq('branch_id', BRANCH_ID));
       } else {
         ensurePendingSyncShape();
         state.pendingSync.orders.push(cloudOrderPayload);
@@ -5549,7 +5587,7 @@
         });
       }
       if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(false);
-      if (typeof fetchOnlineOrders === 'function') fetchOnlineOrders(false);
+      if (state.settings && state.settings.enableOnlineQrOrders && typeof fetchOnlineOrders === 'function') fetchOnlineOrders(false);
       if (typeof updateNetworkStatusBanner === 'function') updateNetworkStatusBanner();
 
       // Keep admin session alive during active clicks/typing; auto-lock after 15m idle
@@ -5610,9 +5648,16 @@
       });
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && navigator.onLine) {
-          if (typeof pullOpenTablesFromCloud === 'function') pullOpenTablesFromCloud();
-          if (typeof fetchOnlineOrders === 'function') fetchOnlineOrders(false);
-          if (typeof flushOfflineSyncQueue === 'function') flushOfflineSyncQueue(false);
+          const nowWake = Date.now();
+          const minGap = (state.settings && state.settings.lowEgressMode !== false) ? 60000 : 15000;
+          if ((nowWake - (ui.lastWakeSyncTs || 0)) >= minGap) {
+            ui.lastWakeSyncTs = nowWake;
+            if (!(state.settings && state.settings.singlePcUltraSaver)) {
+              if (typeof pullOpenTablesFromCloud === 'function') pullOpenTablesFromCloud();
+              if (state.settings && state.settings.enableOnlineQrOrders && typeof fetchOnlineOrders === 'function') fetchOnlineOrders(false);
+            }
+            if (typeof flushOfflineSyncQueue === 'function') flushOfflineSyncQueue(false);
+          }
           checkRemoteAppVersion(false);
         }
       });
@@ -5744,12 +5789,27 @@ function enqueueBranchStoreSysUpdate({ rpcParams = null, fallbackMutate = null }
     const changed = fallbackMutate(curSys, curInfo);
     if (changed === false) return { ok: true, skipped: true };
 
+    // Auto-prune expired cloud print HTML (> 60s old) so branch_store sys_settings stays tiny!
+    const pruneNow = Date.now();
+    if (Array.isArray(curSys.cloudPrintQueue2in1)) {
+      curSys.cloudPrintQueue2in1 = curSys.cloudPrintQueue2in1
+        .filter(j => j && j.jobId && (!j.createdAt || (pruneNow - Number(j.createdAt)) < 60000))
+        .slice(-4);
+    }
+    if (curSys.cloudPrintJob2in1 && curSys.cloudPrintJob2in1.createdAt && (pruneNow - Number(curSys.cloudPrintJob2in1.createdAt)) >= 60000) {
+      delete curSys.cloudPrintJob2in1;
+    }
+
+    const writeIso = new Date().toISOString();
     const { error: upErr } = await sbSafe(sb.from('branch_store').upsert({
       branch_id: BRANCH_ID,
       shop_info: curInfo,
       sys_settings: curSys,
-      updated_at: new Date().toISOString()
+      updated_at: writeIso
     }, { onConflict: 'branch_id' }));
+    if (!upErr && state && state.settings) {
+      state.settings.lastBranchStoreUpdatedAt = writeIso;
+    }
 
     return { ok: !upErr, error: upErr, mode: 'fallback' };
   };
@@ -5805,11 +5865,43 @@ async function adjustDrinkStockCloud(prodId, deltaQty, fallbackNewQty, fromQueue
 }
 
 // ==================== CONFLICT-FREE MULTI-DEVICE TABLE SYNC + REALTIME ====================
-async function flushDirtyOpenTablesNow() {
+function slimCartItemsForCloud(items) {
+  return (Array.isArray(items) ? items : []).map(it => {
+    const slim = {
+      id: it.id,
+      name: it.name,
+      price: Number(it.price) || 0,
+      qty: Number(it.qty) || 1,
+      sentQty: Number(it.sentQty) || 0,
+      category: it.category || '',
+      businessUnit: it.businessUnit || 'NOODLES',
+      printerStation: it.printerStation || 'NOODLES'
+    };
+    if (parseFloat(it.cost) > 0) slim.cost = Number(it.cost);
+    if (it.note) slim.note = String(it.note);
+    if (it.noodleType) slim.noodleType = String(it.noodleType);
+    if (Array.isArray(it.addons) && it.addons.length) {
+      slim.addons = it.addons.map(a => ({
+        id: a.id,
+        name: a.name,
+        price: Number(a.price) || 0,
+        qty: Number(a.qty) || 1
+      }));
+    }
+    return slim;
+  });
+}
+
+async function flushDirtyOpenTablesNow(forceEvenSinglePc = false) {
   if (!sb || !navigator.onLine) return false;
   clearTimeout(tableCloudSyncTimer);
-  const toPushIds = new Set(dirtyTableIds);
   const pushLayout = tableLayoutDirty;
+  // In Single-PC Ultra Saver mode, skip pushing open table carts to Cloud (still push layout changes when Owner edits tables!)
+  if (state.settings && state.settings.singlePcUltraSaver && !pushLayout && !forceEvenSinglePc) {
+    dirtyTableIds.clear();
+    return true;
+  }
+  const toPushIds = new Set(dirtyTableIds);
   const pushedLayoutVer = tableLayoutVersion;
   if (!toPushIds.size && !pushLayout) return true;
 
@@ -5824,7 +5916,7 @@ async function flushDirtyOpenTablesNow() {
     pushedTsById.set(String(tid), snapTs);
     if (localTbl && Array.isArray(localTbl.items) && localTbl.items.length > 0) {
       openTablesPatch[tid] = {
-        items: localTbl.items,
+        items: slimCartItemsForCloud(localTbl.items),
         discountVal: parseFloat(localTbl.discountVal) || 0,
         discountType: localTbl.discountType || 'USD',
         billPrinted: Boolean(localTbl.billPrinted),
@@ -5900,10 +5992,15 @@ async function flushDirtyOpenTablesNow() {
 
 function schedulePushOpenTables() {
   if (!sb || !navigator.onLine) return;
+  if (state.settings && state.settings.singlePcUltraSaver && !tableLayoutDirty) {
+    dirtyTableIds.clear();
+    return;
+  }
   clearTimeout(tableCloudSyncTimer);
+  const waitMs = (state.settings && state.settings.lowEgressMode !== false) ? 2500 : 750;
   tableCloudSyncTimer = setTimeout(() => {
     flushDirtyOpenTablesNow();
-  }, 550);
+  }, waitMs);
 }
 
 function applyRemoteTableLayout(remoteLayout) {
@@ -6001,15 +6098,29 @@ function applyRemoteTablesSnapshot(sysObj) {
   return changed;
 }
 
-async function pullOpenTablesFromCloud() {
+async function pullOpenTablesFromCloud(forceDownload = false) {
   if (!sb || !navigator.onLine) return;
   if (Date.now() < localEditLockUntil) return;
+  if (state.settings && state.settings.singlePcUltraSaver && !forceDownload) return;
   try {
-    const { data } = await sbSafe(sb.from('branch_store').select('sys_settings').eq('branch_id', BRANCH_ID).maybeSingle());
-    if (data && data.sys_settings) {
-      applyRemoteTablesSnapshot(data.sys_settings);
-      if (typeof handleIncomingCloudPrintJobs === 'function') {
-        handleIncomingCloudPrintJobs(data.sys_settings);
+    const lowEg = !state.settings || state.settings.lowEgressMode !== false;
+    // Ultra Low-Egress Gate: check 60-byte updated_at timestamp FIRST — if unchanged, download 0 KB of sys_settings!
+    if (lowEg && !forceDownload && state.settings.lastBranchStoreUpdatedAt) {
+      const { data: meta } = await sbSafe(
+        sb.from('branch_store').select('updated_at').eq('branch_id', BRANCH_ID).maybeSingle()
+      );
+      if (meta && meta.updated_at && String(meta.updated_at) === String(state.settings.lastBranchStoreUpdatedAt)) {
+        return;
+      }
+    }
+    const { data } = await sbSafe(sb.from('branch_store').select('updated_at, sys_settings').eq('branch_id', BRANCH_ID).maybeSingle());
+    if (data) {
+      if (data.updated_at) state.settings.lastBranchStoreUpdatedAt = String(data.updated_at);
+      if (data.sys_settings) {
+        applyRemoteTablesSnapshot(data.sys_settings);
+        if (typeof handleIncomingCloudPrintJobs === 'function') {
+          handleIncomingCloudPrintJobs(data.sys_settings);
+        }
       }
     }
   } catch (_) {}
@@ -6054,6 +6165,9 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   if (typeof sSet.enableKitchenDisplay === 'boolean') state.settings.enableKitchenDisplay = sSet.enableKitchenDisplay;
   if (typeof sSet.enableKitchenTimer === 'boolean') state.settings.enableKitchenTimer = sSet.enableKitchenTimer;
   if (typeof sSet.mutePcSound === 'boolean') state.settings.mutePcSound = sSet.mutePcSound;
+  if (typeof sSet.lowEgressMode === 'boolean') state.settings.lowEgressMode = sSet.lowEgressMode;
+  if (typeof sSet.singlePcUltraSaver === 'boolean') state.settings.singlePcUltraSaver = sSet.singlePcUltraSaver;
+  if (typeof sSet.enableOnlineQrOrders === 'boolean') state.settings.enableOnlineQrOrders = sSet.enableOnlineQrOrders;
   if (typeof sSet.enableItemSplitBill === 'boolean') state.settings.enableItemSplitBill = sSet.enableItemSplitBill;
   if (typeof sSet.browserPrintKotFallback === 'boolean') state.settings.browserPrintKotFallback = sSet.browserPrintKotFallback;
   if (typeof sSet.showReceiptLogo === 'boolean') state.settings.showReceiptLogo = sSet.showReceiptLogo;
@@ -6072,10 +6186,27 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   }
 }
 
+function stopSupabaseRealtime() {
+  if (realtimeChannel && sb && typeof sb.removeChannel === 'function') {
+    try { sb.removeChannel(realtimeChannel); } catch (_) {}
+  }
+  realtimeChannel = null;
+  realtimeConnected = false;
+}
+
+function reconfigureCloudRealtimeAndPolling() {
+  stopSupabaseRealtime();
+  if (!(state.settings && state.settings.singlePcUltraSaver)) {
+    initSupabaseRealtime();
+  }
+  startAdaptiveCloudPolling();
+}
+
 function initSupabaseRealtime() {
   if (!sb || typeof sb.channel !== 'function' || realtimeChannel) return;
+  if (state.settings && state.settings.singlePcUltraSaver) return;
   try {
-    realtimeChannel = sb
+    let ch = sb
       .channel(`wukong-2in1-rt-${BRANCH_ID}`)
       .on('postgres_changes', {
         event: 'UPDATE',
@@ -6084,6 +6215,9 @@ function initSupabaseRealtime() {
         filter: `branch_id=eq.${BRANCH_ID}`
       }, (payload) => {
         if (payload && payload.new) {
+          if (payload.new.updated_at && state.settings) {
+            state.settings.lastBranchStoreUpdatedAt = String(payload.new.updated_at);
+          }
           if ((payload.new.shop_info || payload.new.sys_settings) && !(state.pendingSync && state.pendingSync.settings)) {
             applyRemoteStoreSettings(payload.new.shop_info, payload.new.sys_settings, true);
           }
@@ -6094,36 +6228,54 @@ function initSupabaseRealtime() {
             }
           }
         }
-      })
-      .on('postgres_changes', {
+      });
+    // Only subscribe to pos_orders INSERT events if QR Online Menu ordering is enabled!
+    if (state.settings && state.settings.enableOnlineQrOrders) {
+      ch = ch.on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'pos_orders',
         filter: `branch_id=eq.${BRANCH_ID}`
       }, () => {
         fetchOnlineOrders(false);
-      })
-      .subscribe((status) => {
-        const wasConnected = realtimeConnected;
-        realtimeConnected = (status === 'SUBSCRIBED');
-        if (wasConnected !== realtimeConnected) {
-          startAdaptiveCloudPolling();
-        }
       });
+    }
+    realtimeChannel = ch.subscribe((status) => {
+      const wasConnected = realtimeConnected;
+      realtimeConnected = (status === 'SUBSCRIBED');
+      if (wasConnected !== realtimeConnected) {
+        startAdaptiveCloudPolling();
+      }
+    });
   } catch (e) {
     console.warn('Realtime fallback to polling:', e);
   }
 }
 
-// Low-egress adaptive polling: 90s when Realtime is live, 20s fallback when Realtime drops, paused when tab hidden
+// Ultra Low-Egress polling: 300s (5m) 60-byte heartbeat when Realtime live, 60s when Realtime down, 0 polling in Single-PC Ultra Saver!
 function startAdaptiveCloudPolling() {
   if (adaptivePollTimer) clearInterval(adaptivePollTimer);
-  const intervalMs = realtimeConnected ? 90000 : 20000;
+  if (state.settings && state.settings.singlePcUltraSaver) {
+    // Only retry offline queue every 5 minutes if there are actually pending unsynced orders/expenses
+    adaptivePollTimer = setInterval(() => {
+      if (document.hidden || !navigator.onLine) return;
+      ensurePendingSyncShape();
+      const hasPending = state.pendingSync.orders.length || state.pendingSync.expenses.length || state.pendingSync.products.length || state.pendingSync.stockDeltas.length || state.pendingSync.settings;
+      if (hasPending) flushOfflineSyncQueue(false);
+      if (ui.activeTab === 'kitchen') renderKitchen();
+    }, 300000);
+    return;
+  }
+  const lowEg = !state.settings || state.settings.lowEgressMode !== false;
+  const intervalMs = realtimeConnected ? (lowEg ? 300000 : 120000) : (lowEg ? 60000 : 25000);
   adaptivePollTimer = setInterval(() => {
     if (document.hidden) return;
+    ui.pollCycleCount = (ui.pollCycleCount || 0) + 1;
     if (navigator.onLine) {
-      fetchOnlineOrders(false);
-      pullOpenTablesFromCloud();
+      if (state.settings && state.settings.enableOnlineQrOrders && (!realtimeConnected || (ui.pollCycleCount % 2 === 0))) {
+        fetchOnlineOrders(false);
+      }
+      pullOpenTablesFromCloud(false);
       flushOfflineSyncQueue(false);
     }
     if (ui.activeTab === 'kitchen') renderKitchen();
@@ -6597,7 +6749,7 @@ function parseOrderDataArray(raw) {
   return [];
 }
 
-async function syncWuKongCloudData(notify = false) {
+async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
   updateNetworkStatusBanner();
   if (sb && navigator.onLine) {
     await flushOfflineSyncQueue(notify);
@@ -6610,26 +6762,78 @@ async function syncWuKongCloudData(notify = false) {
     return;
   }
   try {
-    const nowDt = new Date();
+    const lowEg = !state.settings || state.settings.lowEgressMode !== false;
+    const isFullHistory = syncScope === 'full' || syncScope === 'month' || syncScope === 'all' || (Boolean(notify) && ui.activeTab === 'dashboard') || !lowEg;
+    const nowMs = Date.now();
+    const nowDt = new Date(nowMs);
+    const todayStartMs = new Date(nowDt.getFullYear(), nowDt.getMonth(), nowDt.getDate()).getTime();
     const monthStartMs = new Date(nowDt.getFullYear(), nowDt.getMonth(), 1).getTime();
-    const syncWindowStartMs = Math.min(monthStartMs, Date.now() - 35 * 24 * 60 * 60 * 1000);
+
+    // True Incremental Delta Sync: if we already synced today & not asking for full history, ONLY fetch NEW rows since last sync!
+    const lastOrdTs = Number(state.settings.lastOrderSyncTs) || 0;
+    const lastExpTs = Number(state.settings.lastExpenseSyncTs) || 0;
+    const useDeltaOrders = !isFullHistory && lowEg && lastOrdTs >= todayStartMs && Array.isArray(state.invoices) && state.invoices.length > 0;
+    const useDeltaExps = !isFullHistory && lowEg && lastExpTs >= todayStartMs && Array.isArray(state.expenses);
+
+    const orderSinceMs = isFullHistory
+      ? Math.min(monthStartMs, nowMs - 35 * 24 * 60 * 60 * 1000)
+      : (useDeltaOrders ? Math.max(todayStartMs, lastOrdTs - 60000) : todayStartMs);
+    const expSinceMs = isFullHistory
+      ? Math.min(monthStartMs, nowMs - 35 * 24 * 60 * 60 * 1000)
+      : (useDeltaExps ? Math.max(todayStartMs, lastExpTs - 60000) : todayStartMs);
+    const syncWindowStartMs = orderSinceMs;
+    const orderLimit = isFullHistory ? 2000 : (useDeltaOrders ? 100 : 200);
+    const expLimit = isFullHistory ? 1000 : (useDeltaExps ? 50 : 100);
+
+    // 24-hour Menu Cache in Low-Egress mode (only re-fetches if >24h old, empty, or manual Sync on Menu tab)
+    const menuAgeMs = nowMs - (Number(state.settings.lastMenuSyncTs) || 0);
+    const shouldFetchProducts = (Boolean(notify) && (ui.activeTab === 'menu' || ui.activeTab === 'settings')) || !Array.isArray(state.menu) || state.menu.length === 0 || menuAgeMs > (24 * 60 * 60 * 1000);
+
+    // 60-byte updated_at gate on branch_store unless manual Sync or first load
+    let skipBranchStore = false;
+    if (lowEg && !notify && !isFullHistory && state.settings.lastBranchStoreUpdatedAt) {
+      const { data: meta } = await sbSafe(
+        sb.from('branch_store').select('updated_at').eq('branch_id', BRANCH_ID).maybeSingle()
+      );
+      if (meta && meta.updated_at && String(meta.updated_at) === String(state.settings.lastBranchStoreUpdatedAt)) {
+        skipBranchStore = true;
+      }
+    }
+
     const [storeRes, prodRes, ordRes, expRes] = await Promise.all([
-      sb.from('branch_store').select('shop_info, sys_settings').eq('branch_id', BRANCH_ID).maybeSingle(),
-      sb.from('pos_products').select('*').eq('branch_id', BRANCH_ID),
+      skipBranchStore
+        ? Promise.resolve({ data: null, skipped: true })
+        : sb.from('branch_store').select('updated_at, shop_info, sys_settings').eq('branch_id', BRANCH_ID).maybeSingle(),
+      shouldFetchProducts
+        ? sb.from('pos_products')
+            .select('id, custom_id, name, category, cost, price, riel, qty, unit, image, description, business_unit, printer_station')
+            .eq('branch_id', BRANCH_ID)
+        : Promise.resolve({ data: null, skipped: true }),
       sb.from('pos_orders')
         .select('id, customer_name, total_amount, status, order_data, note, timestamp')
         .eq('branch_id', BRANCH_ID)
         .eq('status', 'paid')
-        .gte('timestamp', syncWindowStartMs)
+        .gte('timestamp', orderSinceMs)
         .order('timestamp', { ascending: false })
-        .limit(2000),
+        .limit(orderLimit),
       sb.from('pos_expenses')
         .select('id, category, amount, note, timestamp, date')
         .eq('branch_id', BRANCH_ID)
-        .gte('timestamp', syncWindowStartMs)
+        .gte('timestamp', expSinceMs)
         .order('timestamp', { ascending: false })
-        .limit(1000)
+        .limit(expLimit)
     ]);
+
+    ui.lastCloudSyncTs = nowMs;
+    if (isFullHistory) ui.cloudHistoryScopeLoaded = 'full';
+    if (storeRes && storeRes.data && storeRes.data.updated_at) {
+      state.settings.lastBranchStoreUpdatedAt = String(storeRes.data.updated_at);
+    }
+    if (shouldFetchProducts && prodRes && !prodRes.error && !prodRes.skipped && Array.isArray(prodRes.data)) {
+      state.settings.lastMenuSyncTs = nowMs;
+    }
+    if (ordRes && !ordRes.error) state.settings.lastOrderSyncTs = nowMs;
+    if (expRes && !expRes.error) state.settings.lastExpenseSyncTs = nowMs;
 
     ensurePendingSyncShape();
     const hasPendingSettings = Boolean(state.pendingSync.settings);
@@ -6698,7 +6902,7 @@ async function syncWuKongCloudData(notify = false) {
     if (ordRes && !ordRes.error && Array.isArray(ordRes.data)) {
       const cloudOrderIds = new Set(ordRes.data.map(r => String(r.id)));
       const pendingOrderIds = new Set((state.pendingSync && Array.isArray(state.pendingSync.orders) ? state.pendingSync.orders : []).map(o => String(o.id)));
-      const hitOrderCap = ordRes.data.length >= 2000;
+      const hitOrderCap = ordRes.data.length >= orderLimit;
       const byId = new Map();
 
       // Keep local invoices ONLY if they are outside the fetched window, pending offline upload, or still present on Cloud (removes Voided invoices!)
@@ -6706,7 +6910,7 @@ async function syncWuKongCloudData(notify = false) {
         const oid = String(inv.id);
         if (deletedOrderIds.has(oid)) return;
         const invTs = new Date(inv.date).getTime() || 0;
-        const inWindow = invTs >= syncWindowStartMs;
+        const inWindow = !useDeltaOrders && (invTs >= orderSinceMs);
         if (!inWindow || hitOrderCap || pendingOrderIds.has(oid) || cloudOrderIds.has(oid)) {
           byId.set(oid, inv);
         }
@@ -6775,7 +6979,7 @@ async function syncWuKongCloudData(notify = false) {
     if (expRes && !expRes.error && Array.isArray(expRes.data)) {
       const cloudExpIds = new Set(expRes.data.map(r => String(r.id)));
       const pendingExpIds = new Set((state.pendingSync && Array.isArray(state.pendingSync.expenses) ? state.pendingSync.expenses : []).map(e => String(e.id)));
-      const hitExpCap = expRes.data.length >= 1000;
+      const hitExpCap = expRes.data.length >= expLimit;
       const expById = new Map();
 
       state.expenses.forEach(exp => {
@@ -6783,7 +6987,7 @@ async function syncWuKongCloudData(notify = false) {
         if (deletedExpenseIds.has(eid)) return;
         const normExpDate = getLocalIsoDate(exp.date);
         const expTs = normExpDate ? (new Date(normExpDate + 'T00:00:00').getTime() || 0) : 0;
-        const inWindow = expTs >= syncWindowStartMs;
+        const inWindow = !useDeltaExps && (expTs >= expSinceMs);
         if (!inWindow || hitExpCap || pendingExpIds.has(eid) || cloudExpIds.has(eid)) {
           expById.set(eid, exp);
         }
@@ -6851,7 +7055,8 @@ async function syncWuKongCloudData(notify = false) {
       if (notify) showToast(`⚠️ នៅសល់ ${stuckPendingCount} ប្រតិបត្តិការមិនទាន់រុញឡើង Cloud (ពិនិត្យ SQL/អ៊ីនធឺណិត)`, 'error');
     } else {
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-      if (txt) txt.textContent = `Cloud: ${BRANCH_ID} (${state.menu.length})`;
+      const ultraTag = (state.settings && state.settings.singlePcUltraSaver) ? ' 🧊' : (lowEg ? ' 🌿' : '');
+      if (txt) txt.textContent = `Cloud: ${BRANCH_ID} (${state.menu.length})${ultraTag}`;
       if (notify) showToast(`☁️ Sync ទិន្នន័យសាខា ${BRANCH_ID} ជោគជ័យ!`, 'success');
     }
   } catch (err) {
@@ -6866,7 +7071,7 @@ async function fetchOnlineOrders(notify = false) {
   try {
     const { data, error } = await sb
       .from('pos_orders')
-      .select('*')
+      .select('id, customer_name, customer_phone, total_amount, order_data, note, timestamp')
       .eq('branch_id', BRANCH_ID)
       .eq('status', 'unpaid')
       .order('timestamp', { ascending: false })
@@ -8988,7 +9193,14 @@ function resetDefaultReceiptLogo() {
  * ========================================================================== */
 
 // ==================== OWNER DASHBOARD & SHIFT CLOSE ====================
-function setDashFilter(f) { ui.dashFilter = f; ui.dashInvoicesLimit = 50; renderDashboard(); }
+function setDashFilter(f) {
+  ui.dashFilter = f;
+  ui.dashInvoicesLimit = 50;
+  renderDashboard();
+  if ((f === 'month' || f === 'all') && ui.cloudHistoryScopeLoaded !== 'full' && sb && navigator.onLine) {
+    syncWuKongCloudData(false, 'full');
+  }
+}
 function loadMoreDashboardInvoices() { ui.dashInvoicesLimit = (ui.dashInvoicesLimit || 50) + 50; renderDashboard(); }
 function filterByDate(isoDate) {
   if (ui.dashFilter === 'all') return true;
@@ -9604,8 +9816,8 @@ function openShiftCloseModal() {
   if (fu && fu.value === '' && state.settings.shiftFloatUsd) fu.value = state.settings.shiftFloatUsd;
   if (fk && fk.value === '' && state.settings.shiftFloatKhr) fk.value = state.settings.shiftFloatKhr;
 
-  if (sb && navigator.onLine) {
-    syncWuKongCloudData(false).then(() => {
+  if (sb && navigator.onLine && (Date.now() - (ui.lastCloudSyncTs || 0)) > 90000) {
+    syncWuKongCloudData(false, 'auto').then(() => {
       rebuildShiftReportText();
     });
   }
@@ -10790,6 +11002,9 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     enableKitchenDisplay: Boolean(state.settings.enableKitchenDisplay),
     enableKitchenTimer: state.settings.enableKitchenTimer !== false,
     mutePcSound: Boolean(state.settings.mutePcSound),
+    lowEgressMode: state.settings.lowEgressMode !== false,
+    singlePcUltraSaver: Boolean(state.settings.singlePcUltraSaver),
+    enableOnlineQrOrders: Boolean(state.settings.enableOnlineQrOrders),
     enableItemSplitBill: state.settings.enableItemSplitBill !== false,
     browserPrintKotFallback: Boolean(state.settings.browserPrintKotFallback),
     showReceiptLogo: state.settings.showReceiptLogo !== false,
@@ -10852,6 +11067,9 @@ function toggleFeatureSwitch(key, val) {
   state.settings[key] = Boolean(val);
   saveState(false);
   applyFeatureVisibility();
+  if (key === 'lowEgressMode' || key === 'singlePcUltraSaver' || key === 'enableOnlineQrOrders') {
+    if (typeof reconfigureCloudRealtimeAndPolling === 'function') reconfigureCloudRealtimeAndPolling();
+  }
   pushAllSettingsToCloud();
   showToast(`✅ បាន${val ? 'បើក' : 'បិទ'}មុខងារនេះរួចរាល់!`, 'success');
 }
@@ -10876,6 +11094,12 @@ function renderSettings() {
   document.getElementById('tog-khr-notes').checked = s.enableKhrQuickNotes !== false;
   const kdTog = document.getElementById('tog-kitchen-display');
   if (kdTog) kdTog.checked = Boolean(s.enableKitchenDisplay);
+  const leTog = document.getElementById('tog-low-egress');
+  if (leTog) leTog.checked = s.lowEgressMode !== false;
+  const spTog = document.getElementById('tog-single-pc-saver');
+  if (spTog) spTog.checked = Boolean(s.singlePcUltraSaver);
+  const qrTog = document.getElementById('tog-online-qr');
+  if (qrTog) qrTog.checked = Boolean(s.enableOnlineQrOrders);
   const mpTog = document.getElementById('tog-mute-pc-sound');
   if (mpTog) mpTog.checked = Boolean(s.mutePcSound);
   document.getElementById('tog-kitchen-timer').checked = s.enableKitchenTimer !== false;
@@ -12947,7 +13171,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v64</span>
+          <span>⚡ WuKong POS Pro v66</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
