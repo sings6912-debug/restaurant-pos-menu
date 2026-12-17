@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v70</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v72</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -548,6 +548,7 @@
                 <p class="text-[11px] text-cream/50 truncate">ចុច «+ថែម» ភ្ជាប់គ្រឿងថែមតាមចាន ឬ «✂️» បំបែកចាន</p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openCheckBillPreview()" title="មើលបុង &amp; ព្រីន ៥ ស្ថានីយ៍" class="text-xs text-sky-300 hover:text-sky-200 px-2 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/35">👁️</button>
                 <button onclick="toggleCartCompact()" id="btn-cart-compact" title="បង្រួម / ពង្រីកបញ្ជី" class="text-xs text-cream/75 hover:text-gold px-2 py-1.5 rounded-lg bg-bgPanel border border-white/10">↕</button>
                 <button onclick="clearCurrentCartPrompt()" class="text-xs text-red-400 hover:text-red-300 px-2 py-1.5 rounded-lg bg-red-500/10">
                   លុប
@@ -595,15 +596,15 @@
               </div>
 
               <div class="flex flex-col gap-2">
-                <button onclick="openCheckoutModal('ALL')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
-                  <span>✅</span> <span>ទទួលលុយ &amp; បិទតុ</span>
+                <button onclick="openCheckoutModal('ALL', { skipCashierPrint: false })" title="ព្រីនបុងភ្ញៀវ និងបិទលេខតុតែម្ដង" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
+                  <span>✅</span> <span>ចេញបុង &amp; បិទតុ</span>
                 </button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="sendToKitchen()" class="py-2.5 px-2.5 rounded-xl bg-bgCard hover:bg-white/10 border border-gold/40 text-gold font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
                     <span>👨‍🍳</span> <span>បញ្ជូនផ្ទះបាយ</span>
                   </button>
-                  <button onclick="openCheckBillPreview()" title="មើលបុង &amp; ព្រីន ៥ ស្ថានីយ៍ (មុនបិទតុ)" class="py-2.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow">
-                    <span>🧾</span> <span>មើលបុង &amp; ព្រីន</span>
+                  <button id="btn-cart-right-action" onclick="handleSmartBillOrCloseTable()" title="ចុចលើកទី ១: ព្រីនបុងភ្ញៀវ (រក្សាតុ) • ចុចលើកទី ២: បិទតុដោយមិនព្រីនបុងម្តងទៀត" class="py-2.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow">
+                    <span>🧾</span> <span>គិតលុយ (ចេញបុង)</span>
                   </button>
                 </div>
               </div>
@@ -1378,8 +1379,8 @@
     </div>
     <div class="flex gap-1.5">
       <button onclick="sendToKitchen()" class="px-2.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold text-xs sm:text-sm font-bold">👨‍🍳 ផ្ទះបាយ</button>
-      <button onclick="openCheckoutModal('ALL')" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 text-bgMain text-xs sm:text-sm font-extrabold">✅ បិទតុ</button>
-      <button onclick="openCheckBillPreview()" class="px-2.5 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold">🧾 មើលបុង</button>
+      <button onclick="openCheckoutModal('ALL', { skipCashierPrint: false })" class="px-3 py-2.5 rounded-xl bg-emerald-500 text-bgMain text-xs sm:text-sm font-extrabold">✅ ចេញបុង &amp; បិទតុ</button>
+      <button id="mob-btn-right-action" onclick="handleSmartBillOrCloseTable()" class="px-2.5 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold">🧾 គិតលុយ</button>
     </div>
   </div>
 
@@ -1510,13 +1511,13 @@
 
           <!-- Meats & Meatballs -->
           <div>
-            <div class="text-xs font-extrabold text-noodle mb-1.5">🥩 សាច់ & ប្រហិត (ចុចរើសបានច្រើនមុខ)</div>
+            <div id="note-meat-label" class="text-xs font-extrabold text-noodle mb-1.5">🥩 សាច់ &amp; ប្រហិត (ចុចរើសបានច្រើនមុខ)</div>
             <div id="note-meat-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
 
           <!-- Vegetables & Seasoning -->
           <div>
-            <div class="text-xs font-extrabold text-hotpot mb-1.5">🥬 បន្លែ & គ្រឿងផ្សំ (ចុចរើសបានច្រើនមុខ)</div>
+            <div id="note-veg-label" class="text-xs font-extrabold text-hotpot mb-1.5">🥬 បន្លែ &amp; គ្រឿងផ្សំ (ចុចរើសបានច្រើនមុខ)</div>
             <div id="note-veg-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
@@ -1546,7 +1547,7 @@
   <div id="modal-checkout" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-lg text-goldBright">💳 គិតលុយ & ព្រីនបុង (<span id="co-table-name">T1</span>)</h3>
+        <h3 class="font-bold text-lg text-goldBright"><span id="co-modal-title-text">💳 ចេញបុង &amp; បិទតុ</span> (<span id="co-table-name">T1</span>)</h3>
         <button onclick="closeModal('modal-checkout')" class="text-cream/60 hover:text-white">✕</button>
       </div>
 
@@ -1634,8 +1635,16 @@
         <div id="co-khqr-caption" class="text-[11px] text-cream/70"></div>
       </div>
 
-      <button id="btn-confirm-checkout" onclick="confirmCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-hotpot to-emerald-500 text-bgMain font-bold text-sm hover:opacity-95 active:scale-95 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
-        ✅ បញ្ជាក់ការទូទាត់ & ព្រីនបុង
+      <label id="co-print-receipt-box" class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-bgPanel border border-white/10 mb-3 cursor-pointer">
+        <div class="min-w-0">
+          <div id="co-print-receipt-label" class="text-xs font-extrabold text-cream">🖨️ ព្រីនបុងភ្ញៀវពេលបិទតុ</div>
+          <div id="co-print-receipt-sub" class="text-[11px] text-cream/60">បិទជម្រើសនេះបើបានព្រីនបុងភ្ញៀវរួចហើយ (បិទតុដោយមិនចេញបុងម្តងទៀត)</div>
+        </div>
+        <input id="co-print-receipt-toggle" type="checkbox" checked onchange="setCheckoutPrintReceipt(this.checked)" class="w-5 h-5 accent-emerald-400 shrink-0" />
+      </label>
+
+      <button id="btn-confirm-checkout" onclick="confirmCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-hotpot to-emerald-500 text-bgMain font-extrabold text-sm hover:opacity-95 active:scale-95 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+        ✅ បញ្ជាក់ការទូទាត់ • ចេញបុង &amp; បិទតុ
       </button>
     </div>
   </div>
@@ -1969,8 +1978,8 @@
         <button id="btn-print-checkbill-active" onclick="printCheckBillNow()" class="py-2.5 rounded-xl bg-sky-500 text-bgMain font-extrabold text-xs sm:text-sm hover:bg-sky-400">
           🖨️ ព្រីនបុងភ្ញៀវ (រក្សាតុ)
         </button>
-        <button onclick="closeModal('modal-checkbill'); openCheckoutModal('ALL');" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm">
-          ✅ ទទួលលុយ & បិទតុ
+        <button onclick="closeModal('modal-checkbill'); openCheckoutModal('ALL', { skipCashierPrint: Boolean(getActiveTable() && getActiveTable().billPrinted) });" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm">
+          ✅ ទទួលលុយ &amp; បិទតុ
         </button>
       </div>
     </div>
@@ -2267,6 +2276,8 @@
       lastWakeSyncTs: 0,
       lastCloudSyncTs: 0,
       pollCycleCount: 0,
+      checkoutSkipCashierPrint: false,
+      isPrintingCheckBill: false,
       isCheckingOut: false,
       isSendingTelegram: false
     };
@@ -2589,7 +2600,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 70;
+    const APP_VERSION_NUM = 72;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2734,7 +2745,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=70', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=72', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -4148,18 +4159,27 @@
       return 'NOODLE';
     }
 
-    const NOTE_MEAT_INGREDIENTS = [
-      'សាច់គោ', 'ឆ្អឹងជំនីជ្រូក', 'មាន់ខ្មៅ', 'សាច់ជ្រូក',
-      'បង្គា', 'មឹក', 'បង្កង', 'គ្រឿងសមុទ្រ',
-      'ហតដក', 'ប្រហិត', 'ប្រហិតត្រី', 'ប្រហិតសាច់គោ', 'ប្រហិតកាំប្រម៉ា', 'ឈាមទា'
+    // Strictly separated by business unit: Spicy Noodles vs Hot Pot (Sichuan)
+    const NOTE_NOODLE_MEATS = [
+      'សាច់គោ', 'ឆ្អឹងជំនីជ្រូក', 'បង្គា', 'មឹក', 'បង្កង', 'គ្រឿងសមុទ្រ', 'ហតដក', 'ប្រហិតត្រី'
+    ];
+    const NOTE_NOODLE_VEGS = [
+      'បន្លែ', 'ស្ពៃ', 'ពោត', 'ផ្សិតម្ជុល', 'គីមឈី', 'ខ្ទឹម', 'ខ្ទឹមស', 'ស្លឹកខ្ទឹម', 'ម្ទេស', 'ប្រៃ', 'ទឹកស៊ុប'
     ];
 
-    const NOTE_VEG_INGREDIENTS = [
-      'បន្លែ', 'ស្ពៃ', 'ពោត', 'ផ្សិតម្ជុល', 'សណ្តែកបណ្តុះ', 'គីមឈី',
-      'ខ្ទឹម', 'ខ្ទឹមស', 'ស្លឹកខ្ទឹម', 'ម្ទេស', 'ប្រៃ', 'ទឹកស៊ុប'
+    const NOTE_HOTPOT_MEATS = [
+      'សាច់គោ', 'មាន់ខ្មៅ', 'បង្គា', 'មឹក', 'គ្រឿងសមុទ្រ', 'ហតដក',
+      'ប្រហិតកាំប្រម៉ា', 'ប្រហិតសាច់គោ', 'ប្រហិតគ្រប់មុខ', 'ឈាមទា'
+    ];
+    const NOTE_HOTPOT_VEGS = [
+      'បន្លែ', 'ស្ពៃ', 'ពោត', 'ផ្សិតម្ជុល', 'សណ្តែកបណ្តុះ', 'ខ្ទឹម', 'ខ្ទឹមស', 'ស្លឹកខ្ទឹម', 'ម្ទេស', 'ប្រៃ', 'ទឹកស៊ុប'
     ];
 
-    const NOTE_ALL_INGREDIENTS = [...NOTE_MEAT_INGREDIENTS, ...NOTE_VEG_INGREDIENTS];
+    const NOTE_ALL_INGREDIENTS = Array.from(new Set([
+      ...NOTE_NOODLE_MEATS, ...NOTE_NOODLE_VEGS,
+      ...NOTE_HOTPOT_MEATS, ...NOTE_HOTPOT_VEGS,
+      'សាច់ជ្រូក', 'ប្រហិត'
+    ]));
 
     function getNotePartsFromInput() {
       const raw = String(document.getElementById('note-input')?.value || '');
@@ -4253,21 +4273,37 @@
 
       let chips = [];
       const quickLbl = document.getElementById('note-quick-label');
+      const meatLbl = document.getElementById('note-meat-label');
+      const vegLbl = document.getElementById('note-veg-label');
       if (kind === 'NOODLE') {
-        document.getElementById('note-item-sub').textContent = 'មីហឹរ — ចុចកម្រិតហឹរ ឬជ្រើស អត់ / បន្ថយ / សុទ្ធ ខាងក្រោម (មិនបាច់វាយអក្សរ)';
-        if (quickLbl) quickLbl.textContent = '🍜 កម្រិត & របៀបខ្ចប់';
+        document.getElementById('note-item-sub').textContent = '🌶️ ផ្នែកមីហឹរ — ចុចកម្រិតហឹរ ឬជ្រើស អត់ / បន្ថយ / សុទ្ធ តាមមីហឹរ (មិនលាយ Hot Pot)';
+        if (quickLbl) quickLbl.textContent = '🍜 មីហឹរ — កម្រិត & របៀបខ្ចប់';
         const spiceChips = ['កម្រិត 0', 'កម្រិត 0.5', 'កម្រិត 1', 'កម្រិត 2', 'កម្រិត 3', 'កម្រិត 4', 'កម្រិត 5', 'កម្រិត 6', 'កម្រិត 7'];
         const extraPrep = ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់'];
-        // Keep any custom user presets from Settings that are NOT paid add-ons ("ថែម...")
-        const customSafe = (presets.noodle || []).filter(p => !/^ថែម/.test(p) && !spiceChips.includes(p) && !extraPrep.includes(p) && !/^(អត់|បន្ថយ|យកតែ)|សុទ្ធ$/.test(p));
+        // Exclude paid add-ons, bare ingredients (e.g. សាច់គោ), action phrases, and Hot Pot-only tags
+        const customSafe = (presets.noodle || []).filter(p =>
+          !/^ថែម/.test(p) &&
+          !spiceChips.includes(p) &&
+          !extraPrep.includes(p) &&
+          !NOTE_ALL_INGREDIENTS.includes(p) &&
+          !/^(អត់|បន្ថយ|យកតែ)|សុទ្ធ$/.test(p) &&
+          !/^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ|ម៉ាឡា|ស៊ុបថ្លា|ផ្សិត|ប៉េងប៉ោះ|ឆ្នាំងភ្លោះ|ហឹរតិច|ហឹរខ្លាំង)$/.test(p)
+        );
         chips = [...spiceChips, ...extraPrep, ...customSafe];
       } else if (kind === 'HOTPOT') {
-        document.getElementById('note-item-sub').textContent = 'Hot Pot (ស៊ីឈ័ន) — ចុចប្រភេទមី ឬជ្រើស អត់ / បន្ថយ / សុទ្ធ ខាងក្រោម';
-        if (quickLbl) quickLbl.textContent = '🍲 ប្រភេទមី & របៀបខ្ចប់';
+        document.getElementById('note-item-sub').textContent = '🍲 ផ្នែក Hot Pot (ស៊ីឈ័ន) — ចុចប្រភេទមី ឬជ្រើស អត់ / បន្ថយ / សុទ្ធ តាម Hot Pot (មិនលាយមីហឹរ)';
+        if (quickLbl) quickLbl.textContent = '🍲 Hot Pot — ប្រភេទមី & របៀបខ្ចប់';
         const hpPrices = getHotPotNoodlePricesKhr(it);
         const noodleChips = hpPrices ? ['មីកញ្ចប់', 'មីសួរ', 'មីធ្វើដោយដៃ'] : [];
         const prepChips = ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង'];
-        const customSafe = (presets.hotpot || []).filter(p => !/^ថែម/.test(p) && !noodleChips.includes(p) && !prepChips.includes(p) && !/^(អត់|បន្ថយ|យកតែ)|សុទ្ធ$/.test(p));
+        const customSafe = (presets.hotpot || []).filter(p =>
+          !/^ថែម/.test(p) &&
+          !noodleChips.includes(p) &&
+          !prepChips.includes(p) &&
+          !NOTE_ALL_INGREDIENTS.includes(p) &&
+          !/^(អត់|បន្ថយ|យកតែ)|សុទ្ធ$/.test(p) &&
+          !/^(?:កម្រិត|ហឹរ)\s*\d+(\.\d+)?$/i.test(p)
+        );
         chips = [...noodleChips, ...prepChips, ...customSafe];
       } else if (kind === 'ADDON') {
         document.getElementById('note-item-sub').textContent = 'គ្រឿងថែម — ចុចជ្រើសរបៀបរៀបចំ';
@@ -4291,15 +4327,29 @@
       `).join('');
 
       if (showBuilder) {
+        const isHp = kind === 'HOTPOT';
+        const meatList = isHp ? NOTE_HOTPOT_MEATS : NOTE_NOODLE_MEATS;
+        const vegList  = isHp ? NOTE_HOTPOT_VEGS  : NOTE_NOODLE_VEGS;
+        if (meatLbl) {
+          meatLbl.className = `text-xs font-extrabold mb-1.5 ${isHp ? 'text-hotpot' : 'text-noodle'}`;
+          meatLbl.textContent = isHp
+            ? '🥩 សាច់ & ប្រហិត — ផ្នែក Hot Pot (ចុចរើសបានច្រើនមុខ)'
+            : '🥩 សាច់ & ប្រហិត — ផ្នែកមីហឹរ (ចុចរើសបានច្រើនមុខ)';
+        }
+        if (vegLbl) {
+          vegLbl.textContent = isHp
+            ? '🥬 បន្លែ & គ្រឿងផ្សំ — ផ្នែក Hot Pot (ចុចរើសបានច្រើនមុខ)'
+            : '🥬 បន្លែ & គ្រឿងផ្សំ — ផ្នែកមីហឹរ (ចុចរើសបានច្រើនមុខ)';
+        }
         const meatBox = document.getElementById('note-meat-chips');
         const vegBox  = document.getElementById('note-veg-chips');
         if (meatBox) {
-          meatBox.innerHTML = NOTE_MEAT_INGREDIENTS.map(ing => `
+          meatBox.innerHTML = meatList.map(ing => `
             <button type="button" data-note-ing="${escHtml(ing)}" onclick="tapNoteIngredient('${escJs(ing)}')" class="note-ing-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition bg-bgPanel text-cream border-white/15 hover:border-gold">${escHtml(ing)}</button>
           `).join('');
         }
         if (vegBox) {
-          vegBox.innerHTML = NOTE_VEG_INGREDIENTS.map(ing => `
+          vegBox.innerHTML = vegList.map(ing => `
             <button type="button" data-note-ing="${escHtml(ing)}" onclick="tapNoteIngredient('${escJs(ing)}')" class="note-ing-btn text-sm px-3 py-1.5 rounded-xl border font-bold transition bg-bgPanel text-cream border-white/15 hover:border-gold">${escHtml(ing)}</button>
           `).join('');
         }
@@ -4517,8 +4567,31 @@
       }
       document.getElementById('pos-active-table-label').textContent = table.name;
       document.getElementById('cart-table-badge').textContent = getTableShortLabel(table);
+      const isBillWaitingPay = table.items.length > 0 && Boolean(table.billPrinted);
       const billBadgeEl = document.getElementById('cart-bill-status-badge');
-      if (billBadgeEl) billBadgeEl.classList.toggle('hidden', !(table.items.length > 0 && table.billPrinted));
+      if (billBadgeEl) billBadgeEl.classList.toggle('hidden', !isBillWaitingPay);
+      const rightActBtn = document.getElementById('btn-cart-right-action');
+      if (rightActBtn) {
+        if (isBillWaitingPay) {
+          rightActBtn.className = 'py-2.5 px-2.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border-2 border-amber-400 text-amber-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg';
+          rightActBtn.innerHTML = '<span>🔒</span> <span>បិទតុ (មិនចេញបុង)</span>';
+          rightActBtn.title = 'តុនេះបានចេញបុងរួចហើយ — ចុចដើម្បីទទួលលុយ & បិទតុដោយមិនព្រីនបុងម្តងទៀត';
+        } else {
+          rightActBtn.className = 'py-2.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow';
+          rightActBtn.innerHTML = '<span>🧾</span> <span>គិតលុយ (ចេញបុង)</span>';
+          rightActBtn.title = 'ចុច ១ ដងដើម្បីព្រីនបុងភ្ញៀវ (រក្សាលេខតុទុក) — រួចចុចម្តងទៀតដើម្បីបិទតុអត់ចេញបុង';
+        }
+      }
+      const mobRightBtn = document.getElementById('mob-btn-right-action');
+      if (mobRightBtn) {
+        if (isBillWaitingPay) {
+          mobRightBtn.className = 'px-2.5 py-2.5 rounded-xl bg-amber-500/25 border border-amber-400 text-amber-200 text-xs sm:text-sm font-extrabold';
+          mobRightBtn.textContent = '🔒 បិទតុ';
+        } else {
+          mobRightBtn.className = 'px-2.5 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold';
+          mobRightBtn.textContent = '🧾 គិតលុយ';
+        }
+      }
       document.getElementById('pos-rate-display').textContent = `${(state.settings.exchangeRate || 4000).toLocaleString()}៛/$1`;
 
       const qSel = document.getElementById('pos-quick-table-select');
@@ -5115,7 +5188,37 @@
     }
 
     // ==================== CHECKOUT (DYNAMIC KHQR + OPTIONAL ITEM SPLIT + KHR NOTES) ====================
-    function openCheckoutModal(scope = 'ALL') {
+    function setCheckoutPrintReceipt(shouldPrint) {
+      ui.checkoutSkipCashierPrint = !Boolean(shouldPrint);
+      updateCheckoutPrintModeUI();
+    }
+
+    function updateCheckoutPrintModeUI() {
+      const skip = Boolean(ui.checkoutSkipCashierPrint);
+      const tog = document.getElementById('co-print-receipt-toggle');
+      const box = document.getElementById('co-print-receipt-box');
+      const lbl = document.getElementById('co-print-receipt-label');
+      const sub = document.getElementById('co-print-receipt-sub');
+      const ttl = document.getElementById('co-modal-title-text');
+      const btn = document.getElementById('btn-confirm-checkout');
+      if (tog) tog.checked = !skip;
+      if (box) {
+        box.className = skip
+          ? 'flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 mb-3 cursor-pointer'
+          : 'flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 mb-3 cursor-pointer';
+      }
+      if (lbl) lbl.textContent = skip ? '🔇 បិទតុស្ងាត់ — មិនព្រីនបុងភ្ញៀវម្តងទៀតទេ' : '🖨️ ព្រីនបុងភ្ញៀវពេលបិទតុ (ចេញបុង)';
+      if (sub) sub.textContent = skip ? 'រក្សាទុកចំណូល & លុបលេខតុចេញភ្លាម (ចុចបើកវិញបើចង់ព្រីនបុង)' : 'ព្រីនបុងភ្ញៀវ ១ សន្លឹក ហើយបិទលេខតុតែម្ដង';
+      if (ttl) ttl.textContent = skip ? '🔒 ទទួលលុយ & បិទតុ (មិនចេញបុង)' : '💳 ចេញបុង & បិទតុ';
+      if (btn) {
+        btn.textContent = skip ? '🔒 បញ្ជាក់ទទួលលុយ & បិទតុ (មិនចេញបុង)' : '✅ បញ្ជាក់ទទួលលុយ • ចេញបុង & បិទតុ';
+        btn.className = skip
+          ? 'w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-goldBright text-bgMain font-extrabold text-sm hover:opacity-95 active:scale-95 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed'
+          : 'w-full py-3.5 rounded-xl bg-gradient-to-r from-hotpot to-emerald-500 text-bgMain font-extrabold text-sm hover:opacity-95 active:scale-95 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed';
+      }
+    }
+
+    function openCheckoutModal(scope = 'ALL', opts = null) {
       const table = getActiveTable();
       if (!table.items.length) {
         showToast('សូមជ្រើសរើសមុខម្ហូបមុនពេលគិតលុយ!', 'error');
@@ -5186,6 +5289,15 @@
         khrRow.classList.toggle('hidden', !khrOn);
         khrRow.classList.toggle('flex', khrOn);
       }
+
+      const coModalEl = document.getElementById('modal-checkout');
+      const alreadyOpen = Boolean(coModalEl && !coModalEl.classList.contains('hidden'));
+      if (opts && typeof opts.skipCashierPrint === 'boolean') {
+        ui.checkoutSkipCashierPrint = opts.skipCashierPrint;
+      } else if (!alreadyOpen) {
+        ui.checkoutSkipCashierPrint = false;
+      }
+      updateCheckoutPrintModeUI();
 
       refreshCheckoutTotalsDisplay();
       document.getElementById('co-error-alert').classList.add('hidden');
@@ -5508,16 +5620,23 @@
         saveState(false);
       }
 
+      const skipCashierPrint = Boolean(ui.checkoutSkipCashierPrint);
       closeModal('modal-checkout');
       renderAll();
-      showToast(`✅ គិតលុយជោគជ័យ (${invoice.dailyNo || invoice.id})!`, 'success');
+      if (skipCashierPrint) {
+        showToast(`🔒 បិទតុជោគជ័យ (${invoice.dailyNo || invoice.id}) — មិនព្រីនបុងភ្ញៀវម្តងទៀតទេ!`, 'success');
+      } else {
+        showToast(`✅ គិតលុយជោគជ័យ (${invoice.dailyNo || invoice.id})!`, 'success');
+      }
       const printPromise = (typeof dispatchCheckoutPrint === 'function')
-        ? dispatchCheckoutPrint(invoice, unsentKitchenTickets)
-        : Promise.resolve({ defaultStation: 'CASHIER' });
-      Promise.resolve(printPromise).then((hint) => {
-        const defaultSt = (hint && hint.defaultStation) || 'CASHIER';
-        if (typeof openReceiptModal === 'function') openReceiptModal(invoice, defaultSt, unsentKitchenTickets);
-      });
+        ? dispatchCheckoutPrint(invoice, unsentKitchenTickets, { skipCashierPrint })
+        : Promise.resolve({ defaultStation: 'CASHIER', skippedCashierPrint: skipCashierPrint });
+      if (!skipCashierPrint) {
+        Promise.resolve(printPromise).then((hint) => {
+          const defaultSt = (hint && hint.defaultStation) || 'CASHIER';
+          if (typeof openReceiptModal === 'function') openReceiptModal(invoice, defaultSt, unsentKitchenTickets);
+        });
+      }
       setTimeout(() => {
         ui.isCheckingOut = false;
         if (coBtn) coBtn.disabled = false;
@@ -7810,8 +7929,14 @@ async function dispatchKitchenTicketsToPrinters(createdTickets, { tableName = ''
   }
 }
 
-async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = []) {
+async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = [], opts = {}) {
   if (!invoice) return;
+  if (opts && opts.skipCashierPrint) {
+    if (Array.isArray(unsentKitchenTickets) && unsentKitchenTickets.length > 0 && typeof dispatchKitchenTicketsToPrinters === 'function') {
+      await dispatchKitchenTicketsToPrinters(unsentKitchenTickets, { tableName: invoice.tableName, silentIfNone: true });
+    }
+    return { defaultStation: 'CASHIER', skippedCashierPrint: true };
+  }
   const cashierHtml = buildCashierTicketHtml(invoice, false);
   const cashierPrinter = getNormalizedPrinterName('CASHIER');
   const cashierKey = getPrinterMatchKey(cashierPrinter);
@@ -8280,6 +8405,90 @@ function buildCashierTicketHtml(inv, isDuplicateCopy = false, isCheckBill = fals
         `
       }
     </div>`;
+}
+
+async function handleSmartBillOrCloseTable() {
+  const table = getActiveTable();
+  if (!table || !Array.isArray(table.items) || !table.items.length) {
+    showToast('សូមជ្រើសរើសមុខម្ហូបមុនពេលគិតលុយ!', 'error');
+    return;
+  }
+  if (table.billPrinted) {
+    openCheckoutModal('ALL', { skipCashierPrint: true });
+    return;
+  }
+  await printCheckBillDirect();
+}
+
+async function printCheckBillDirect() {
+  if (ui.isPrintingCheckBill) return;
+  const tbl = getActiveTable();
+  if (!tbl || !Array.isArray(tbl.items) || !tbl.items.length) {
+    showToast('សូមជ្រើសរើសមុខម្ហូបមុនពេលព្រីនបុង!', 'error');
+    return;
+  }
+  const missingHpCb = findMissingHotPotNoodleItem(tbl.items);
+  if (missingHpCb) {
+    showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHpCb.name}" មុនចេញបុង!`, 'error');
+    scrollToCart();
+    return;
+  }
+  ui.isPrintingCheckBill = true;
+  try {
+    const totals = calcCartTotals(tbl.items, true, tbl);
+    const preInv = {
+      id: 'PRE-' + Date.now().toString().slice(-4),
+      dailyNo: '',
+      date: new Date().toISOString(),
+      tableName: tbl.name,
+      isTakeaway: tbl.id === 'TAKEAWAY' || tbl.zone === 'TAKEAWAY',
+      items: JSON.parse(JSON.stringify(tbl.items)),
+      discount: totals.discount,
+      total: totals.total,
+      paymentMethod: 'UNPAID',
+      receivedUsd: 0,
+      changeUsd: 0
+    };
+    const htmlStr = buildCashierTicketHtml(preInv, false, true);
+
+    tbl.billPrinted = true;
+    recordAuditLog({
+      category: 'BILL',
+      action: 'CHECK_BILL',
+      title: '🧾 ព្រីនបុងជូនភ្ញៀវមើល (Check Bill)',
+      target: tbl.name,
+      details: `${tbl.items.length} មុខ • សរុប ${fmtUSD(totals.total)} (តុនៅបើក)`,
+      amount: totals.total,
+      actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+    });
+    saveState(true, tbl.id, false);
+    renderInlineTableStrip();
+    renderCart();
+    if (ui.activeTab === 'tables') renderTables();
+
+    if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
+      await checkPrintBridge(false);
+    }
+    if (ui.bridgeConnected) {
+      const r = await sendToLocalPrintBridge({
+        type: 'CHECK_BILL',
+        printer: state.settings.printers.CASHIER,
+        html: htmlStr
+      });
+      if (r && r.ok) {
+        showToast(`🧾 បានចេញបុងភ្ញៀវ (${tbl.name}) រួចរាល់ — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'success');
+      } else {
+        showToast(`⚠️ ម៉ាស៊ីនព្រីនមិនឆ្លើយតប តែបានសម្គាល់តុ ${tbl.name} រង់ចាំបង់លុយហើយ`, 'info');
+      }
+    } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+      relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tbl.name, html: htmlStr });
+    } else {
+      printHtmlViaRoot(htmlStr);
+      showToast(`🧾 កំពុងចេញបុងភ្ញៀវ (${tbl.name}) — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'info');
+    }
+  } finally {
+    setTimeout(() => { ui.isPrintingCheckBill = false; }, 900);
+  }
 }
 
 function openCheckBillPreview(defaultStation = 'CHECKBILL') {
@@ -11778,9 +11987,9 @@ function importBackupJSON(e) {
 
   const QUICK_NOTES_KM = [
     'ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង',
-    'សាច់គោសុទ្ធ', 'មាន់ខ្មៅសុទ្ធ', 'ហតដកសុទ្ធ', 'ប្រហិតសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ',
-    'អត់បន្លែ', 'អត់ស្ពៃ', 'អត់ពោត', 'អត់ផ្សិតម្ជុល', 'អត់គីមឈី', 'អត់ខ្ទឹម',
-    'អត់សាច់ជ្រូក', 'អត់មឹក', 'អត់បង្គា', 'អត់ហតដក', 'អត់ឈាមទា',
+    'សាច់គោសុទ្ធ', 'មាន់ខ្មៅសុទ្ធ', 'ហតដកសុទ្ធ', 'ប្រហិតកាំប្រម៉ាសុទ្ធ', 'ប្រហិតសាច់គោសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ',
+    'អត់បន្លែ', 'អត់ស្ពៃ', 'អត់ពោត', 'អត់ផ្សិតម្ជុល', 'អត់សណ្តែកបណ្តុះ', 'អត់ខ្ទឹម',
+    'អត់ឈាមទា', 'អត់មឹក', 'អត់បង្គា', 'អត់ហតដក', 'អត់ប្រហិតកាំប្រម៉ា',
     'បន្ថយបន្លែ', 'បន្ថយប្រៃ', 'បន្ថយទឹកស៊ុប'
   ];
 
@@ -13529,7 +13738,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v70</span>
+          <span>⚡ WuKong POS Pro v72</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
