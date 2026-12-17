@@ -1,0 +1,68 @@
+name: Build & Auto-Release WuKong POS (.exe)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'desktop-app/**'
+      - 'pos_2in1_wukong.html'
+      - 'wukong_order_sheet_a4.html'
+      - 'sw_2in1.js'
+      - 'manifest_2in1.json'
+      - '.github/workflows/build-windows-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Copy latest WuKong POS files into desktop-app/www
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop-app/www | Out-Null
+          foreach ($f in @('pos_2in1_wukong.html','wukong_order_sheet_a4.html','index.html','sw_2in1.js','manifest_2in1.json','icon-192.png','icon-512.png')) {
+            if (Test-Path $f) { Copy-Item $f desktop-app/www/ -Force }
+          }
+
+      - name: Auto-embed GitHub Repo & Version for Zero-Click Auto-Update
+        shell: pwsh
+        run: |
+          $pkgPath = "desktop-app/package.json"
+          $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
+          $pkg.version = "3.8.${{ github.run_number }}"
+          $pkg | Add-Member -NotePropertyName "githubRepo" -NotePropertyValue "${{ github.repository }}" -Force
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
+
+      - name: Install dependencies
+        working-directory: desktop-app
+        run: npm install
+
+      - name: Build Windows Installer (.exe)
+        working-directory: desktop-app
+        run: npm run build
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WuKong-POS-Windows-EXE
+          path: desktop-app/dist/*.exe
+
+      - name: Publish GitHub Release (for Silent App Auto-Update)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.8.${{ github.run_number }}
+          name: WuKong POS v3.8.${{ github.run_number }}
+          files: desktop-app/dist/*.exe
