@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v74</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v75</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -434,6 +434,21 @@
 
       <!-- ==================== VIEW 1: POS SELLING ==================== -->
       <section id="view-pos" class="view-section">
+        <!-- Sticky Failed LAN Print Recovery Banner (Hidden unless a print job fails) -->
+        <div id="failed-print-banner" class="hidden mb-3 p-2.5 sm:p-3 rounded-2xl bg-red-950/90 border-2 border-red-400/80 shadow-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg shrink-0">🚨</span>
+            <div class="min-w-0">
+              <div id="failed-print-title" class="font-extrabold text-red-200">មានបុងព្រីនមិនចេញ!</div>
+              <div id="failed-print-sub" class="text-[11px] text-red-200/80 truncate">ពិនិត្យខ្សែ LAN រួចចុច «🔄 ព្រីនឡើងវិញ» ឬព្រីនលើ Cashier</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="retryAllFailedPrints()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-bgMain font-extrabold text-xs active:scale-95 transition">🔄 ព្រីនឡើងវិញ</button>
+            <button type="button" onclick="printAllFailedOnCashier()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-bgMain font-extrabold text-xs active:scale-95 transition">🖨️ ព្រីនលើ Cashier</button>
+            <button type="button" onclick="clearFailedPrintJobs()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-cream/85 font-bold text-xs">✕ លុប</button>
+          </div>
+        </div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
 
           <!-- Left: Inline Tables + Menu & Categories (8 cols on xl) -->
@@ -513,7 +528,8 @@
                   <button onclick="setTableZone('FLOOR2')" data-tz="FLOOR2" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🍲 Hot Pot / ក្រៅ (34–50)</button>
                   <button onclick="setTableZone('TAKEAWAY')" data-tz="TAKEAWAY" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🛍️ ខ្ចប់ (MV1–20)</button>
                 </div>
-                <div class="flex items-center gap-2 text-[11px]">
+                <div class="flex items-center gap-2 text-[11px] flex-wrap">
+                  <div id="lan-health-strip" onclick="pollLanPrintersStatus(true)" title="ស្ថានភាពម៉ាស៊ីនព្រីន LAN ផ្ទះបាយ (ចុចដើម្បីឆែកភ្លាម)" class="hidden items-center gap-1 px-2 py-1 rounded-lg bg-bgPanel border border-white/10 cursor-pointer hover:border-gold/50 transition"></div>
                   <span class="text-cream/50 hidden sm:inline">អត្រា: <b id="pos-rate-display" class="text-gold">4,000៛/$1</b></span>
                   <button onclick="openTransferTableModal()" class="px-2.5 py-1 rounded-lg bg-bgPanel border border-gold/30 text-gold font-semibold hover:bg-white/10">
                     🔄 ផ្ទេរតុ / បូកតុ
@@ -548,6 +564,7 @@
                 <p class="text-[11px] text-cream/50 truncate">ចុច «+ថែម» ភ្ជាប់គ្រឿងថែមតាមចាន ឬ «✂️» បំបែកចាន</p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
+                <button id="btn-cart-qr-toggle" type="button" onclick="quickToggleReceiptQr()" title="បង្ហាញ ឬលាក់ QR Code លើបុងភ្ញៀវ" class="text-[11px] font-extrabold px-2 py-1.5 rounded-lg border transition">📱 QR</button>
                 <button onclick="openCheckBillPreview()" title="មើលបុង &amp; ព្រីន ៥ ស្ថានីយ៍" class="text-xs text-sky-300 hover:text-sky-200 px-2 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/35">👁️</button>
                 <button onclick="toggleCartCompact()" id="btn-cart-compact" title="បង្រួម / ពង្រីកបញ្ជី" class="text-xs text-cream/75 hover:text-gold px-2 py-1.5 rounded-lg bg-bgPanel border border-white/10">↕</button>
                 <button onclick="clearCurrentCartPrompt()" class="text-xs text-red-400 hover:text-red-300 px-2 py-1.5 rounded-lg bg-red-500/10">
@@ -601,7 +618,7 @@
                 </button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="sendToKitchen()" class="py-2.5 px-2.5 rounded-xl bg-bgCard hover:bg-white/10 border border-gold/40 text-gold font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
-                    <span>👨‍🍳</span> <span>បញ្ជូនផ្ទះបាយ</span>
+                    <span>👨‍🍳</span> <span>ផ្ញើចុងភៅ</span>
                   </button>
                   <button id="btn-cart-right-action" onclick="handleSmartBillOrCloseTable()" title="ចុចលើកទី ១: ព្រីនបុងភ្ញៀវ (រក្សាតុ) • ចុចលើកទី ២: បិទតុដោយមិនព្រីនបុងម្តងទៀត" class="py-2.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow">
                     <span>🧾</span> <span>គិតលុយ (ចេញបុង)</span>
@@ -1228,6 +1245,22 @@
               <input id="tog-receipt-logo" type="checkbox" onchange="toggleFeatureSwitch('showReceiptLogo', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
             </label>
 
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-sky-400/30 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-sky-300">📱 បង្ហាញ QR ទូទាត់ (ABA/Bakong) លើបុងភ្ញៀវ</div>
+                <div class="text-[11px] text-cream/55">បិទដើម្បីលាក់ QR លើបុង (សន្សំក្រដាស &amp; ព្រីនលឿនជាងមុន) — ក៏អាចចុចប៊ូតុង «📱 QR» លើកន្ត្រកបានដែរ</div>
+              </div>
+              <input id="tog-receipt-qr" type="checkbox" onchange="toggleFeatureSwitch('showReceiptQr', this.checked)" class="w-5 h-5 accent-sky-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-red-400/30 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-red-200">🛡️ ព្រីនបម្រុងលើ Cashier USB អូតូ ពេលម៉ាស៊ីនផ្ទះបាយ LAN ដាច់</div>
+                <div class="text-[11px] text-cream/55">បើខ្សែ LAN មីហឹរ ឬ Hot Pot ដាច់ ប្រព័ន្ធនឹងព្រីនបុងបម្រុងចេញលើ Cashier ភ្លាមៗ ការពារបាត់កុម្ម៉ង់ភ្ញៀវ</div>
+              </div>
+              <input id="tog-lan-fallback-cashier" type="checkbox" onchange="toggleFeatureSwitch('autoFallbackCashierOnLanFail', this.checked)" class="w-5 h-5 accent-red-400 shrink-0" />
+            </label>
+
             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-gold/25 cursor-pointer">
               <div>
                 <div class="text-xs sm:text-sm font-bold text-goldBright">🔗 រួមបុងផ្ទះបាយប្រើម៉ាស៊ីនតែ ១ ចូលជា ១ សន្លឹក</div>
@@ -1378,7 +1411,7 @@
       <div id="mob-cart-total" class="text-lg sm:text-xl font-extrabold text-goldBright">$0.00</div>
     </div>
     <div class="flex gap-1.5">
-      <button onclick="sendToKitchen()" class="px-2.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold text-xs sm:text-sm font-bold">👨‍🍳 ផ្ទះបាយ</button>
+      <button onclick="sendToKitchen()" class="px-2.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold text-xs sm:text-sm font-bold">👨‍🍳 ផ្ញើចុងភៅ</button>
       <button onclick="openCheckoutModal('ALL', { skipCashierPrint: false })" class="px-3 py-2.5 rounded-xl bg-emerald-500 text-bgMain text-xs sm:text-sm font-extrabold">✅ ចេញបុង &amp; បិទតុ</button>
       <button id="mob-btn-right-action" onclick="handleSmartBillOrCloseTable()" class="px-2.5 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold">🧾 គិតលុយ</button>
     </div>
@@ -1641,6 +1674,14 @@
           <div id="co-print-receipt-sub" class="text-[11px] text-cream/60">បិទជម្រើសនេះបើបានព្រីនបុងភ្ញៀវរួចហើយ (បិទតុដោយមិនចេញបុងម្តងទៀត)</div>
         </div>
         <input id="co-print-receipt-toggle" type="checkbox" checked onchange="setCheckoutPrintReceipt(this.checked)" class="w-5 h-5 accent-emerald-400 shrink-0" />
+      </label>
+
+      <label class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/25 mb-3 cursor-pointer">
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-sky-200">📱 បង្ហាញ QR ទូទាត់លើបុងភ្ញៀវ</div>
+          <div class="text-[10px] text-cream/55">បិទដើម្បីលាក់ QR លើបុងពិនិត្យតម្លៃ / បុងភ្ញៀវ</div>
+        </div>
+        <input id="co-show-qr-toggle" type="checkbox" checked onchange="setReceiptQrQuick(this.checked, false)" class="w-5 h-5 accent-sky-400 shrink-0" />
       </label>
 
       <button id="btn-confirm-checkout" onclick="confirmCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-hotpot to-emerald-500 text-bgMain font-extrabold text-sm hover:opacity-95 active:scale-95 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
@@ -1974,7 +2015,11 @@
       <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl">
         <div id="checkbill-preview-area" class="w-[295px] mx-auto h-fit bg-white text-black p-3.5 rounded-lg shadow font-sans text-xs leading-relaxed"></div>
       </div>
-      <div class="grid grid-cols-2 gap-2 mt-3.5">
+      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/30 mt-2.5 cursor-pointer text-xs">
+        <span class="font-bold text-sky-200">📱 បង្ហាញ QR ទូទាត់លើបុងភ្ញៀវ (បិទ = លាក់ QR)</span>
+        <input id="cb-show-qr-toggle" type="checkbox" checked onchange="setReceiptQrQuick(this.checked, true)" class="w-5 h-5 accent-sky-400 shrink-0" />
+      </label>
+      <div class="grid grid-cols-2 gap-2 mt-2.5">
         <button id="btn-print-checkbill-active" onclick="printCheckBillNow()" class="py-2.5 rounded-xl bg-sky-500 text-bgMain font-extrabold text-xs sm:text-sm hover:bg-sky-400">
           🖨️ ព្រីនបុងភ្ញៀវ (រក្សាតុ)
         </button>
@@ -2175,6 +2220,8 @@
     const DEFAULT_SETTINGS = {
       shopName: 'អាហារដ្ឋាន វូកុង · WuKong',
       showReceiptLogo: true,
+      showReceiptQr: true,
+      autoFallbackCashierOnLanFail: true,
       mergeSamePrinter: true,
       mergeCashierWithKitchen: true,
       receiptLogo: '', 
@@ -2287,6 +2334,8 @@
       pollCycleCount: 0,
       checkoutSkipCashierPrint: false,
       isPrintingCheckBill: false,
+      failedPrintJobs: [],
+      lanPrinterHealth: {},
       isCheckingOut: false,
       isSendingTelegram: false
     };
@@ -2609,7 +2658,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 74;
+    const APP_VERSION_NUM = 75;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2754,7 +2803,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=74', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=75', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3749,6 +3798,21 @@
       }) || null;
     }
 
+    function getSelectedNoodleSpiceLevel(it) {
+      if (!it) return '';
+      const m = String(it.note || '').match(/(?:កម្រិត|ហឹរ)\s*(0\.5|[0-7])(?![0-9.])/i);
+      return m ? ('កម្រិត ' + m[1]) : '';
+    }
+
+    function findMissingNoodleSpiceItem(items) {
+      return (Array.isArray(items) ? items : []).find(it => {
+        if (!it) return false;
+        const kind = (typeof getCartItemKind === 'function') ? getCartItemKind(it) : 'NOODLE';
+        if (kind !== 'NOODLE') return false;
+        return !getSelectedNoodleSpiceLevel(it);
+      }) || null;
+    }
+
     function getItemSignature(it) {
       const normNote = String(it.note || '')
         .split(',')
@@ -4601,6 +4665,7 @@
           mobRightBtn.textContent = '🧾 គិតលុយ';
         }
       }
+      if (typeof syncReceiptQrToggleUI === 'function') syncReceiptQrToggleUI();
       document.getElementById('pos-rate-display').textContent = `${(state.settings.exchangeRate || 4000).toLocaleString()}៛/$1`;
 
       const qSel = document.getElementById('pos-quick-table-select');
@@ -4636,13 +4701,20 @@
           if (kind === 'NOODLE') {
             const levels = ['0', '0.5', '1', '2', '3', '4', '5', '6', '7'];
             const curParts = String(it.note || '').split(',').map(s => s.trim()).filter(Boolean);
-            chipsHtml = `<div class="grid grid-cols-3 sm:grid-cols-5 gap-1 pt-1">
-              ${levels.map(lv => {
-                const tag = 'កម្រិត ' + lv;
-                const on = curParts.some(p => p === tag || p === ('ហឹរ ' + lv));
-                return `<button onclick="quickSetTag(${idx}, '${tag}', /^(?:កម្រិត|ហឹរ)\\s*\\d+(\\.\\d+)?$/i)" class="px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold text-center whitespace-nowrap transition ${on ? 'bg-noodle text-bgMain shadow ring-1 ring-amber-200' : 'bg-bgCard text-cream/90 border border-white/15 hover:border-noodle/60'}">${tag}</button>`;
-              }).join('')}
-            </div>`;
+            const pickedSpice = getSelectedNoodleSpiceLevel(it);
+            chipsHtml = `
+              <div class="rounded-xl p-2 mt-0.5 border ${pickedSpice ? 'bg-noodle/10 border-noodle/40' : 'bg-red-500/15 border-red-400/75'}">
+                <div class="text-xs font-extrabold mb-1.5 ${pickedSpice ? 'text-amber-300' : 'text-red-300'}">
+                  ${pickedSpice ? `✅ កម្រិតហឹរ៖ ${escHtml(pickedSpice)}` : '⚠️ ចុចរើសកម្រិតហឹរ (0–7) (បង្ខំឱ្យរើស)៖'}
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-1">
+                  ${levels.map(lv => {
+                    const tag = 'កម្រិត ' + lv;
+                    const on = curParts.some(p => p === tag || p === ('ហឹរ ' + lv));
+                    return `<button onclick="quickSetTag(${idx}, '${tag}', /^(?:កម្រិត|ហឹរ)\\s*\\d+(\\.\\d+)?$/i)" class="px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold text-center whitespace-nowrap transition ${on ? 'bg-noodle text-bgMain shadow ring-1 ring-amber-200' : 'bg-bgCard text-cream/90 border border-white/15 hover:border-noodle/60'}">${tag}</button>`;
+                  }).join('')}
+                </div>
+              </div>`;
           } else if (kind === 'HOTPOT') {
             const hpPrices = getHotPotNoodlePricesKhr(it);
             const curNoodle = getSelectedHotPotNoodleType(it);
@@ -5034,7 +5106,14 @@
       const table = getActiveTable();
       const itemsToProcess = Array.isArray(targetItems) ? targetItems : table.items;
       if (!opts.skipPrint) {
-        const missingHp = findMissingHotPotNoodleItem(itemsToProcess.filter(it => (it.qty - (it.sentQty || 0)) > 0));
+        const unsentCheck = itemsToProcess.filter(it => (it.qty - (it.sentQty || 0)) > 0);
+        const missingSpice = findMissingNoodleSpiceItem(unsentCheck);
+        if (missingSpice) {
+          showToast(`🌶️ សូមចុចរើសកម្រិតហឹរ (កម្រិត 0–7) សម្រាប់ "${missingSpice.name}" មុនផ្ញើចុងភៅ!`, 'error');
+          scrollToCart();
+          return [];
+        }
+        const missingHp = findMissingHotPotNoodleItem(unsentCheck);
         if (missingHp) {
           showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHp.name}" ជាមុនសិន!`, 'error');
           scrollToCart();
@@ -5233,7 +5312,14 @@
         showToast('សូមជ្រើសរើសមុខម្ហូបមុនពេលគិតលុយ!', 'error');
         return;
       }
-      const missingHpCo = findMissingHotPotNoodleItem(getScopedCartItems(table.items, scope));
+      const scopedForCheck = getScopedCartItems(table.items, scope);
+      const missingSpiceCo = findMissingNoodleSpiceItem(scopedForCheck);
+      if (missingSpiceCo) {
+        showToast(`🌶️ សូមចុចរើសកម្រិតហឹរ (កម្រិត 0–7) សម្រាប់ "${missingSpiceCo.name}" មុនគិតលុយ!`, 'error');
+        scrollToCart();
+        return;
+      }
+      const missingHpCo = findMissingHotPotNoodleItem(scopedForCheck);
       if (missingHpCo) {
         showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHpCo.name}" មុនគិតលុយ!`, 'error');
         scrollToCart();
@@ -5307,6 +5393,7 @@
         ui.checkoutSkipCashierPrint = false;
       }
       updateCheckoutPrintModeUI();
+      if (typeof syncReceiptQrToggleUI === 'function') syncReceiptQrToggleUI();
 
       refreshCheckoutTotalsDisplay();
       document.getElementById('co-error-alert').classList.add('hidden');
@@ -5637,19 +5724,19 @@
       } else {
         showToast(`✅ គិតលុយជោគជ័យ (${invoice.dailyNo || invoice.id})!`, 'success');
       }
-      const printPromise = (typeof dispatchCheckoutPrint === 'function')
-        ? dispatchCheckoutPrint(invoice, unsentKitchenTickets, { skipCashierPrint })
-        : Promise.resolve({ defaultStation: 'CASHIER', skippedCashierPrint: skipCashierPrint });
-      if (!skipCashierPrint) {
-        Promise.resolve(printPromise).then((hint) => {
-          const defaultSt = (hint && hint.defaultStation) || 'CASHIER';
-          if (typeof openReceiptModal === 'function') openReceiptModal(invoice, defaultSt, unsentKitchenTickets);
-        });
+      if (typeof dispatchCheckoutPrint === 'function') {
+        const printPromise = dispatchCheckoutPrint(invoice, unsentKitchenTickets, { skipCashierPrint });
+        if (!skipCashierPrint && !ui.bridgeConnected) {
+          Promise.resolve(printPromise).then((hint) => {
+            const defaultSt = (hint && hint.defaultStation) || 'CASHIER';
+            if (typeof openReceiptModal === 'function') openReceiptModal(invoice, defaultSt, unsentKitchenTickets);
+          });
+        }
       }
       setTimeout(() => {
         ui.isCheckingOut = false;
         if (coBtn) coBtn.disabled = false;
-      }, 700);
+      }, 350);
     }
 
     // ==================== QUICK EXPENSE MODAL ====================
@@ -5813,7 +5900,13 @@
       if (typeof checkPrintBridge === 'function' && (appEnv.isElectron || devPrefs.autoConnectBridge || devPrefs.isPrintHost || location.protocol !== 'https:')) {
         checkPrintBridge(false).then(() => {
           if (ui.bridgeConnected && typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
+          if (ui.bridgeConnected && typeof pollLanPrintersStatus === 'function') pollLanPrintersStatus(false);
         });
+        setInterval(() => {
+          if (!document.hidden && ui.bridgeConnected && typeof pollLanPrintersStatus === 'function') {
+            pollLanPrintersStatus(false);
+          }
+        }, 25000);
       }
       if (typeof ensureRequiredNoodleAddonsV70 === 'function') ensureRequiredNoodleAddonsV70();
       if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(false);
@@ -6401,6 +6494,8 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   if (typeof sSet.enableItemSplitBill === 'boolean') state.settings.enableItemSplitBill = sSet.enableItemSplitBill;
   if (typeof sSet.browserPrintKotFallback === 'boolean') state.settings.browserPrintKotFallback = sSet.browserPrintKotFallback;
   if (typeof sSet.showReceiptLogo === 'boolean') state.settings.showReceiptLogo = sSet.showReceiptLogo;
+  if (typeof sSet.showReceiptQr === 'boolean') state.settings.showReceiptQr = sSet.showReceiptQr;
+  if (typeof sSet.autoFallbackCashierOnLanFail === 'boolean') state.settings.autoFallbackCashierOnLanFail = sSet.autoFallbackCashierOnLanFail;
   if (typeof sSet.mergeSamePrinter === 'boolean') state.settings.mergeSamePrinter = sSet.mergeSamePrinter;
   if (typeof sSet.mergeCashierWithKitchen === 'boolean') state.settings.mergeCashierWithKitchen = sSet.mergeCashierWithKitchen;
   if (typeof sSet.receiptLogo2in1 === 'string') state.settings.receiptLogo = sSet.receiptLogo2in1;
@@ -7917,6 +8012,7 @@ async function dispatchKitchenTicketsToPrinters(createdTickets, { tableName = ''
   if (ui.bridgeConnected) {
     await Promise.allSettled(groups.map(grp => sendToLocalPrintBridge({
       type: 'KITCHEN_TICKET',
+      tableName: tableName || (grp.tickets[0] && grp.tickets[0].tableName) || '',
       printer: grp.printerName,
       station: grp.stations.join('+'),
       ticket: grp.tickets[0],
@@ -7970,12 +8066,15 @@ async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = [], opts = 
     await Promise.allSettled([
       sendToLocalPrintBridge({
         type: 'CASHIER_RECEIPT',
+        tableName: invoice.tableName || '',
+        station: 'CASHIER',
         printer: cashierPrinter,
         invoice,
         html: mergedCashierHtml
       }),
       ...separateGroups.map(grp => sendToLocalPrintBridge({
         type: 'KITCHEN_TICKET',
+        tableName: invoice.tableName || '',
         printer: grp.printerName,
         station: grp.stations.join('+'),
         ticket: grp.tickets[0],
@@ -8315,15 +8414,49 @@ function openReceiptModal(invoice, defaultStation = 'CASHIER', unsentTickets = n
   openModal('modal-receipt');
 }
 
+function syncReceiptQrToggleUI() {
+  const showQr = !(state.settings && state.settings.showReceiptQr === false);
+  const cartBtn = document.getElementById('btn-cart-qr-toggle');
+  if (cartBtn) {
+    cartBtn.className = showQr
+      ? 'text-[11px] font-extrabold px-2 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 hover:bg-sky-500/30 transition'
+      : 'text-[11px] font-bold px-2 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/45 hover:text-cream transition line-through';
+    cartBtn.textContent = showQr ? '📱 QR' : '🚫 QR';
+    cartBtn.title = showQr ? 'កំពុងបង្ហាញ QR លើបុង — ចុចដើម្បីលាក់ QR' : 'កំពុងលាក់ QR លើបុង — ចុចដើម្បីបង្ហាញ QR វិញ';
+  }
+  const cbTog = document.getElementById('cb-show-qr-toggle');
+  if (cbTog) cbTog.checked = showQr;
+  const coTog = document.getElementById('co-show-qr-toggle');
+  if (coTog) coTog.checked = showQr;
+  const setTog = document.getElementById('tog-receipt-qr');
+  if (setTog) setTog.checked = showQr;
+}
+
+function setReceiptQrQuick(enabled, refreshCheckBill = false) {
+  state.settings.showReceiptQr = Boolean(enabled);
+  saveState(false);
+  syncReceiptQrToggleUI();
+  if (refreshCheckBill && typeof renderCheckBillPreviewModal === 'function') {
+    renderCheckBillPreviewModal();
+  }
+  showToast(state.settings.showReceiptQr ? '📱 បានបើកបង្ហាញ QR លើបុងភ្ញៀវ' : '🚫 បានលាក់ QR លើបុងភ្ញៀវ (ព្រីនគ្មាន QR)', 'info');
+}
+
+function quickToggleReceiptQr() {
+  const nextVal = state.settings && state.settings.showReceiptQr === false;
+  setReceiptQrQuick(nextVal, false);
+}
+
 function buildReceiptKhqrBlock(amountUsd) {
+  if (state.settings && state.settings.showReceiptQr === false) return '';
   const bId = String(state.settings.bakongId || '').trim();
   const bName = String(state.settings.bakongName || state.settings.shopName || 'WuKong').trim();
   const staticQr = String(state.settings.shopQR || '').trim();
   let qrSrc = '';
   if (bId && amountUsd > 0) {
     const payload = generateDynamicKHQR(bId, bName, amountUsd);
-    qrSrc = (typeof OfflineQrEngine !== 'undefined' ? OfflineQrEngine.toPngDataUrl(payload) : '')
-      || (navigator.onLine ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(payload)}` : staticQr);
+    // Prioritize 100% offline local PNG QR so slow/broken internet NEVER hangs thermal printing!
+    qrSrc = (typeof OfflineQrEngine !== 'undefined' ? OfflineQrEngine.toPngDataUrl(payload) : '') || staticQr;
   } else if (staticQr) {
     qrSrc = staticQr;
   }
@@ -8332,10 +8465,10 @@ function buildReceiptKhqrBlock(amountUsd) {
     ? `onerror="this.onerror=null;this.src='${escHtml(staticQr)}'"`
     : `onerror="this.style.display='none'"`;
   return `
-    <div style="text-align:center; margin-top:8px; padding-top:6px; border-top:1px dashed #000;">
-      <div style="font-size:11px; font-weight:700; margin-bottom:4px;">ស្កេន ABA / Bakong KHQR ដើម្បីទូទាត់</div>
-      <img src="${qrSrc}" alt="KHQR" ${fallbackAttr} style="width:135px; height:135px; margin:0 auto; display:block;" />
-      <div style="font-size:10px; margin-top:2px;">${escHtml(bName)} • ${fmtUSD(amountUsd)}</div>
+    <div style="text-align:center; margin-top:8px; padding-top:6px; padding-bottom:14px; border-top:1px dashed #000;">
+      <div style="font-size:11px; font-weight:700; margin-bottom:5px;">ស្កេន ABA / Bakong KHQR ដើម្បីទូទាត់</div>
+      <img src="${qrSrc}" alt="KHQR" ${fallbackAttr} style="width:136px; height:136px; margin:0 auto; display:block;" />
+      <div style="font-size:11px; font-weight:700; line-height:1.45; margin-top:6px; padding-bottom:4px;">${escHtml(bName)} • ${fmtUSD(amountUsd)}</div>
     </div>`;
 }
 
@@ -8436,6 +8569,12 @@ async function printCheckBillDirect() {
     showToast('សូមជ្រើសរើសមុខម្ហូបមុនពេលព្រីនបុង!', 'error');
     return;
   }
+  const missingSpiceCb = findMissingNoodleSpiceItem(tbl.items);
+  if (missingSpiceCb) {
+    showToast(`🌶️ សូមចុចរើសកម្រិតហឹរ (កម្រិត 0–7) សម្រាប់ "${missingSpiceCb.name}" មុនចេញបុង!`, 'error');
+    scrollToCart();
+    return;
+  }
   const missingHpCb = findMissingHotPotNoodleItem(tbl.items);
   if (missingHpCb) {
     showToast(`⚠️ សូមចុចរើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) សម្រាប់ "${missingHpCb.name}" មុនចេញបុង!`, 'error');
@@ -8475,28 +8614,34 @@ async function printCheckBillDirect() {
     renderCart();
     if (ui.activeTab === 'tables') renderTables();
 
-    if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
-      await checkPrintBridge(false);
-    }
-    if (ui.bridgeConnected) {
-      const r = await sendToLocalPrintBridge({
-        type: 'CHECK_BILL',
-        printer: state.settings.printers.CASHIER,
-        html: htmlStr
-      });
-      if (r && r.ok) {
-        showToast(`🧾 បានចេញបុងភ្ញៀវ (${tbl.name}) រួចរាល់ — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'success');
-      } else {
-        showToast(`⚠️ ម៉ាស៊ីនព្រីនមិនឆ្លើយតប តែបានសម្គាល់តុ ${tbl.name} រង់ចាំបង់លុយហើយ`, 'info');
+    const tblNameSnap = tbl.name;
+    setTimeout(() => { ui.isPrintingCheckBill = false; }, 350);
+
+    (async () => {
+      if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
+        await checkPrintBridge(false);
       }
-    } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
-      relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tbl.name, html: htmlStr });
-    } else {
-      printHtmlViaRoot(htmlStr);
-      showToast(`🧾 កំពុងចេញបុងភ្ញៀវ (${tbl.name}) — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'info');
-    }
-  } finally {
-    setTimeout(() => { ui.isPrintingCheckBill = false; }, 900);
+      if (ui.bridgeConnected) {
+        showToast(`🧾 កំពុងព្រីនបុងភ្ញៀវ (${tblNameSnap})...`, 'info');
+        const r = await sendToLocalPrintBridge({
+          type: 'CHECK_BILL',
+          tableName: tblNameSnap,
+          station: 'CASHIER',
+          printer: state.settings.printers.CASHIER,
+          html: htmlStr
+        });
+        if (r && r.ok) {
+          showToast(`🧾 បានចេញបុងភ្ញៀវ (${tblNameSnap}) រួចរាល់ — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'success');
+        }
+      } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+        relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tblNameSnap, html: htmlStr });
+      } else {
+        printHtmlViaRoot(htmlStr);
+        showToast(`🧾 កំពុងចេញបុងភ្ញៀវ (${tblNameSnap}) — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'info');
+      }
+    })();
+  } catch (_) {
+    ui.isPrintingCheckBill = false;
   }
 }
 
@@ -8504,6 +8649,12 @@ function openCheckBillPreview(defaultStation = 'CHECKBILL') {
   const table = getActiveTable();
   if (!table.items.length) {
     showToast('តុនេះមិនទាន់មានមុខម្ហូបសម្រាប់ពិនិត្យតម្លៃទេ!', 'info');
+    return;
+  }
+  const missingSpicePv = findMissingNoodleSpiceItem(table.items);
+  if (missingSpicePv) {
+    showToast(`🌶️ សូមចុចរើសកម្រិតហឹរ (កម្រិត 0–7) សម្រាប់ "${missingSpicePv.name}" មុនមើល ឬព្រីនបុង!`, 'error');
+    scrollToCart();
     return;
   }
   const missingHpCb = findMissingHotPotNoodleItem(table.items);
@@ -8527,6 +8678,7 @@ function openCheckBillPreview(defaultStation = 'CHECKBILL') {
     changeUsd: 0
   };
   ui.checkBillPreviewStation = defaultStation || 'CHECKBILL';
+  if (typeof syncReceiptQrToggleUI === 'function') syncReceiptQrToggleUI();
   renderCheckBillPreviewModal();
   openModal('modal-checkbill');
 }
@@ -9482,6 +9634,7 @@ async function sendToLocalPrintBridge(payload) {
       if (!res.ok || data.ok === false) {
         const errMsg = data.error || `បរាជ័យព្រីនទៅ ${payload.printer || 'Printer'}`;
         showToast(`⚠️ ${errMsg}`, 'error');
+        if (typeof handleFailedPrintRecovery === 'function') handleFailedPrintRecovery(payload, errMsg);
         return { ok: false, error: errMsg };
       }
       return { ok: true, data };
@@ -9489,7 +9642,9 @@ async function sendToLocalPrintBridge(payload) {
       clearTimeout(timerId);
       const isTimeout = e && (e.name === 'AbortError' || /abort|timeout/i.test(String(e.message || '')));
       if (isTimeout) {
-        showToast(`⚠️ ម៉ាស៊ីន ${payload.printer || 'Printer'} ឆ្លើយតបយឺត (Timeout) — ម៉ាស៊ីនផ្សេងនៅព្រីនធម្មតា!`, 'error');
+        const errMsg = `ម៉ាស៊ីន ${payload.printer || 'Printer'} ឆ្លើយតបយឺត (Timeout)`;
+        showToast(`⚠️ ${errMsg} — ម៉ាស៊ីនផ្សេងនៅព្រីនធម្មតា!`, 'error');
+        if (typeof handleFailedPrintRecovery === 'function') handleFailedPrintRecovery(payload, errMsg);
         return { ok: false, timeout: true, error: 'Printer timeout' };
       }
       if (attempt === 1) {
@@ -9497,11 +9652,229 @@ async function sendToLocalPrintBridge(payload) {
         continue;
       }
       ui.bridgeConnected = false;
+      const errMsg = (e && e.message) || 'ដាច់ការភ្ជាប់ Print Bridge';
       showToast('⚠️ ដាច់ការភ្ជាប់ Print Bridge — សូមពិនិត្យម៉ាស៊ីន Cashier!', 'error');
-      return { ok: false, error: (e && e.message) || 'Network error' };
+      if (typeof handleFailedPrintRecovery === 'function') handleFailedPrintRecovery(payload, errMsg);
+      return { ok: false, error: errMsg };
     }
   }
   return { ok: false, error: 'Print failed' };
+}
+
+function renderFailedPrintBanner() {
+  const bar = document.getElementById('failed-print-banner');
+  const titleEl = document.getElementById('failed-print-title');
+  const subEl = document.getElementById('failed-print-sub');
+  if (!bar) return;
+  const jobs = Array.isArray(ui.failedPrintJobs) ? ui.failedPrintJobs : [];
+  if (!jobs.length) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  const latest = jobs[0];
+  const fallbackCnt = jobs.filter(j => j.fallbackPrinted).length;
+  if (titleEl) {
+    titleEl.textContent = `🚨 មានបុងព្រីនមិនចេញ ${jobs.length} សន្លឹក (${latest.station || 'LAN'} • ${latest.printer || ''})`;
+  }
+  if (subEl) {
+    const names = jobs.slice(0, 3).map(j => `${j.tableName || j.station} [${j.time}]`).join(', ');
+    subEl.textContent = fallbackCnt > 0
+      ? `✅ បានព្រីនបម្រុងលើ Cashier រួច (${fallbackCnt}) • ${names}`
+      : `⚠️ ${names} — ចុច «🔄 ព្រីនឡើងវិញ» ឬ «🖨️ ព្រីនលើ Cashier»`;
+  }
+}
+
+async function handleFailedPrintRecovery(payload, errMsg) {
+  if (!payload || payload.singleTest || payload._isFallback || payload._skipQueue) return;
+  const targetPrinter = String(payload.printer || '').trim();
+  const isLanIp = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(targetPrinter);
+  const station = String(payload.station || payload.type || 'PRINTER').toUpperCase();
+  const tableName = String(payload.tableName || (payload.invoice && payload.invoice.tableName) || (payload.ticket && payload.ticket.tableName) || '').trim();
+  const jobEntry = {
+    id: 'FP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+    time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    tableName,
+    station,
+    printer: targetPrinter,
+    error: String(errMsg || 'Offline'),
+    fallbackPrinted: false,
+    payload: { ...payload }
+  };
+
+  if (!Array.isArray(ui.failedPrintJobs)) ui.failedPrintJobs = [];
+  ui.failedPrintJobs.unshift(jobEntry);
+  if (ui.failedPrintJobs.length > 15) ui.failedPrintJobs = ui.failedPrintJobs.slice(0, 15);
+  renderFailedPrintBanner();
+
+  const fallbackOn = !(state.settings && state.settings.autoFallbackCashierOnLanFail === false);
+  const cashierPrinter = (typeof getNormalizedPrinterName === 'function') ? getNormalizedPrinterName('CASHIER') : String((state.settings.printers && state.settings.printers.CASHIER) || '').trim();
+  const isKitchenJob = payload.type === 'KITCHEN_TICKET' || payload.type === 'KITCHEN_VOID';
+  if (fallbackOn && isKitchenJob && isLanIp && cashierPrinter && cashierPrinter.toLowerCase() !== targetPrinter.toLowerCase() && ui.bridgeConnected) {
+    const warnBanner = `
+      <div class="print-dark-banner" style="background:#000;color:#fff;text-align:center;padding:6px 4px;margin-bottom:6px;border:2px solid #000;">
+        <div style="font-size:15px;font-weight:900;">⚠️ ម៉ាស៊ីនផ្ទះបាយដាច់ (${escHtml(station)})</div>
+        <div style="font-size:12px;font-weight:800;">IP: ${escHtml(targetPrinter)} — ជួយយកបុងនេះទៅផ្ទះបាយ!</div>
+      </div>`;
+    const fbRes = await sendToLocalPrintBridge({
+      ...payload,
+      _isFallback: true,
+      _skipQueue: true,
+      printer: cashierPrinter,
+      beep: true,
+      html: warnBanner + String(payload.html || '')
+    });
+    if (fbRes && fbRes.ok) {
+      jobEntry.fallbackPrinted = true;
+      renderFailedPrintBanner();
+      showToast(`🛡️ ម៉ាស៊ីន ${station} (${targetPrinter}) ដាច់ — បានព្រីនបម្រុងចេញលើ Cashier រួចរាល់!`, 'info');
+    }
+  }
+}
+
+async function retryAllFailedPrints() {
+  const jobs = Array.isArray(ui.failedPrintJobs) ? ui.failedPrintJobs.slice() : [];
+  if (!jobs.length) return;
+  showToast(`🔄 កំពុងព្រីនឡើងវិញ ${jobs.length} បុង...`, 'info');
+  const stillFailed = [];
+  let okCount = 0;
+  for (const j of jobs) {
+    const res = await sendToLocalPrintBridge({ ...j.payload, _skipQueue: true });
+    if (res && res.ok) okCount++;
+    else stillFailed.push(j);
+  }
+  ui.failedPrintJobs = stillFailed;
+  renderFailedPrintBanner();
+  if (okCount > 0 && !stillFailed.length) {
+    showToast(`✅ ព្រីនឡើងវិញជោគជ័យទាំង ${okCount} បុង!`, 'success');
+  } else if (okCount > 0) {
+    showToast(`✅ ជោគជ័យ ${okCount} បុង • នៅសល់ ${stillFailed.length} បុងមិនទាន់ចេញ`, 'info');
+  } else {
+    showToast(`⚠️ ម៉ាស៊ីន LAN នៅតែមិនឆ្លើយតប — សាកចុច «🖨️ ព្រីនលើ Cashier»!`, 'error');
+  }
+}
+
+async function printAllFailedOnCashier() {
+  const jobs = Array.isArray(ui.failedPrintJobs) ? ui.failedPrintJobs.slice() : [];
+  if (!jobs.length) return;
+  const cashierPrinter = (typeof getNormalizedPrinterName === 'function') ? getNormalizedPrinterName('CASHIER') : String((state.settings.printers && state.settings.printers.CASHIER) || '').trim();
+  if (!cashierPrinter) return showToast('⚠️ មិនទាន់មានឈ្មោះម៉ាស៊ីន Cashier ទេ!', 'error');
+  let okCount = 0;
+  const stillFailed = [];
+  for (const j of jobs) {
+    const warnBanner = `
+      <div class="print-dark-banner" style="background:#000;color:#fff;text-align:center;padding:5px 4px;margin-bottom:6px;">
+        <div style="font-size:14px;font-weight:900;">🖨️ ព្រីនបម្រុង — ${escHtml(j.station || 'KITCHEN')} (${escHtml(j.printer || '')})</div>
+      </div>`;
+    const res = await sendToLocalPrintBridge({
+      ...j.payload,
+      _isFallback: true,
+      _skipQueue: true,
+      printer: cashierPrinter,
+      beep: true,
+      html: warnBanner + String((j.payload && j.payload.html) || '')
+    });
+    if (res && res.ok) okCount++;
+    else stillFailed.push(j);
+  }
+  ui.failedPrintJobs = stillFailed;
+  renderFailedPrintBanner();
+  if (okCount > 0) showToast(`✅ បានព្រីនបម្រុង ${okCount} បុងចេញលើ Cashier រួចរាល់!`, 'success');
+}
+
+function clearFailedPrintJobs() {
+  ui.failedPrintJobs = [];
+  renderFailedPrintBanner();
+}
+
+function getConfiguredLanStations() {
+  const pr = (state.settings && state.settings.printers) || {};
+  const meta = [
+    { key: 'NOODLES', icon: '🍜', short: 'មី' },
+    { key: 'HOTPOT',  icon: '🍲', short: 'HP' },
+    { key: 'DRINKS',  icon: '🥤', short: 'ទឹក' },
+    { key: 'SNACKS',  icon: '🥟', short: 'នំ' }
+  ];
+  const byIp = new Map();
+  meta.forEach(m => {
+    const val = String(pr[m.key] || '').trim();
+    if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(val)) {
+      if (!byIp.has(val)) byIp.set(val, { ip: val, icons: [m.icon], labels: [m.short] });
+      else {
+        const entry = byIp.get(val);
+        if (!entry.icons.includes(m.icon)) entry.icons.push(m.icon);
+        if (!entry.labels.includes(m.short)) entry.labels.push(m.short);
+      }
+    }
+  });
+  return Array.from(byIp.values());
+}
+
+function renderLanHealthStrip() {
+  const strip = document.getElementById('lan-health-strip');
+  if (!strip) return;
+  const stations = getConfiguredLanStations();
+  if (!ui.bridgeConnected || !stations.length) {
+    strip.classList.add('hidden');
+    strip.classList.remove('flex');
+    return;
+  }
+  strip.classList.remove('hidden');
+  strip.classList.add('flex');
+  strip.innerHTML = stations.map(st => {
+    const ok = ui.lanPrinterHealth[st.ip];
+    const lastOctet = st.ip.split('.').pop();
+    const dotCls = ok === true
+      ? 'bg-emerald-400'
+      : (ok === false ? 'bg-red-500 animate-pulse' : 'bg-amber-400');
+    const txtCls = ok === false ? 'text-red-300 font-extrabold' : 'text-cream/85 font-semibold';
+    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/30 ${txtCls}" title="${escHtml(st.labels.join('/'))} (${escHtml(st.ip)}): ${ok === true ? 'Online' : (ok === false ? 'ដាច់ខ្សែ / Offline' : 'កំពុងឆែក')}">
+      <span>${st.icons[0]}</span>
+      <span class="font-mono text-[10px]">.${escHtml(lastOctet)}</span>
+      <span class="w-2 h-2 rounded-full ${dotCls}"></span>
+    </span>`;
+  }).join('');
+}
+
+let lanHealthPollInFlight = false;
+async function pollLanPrintersStatus(notify = false) {
+  if (lanHealthPollInFlight) return;
+  const stations = getConfiguredLanStations();
+  if (!ui.bridgeConnected || !stations.length) {
+    renderLanHealthStrip();
+    return;
+  }
+  lanHealthPollInFlight = true;
+  try {
+    const base = getBridgeBaseUrl();
+    const ipsCsv = stations.map(s => s.ip).join(',');
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 3500);
+    const res = await fetch(`${base}/health-check?ips=${encodeURIComponent(ipsCsv)}`, { signal: ctrl.signal });
+    clearTimeout(tid);
+    const data = await res.json();
+    if (data && Array.isArray(data.results)) {
+      const offlineList = [];
+      data.results.forEach(r => {
+        if (r && r.target) {
+          ui.lanPrinterHealth[r.target] = Boolean(r.online);
+          if (!r.online) offlineList.push(r.target);
+        }
+      });
+      renderLanHealthStrip();
+      if (notify) {
+        if (offlineList.length) {
+          showToast(`🔴 ម៉ាស៊ីនព្រីន LAN ដាច់ (${offlineList.join(', ')}) — ពិនិត្យភ្លើង ឬខ្សែ LAN!`, 'error');
+        } else {
+          showToast('✅ ម៉ាស៊ីនព្រីន LAN ទាំងអស់ Online ធម្មតា!', 'success');
+        }
+      }
+    }
+  } catch (_) {
+    renderLanHealthStrip();
+  } finally {
+    lanHealthPollInFlight = false;
+  }
 }
 
 async function testAll5Printers() {
@@ -11489,6 +11862,8 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     enableItemSplitBill: state.settings.enableItemSplitBill !== false,
     browserPrintKotFallback: Boolean(state.settings.browserPrintKotFallback),
     showReceiptLogo: state.settings.showReceiptLogo !== false,
+    showReceiptQr: state.settings.showReceiptQr !== false,
+    autoFallbackCashierOnLanFail: state.settings.autoFallbackCashierOnLanFail !== false,
     mergeSamePrinter: state.settings.mergeSamePrinter !== false,
     mergeCashierWithKitchen: state.settings.mergeCashierWithKitchen !== false,
     receiptLogo2in1: String(state.settings.receiptLogo || ''),
@@ -11588,6 +11963,10 @@ function renderSettings() {
   document.getElementById('tog-browser-kot').checked = Boolean(s.browserPrintKotFallback);
   const logoTog = document.getElementById('tog-receipt-logo');
   if (logoTog) logoTog.checked = s.showReceiptLogo !== false;
+  const rqrTog = document.getElementById('tog-receipt-qr');
+  if (rqrTog) rqrTog.checked = s.showReceiptQr !== false;
+  const fbTog = document.getElementById('tog-lan-fallback-cashier');
+  if (fbTog) fbTog.checked = s.autoFallbackCashierOnLanFail !== false;
   const mspTog = document.getElementById('tog-merge-same-printer');
   if (mspTog) mspTog.checked = s.mergeSamePrinter !== false;
   const mckTog = document.getElementById('tog-merge-cashier-kitchen');
@@ -13197,7 +13576,12 @@ function importBackupJSON(e) {
       } else {
         (o.items || []).forEach(function (it) {
           const sub = (typeof getItemLineTotal === 'function') ? getItemLineTotal(it) : ((Number(it.price) || 0) * (Number(it.qty) || 1));
-          const isHp = String(it.businessUnit || '').toUpperCase() === 'HOTPOT' || /hot\s*pot|ស៊ីឈ័ន|គាវ/i.test(String(it.name || '') + ' ' + String(it.category || ''));
+          const buStr = String(it.businessUnit || '').toUpperCase();
+          const isHp = buStr === 'HOTPOT'
+            ? true
+            : (buStr === 'NOODLES'
+                ? false
+                : /hot\s*pot|ស៊ីឈ័ន|មីគាវ|គាវចំហុយ|\(hp\)|^WK_(?:HP|ADD_HP|SN_HP|DR_HP)/i.test(String(it.id || '') + ' ' + String(it.name || '')));
           if (isHp) hotpotRev += sub;
           else noodleRev += sub;
         });
@@ -13607,11 +13991,19 @@ function importBackupJSON(e) {
           const qty = Number(it.qty) || 1;
           const sub = (typeof getItemLineTotal === 'function') ? getItemLineTotal(it) : ((Number(it.price) || 0) * qty);
           grandUsd += sub;
-          const isHp = String(it.businessUnit || '').toUpperCase() === 'HOTPOT' || /hot\s*pot|ស៊ីឈ័ន|គាវ/i.test(String(it.name || '') + ' ' + String(it.category || ''));
+          const buStr = String(it.businessUnit || '').toUpperCase();
+          const isHp = buStr === 'HOTPOT'
+            ? true
+            : (buStr === 'NOODLES'
+                ? false
+                : /hot\s*pot|ស៊ីឈ័ន|មីគាវ|គាវចំហុយ|\(hp\)|^WK_(?:HP|ADD_HP|SN_HP|DR_HP)/i.test(String(it.id || '') + ' ' + String(it.name || '')));
           if (isHp) hotpotUsd += sub;
           else noodleUsd += sub;
 
-          const cat = it.category || (isHp ? 'Hot Pot' : 'មីហឹរ');
+          let cat = it.category || (isHp ? 'Hot Pot' : 'មីហឹរ');
+          if (/^នំ\s*\/\s*គាវ$/.test(String(cat).trim())) {
+            cat = isHp ? 'គាវ (Hot Pot)' : 'នំ (មីហឹរ)';
+          }
           if (!byCat[cat]) byCat[cat] = { qty: 0, rev: 0, items: {} };
           byCat[cat].qty += qty;
           byCat[cat].rev += sub;
@@ -13778,7 +14170,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v74</span>
+          <span>⚡ WuKong POS Pro v75</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">

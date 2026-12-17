@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.9.0';
+const APP_ENGINE_VERSION = '3.9.1';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -898,7 +898,7 @@ function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   if (lastDarkY < 0 || darkCount < 15) return null;
 
   const startY = Math.max(0, firstDarkY - 6);
-  const endY = Math.min(dstH - 1, lastDarkY + 14);
+  const endY = Math.min(dstH - 1, lastDarkY + 24);
   const chunks = [];
 
   chunks.push(Buffer.from([0x1B, 0x40])); // ESC @ Init
@@ -956,7 +956,7 @@ function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
     y += stripH;
   }
 
-  chunks.push(Buffer.from([0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x03])); // Feed 5 lines + Partial Cut
+  chunks.push(Buffer.from([0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x03])); // Feed 6 lines + Partial Cut
   return Buffer.concat(chunks);
 }
 
@@ -1069,7 +1069,19 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen, 
   });
 
   const runCapture = async () => {
-    await win.loadFile(tmpHtml);
+    // Never let slow/broken internet external URLs stall receipt rendering!
+    await Promise.race([
+      win.loadFile(tmpHtml).catch(() => {}),
+      new Promise((resolve) => {
+        const onDom = () => { clearTimeout(t); setTimeout(resolve, 140); };
+        const t = setTimeout(() => {
+          try { win.webContents.removeListener('dom-ready', onDom); } catch (_) {}
+          try { win.webContents.stop(); } catch (_) {}
+          resolve();
+        }, 1800);
+        win.webContents.once('dom-ready', onDom);
+      })
+    ]);
     win.webContents.setZoomFactor(2.0);
     await Promise.race([
       win.webContents.executeJavaScript('document.fonts ? document.fonts.ready.then(() => true) : true').catch(() => {}),
@@ -1854,7 +1866,13 @@ function createRequestHandler() {
 
     if (req.method === 'GET' && lowerPath === '/health-check') {
       const cfg = loadConfig();
-      const ips = (cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t));
+      let qIpsRaw = '';
+      try { qIpsRaw = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('ips') || ''; } catch (_) {}
+      const qIps = String(qIpsRaw).split(',').map((s) => s.trim()).filter((t) => IP_REGEX.test(t));
+      const ips = Array.from(new Set([
+        ...qIps,
+        ...(cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t))
+      ]));
       const results = await Promise.all(ips.map((target) => new Promise((resolve) => {
         const match = target.match(IP_REGEX);
         const ip = match[1];
@@ -1867,7 +1885,7 @@ function createRequestHandler() {
           try { sock.destroy(); } catch (_) {}
           resolve({ target, online });
         };
-        sock.setTimeout(900);
+        sock.setTimeout(1150);
         sock.on('timeout', () => finish(false));
         sock.on('error', () => finish(false));
         sock.connect(port, ip, () => finish(true));
