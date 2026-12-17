@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.8.0';
+const APP_ENGINE_VERSION = '3.9.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -137,6 +137,7 @@ function loadConfig() {
       const data = JSON.parse(fs.readFileSync(getConfigPath(), 'utf8'));
       if (typeof data.beepEnabled !== 'boolean') data.beepEnabled = true;
       if (typeof data.receiptFontPx !== 'number') data.receiptFontPx = 15;
+      if (data.printMode !== 'raster' && data.printMode !== 'escstar') data.printMode = 'raster';
       if (typeof data.autoUpdateEnabled !== 'boolean') data.autoUpdateEnabled = true;
       if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = true;
       if (typeof data.githubRepo !== 'string' || !data.githubRepo.trim()) data.githubRepo = detectGithubRepoFromPackage();
@@ -159,6 +160,7 @@ function loadConfig() {
     posUrl: '',
     beepEnabled: true,
     receiptFontPx: 15,
+    printMode: 'raster',
     autoUpdateEnabled: true,
     autoInstallExe: true,
     githubRepo: detectGithubRepoFromPackage(),
@@ -544,12 +546,20 @@ public class RawWinSpoolV33 {
       if (!StartDocPrinter(h, 1, di)) throw new Exception("StartDocPrinter failed");
       try {
         if (!StartPagePrinter(h)) throw new Exception("StartPagePrinter failed");
-        ptr = Marshal.AllocCoTaskMem(data.Length);
-        Marshal.Copy(data, 0, ptr, data.Length);
-        int written = 0;
-        bool ok = WritePrinter(h, ptr, data.Length, out written);
+        int chunkSize = 2048;
+        ptr = Marshal.AllocCoTaskMem(chunkSize);
+        int offset = 0;
+        while (offset < data.Length) {
+          int len = data.Length - offset;
+          if (len > chunkSize) len = chunkSize;
+          Marshal.Copy(data, offset, ptr, len);
+          int written = 0;
+          bool ok = WritePrinter(h, ptr, len, out written);
+          if (!ok || written <= 0) throw new Exception("WritePrinter failed at offset " + offset);
+          offset += len;
+          if (offset < data.Length) System.Threading.Thread.Sleep(10);
+        }
         EndPagePrinter(h);
-        if (!ok || written <= 0) throw new Exception("WritePrinter failed");
       } finally { EndDocPrinter(h); }
     } finally {
       if (ptr != IntPtr.Zero) Marshal.FreeCoTaskMem(ptr);
@@ -578,9 +588,13 @@ $bytes = [System.IO.File]::ReadAllBytes('${safeBin}')
   });
 }
 
-function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 3000) {
-  const tMs = Math.max(1500, Math.min(6000, Number(timeoutMs) || 3000));
-  const attemptConnect = () => new Promise((resolve, reject) => {
+function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 5000) {
+  const connectMs = Math.max(2500, Math.min(8000, Number(timeoutMs) || 5000));
+  const CHUNK_SIZE = 1024; // 1 KB chunks prevent internal Ethernet-to-UART FIFO overflow on POS-80 / Xprinter
+  const CHUNK_DELAY_MS = 16; // ~62 KB/s paced stream matches thermal printhead speed smoothly
+  const estStreamMs = Math.ceil((buffer.length / CHUNK_SIZE) * (CHUNK_DELAY_MS + 10));
+
+  const attemptSend = () => new Promise((resolve, reject) => {
     const sock = new net.Socket();
     let settled = false;
     let hardTimer = null;
@@ -597,8 +611,9 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 3000) {
       const e = new Error(`LAN printer offline/timeout at ${ip}:${port}`);
       e.isTimeout = true;
       done(e);
-    }, tMs + 2500);
-    sock.setTimeout(tMs);
+    }, connectMs + estStreamMs + 6000);
+
+    sock.setTimeout(connectMs);
     sock.setNoDelay(true);
     sock.on('timeout', () => {
       const e = new Error(`LAN printer offline/timeout at ${ip}:${port}`);
@@ -610,19 +625,41 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 3000) {
       e.code = err && err.code;
       done(e);
     });
+
     sock.connect(port, ip, () => {
-      sock.setTimeout(tMs + 1500);
-      sock.write(buffer, () => {
-        try { sock.end(); } catch (_) {}
-        setTimeout(() => done(null), 120);
-      });
+      sock.setTimeout(Math.max(8000, estStreamMs + 5000));
+      let offset = 0;
+      const writeNext = () => {
+        if (settled) return;
+        if (offset >= buffer.length) {
+          // Wait 380ms after last byte flushes so printer finishes receiving cut command before TCP FIN
+          setTimeout(() => {
+            if (settled) return;
+            try { sock.end(); } catch (_) {}
+            setTimeout(() => done(null), 120);
+          }, 380);
+          return;
+        }
+        const endIdx = Math.min(buffer.length, offset + CHUNK_SIZE);
+        const slice = buffer.subarray(offset, endIdx);
+        offset = endIdx;
+        const canContinue = sock.write(slice, (wErr) => {
+          if (wErr) { done(wErr); return; }
+        });
+        if (!canContinue) {
+          sock.once('drain', () => setTimeout(writeNext, CHUNK_DELAY_MS));
+        } else {
+          setTimeout(writeNext, CHUNK_DELAY_MS);
+        }
+      };
+      writeNext();
     });
   });
 
-  return attemptConnect().catch((err) => {
-    if (err && err.isTimeout) throw err;
-    return new Promise((r) => setTimeout(r, 200)).then(attemptConnect);
-  });
+  // Up to 3 attempts (handles kitchen printer busy cutting previous ticket or cold ARP wakeup)
+  return attemptSend()
+    .catch(() => new Promise((r) => setTimeout(r, 650)).then(attemptSend))
+    .catch(() => new Promise((r) => setTimeout(r, 1300)).then(attemptSend));
 }
 
 function getLocalNetworkInfo() {
@@ -658,32 +695,52 @@ function probeTcpPort(ip, port, timeoutMs = 380) {
   });
 }
 
+async function probeTcpPortWithRetry(ip, port, timeoutMs = 1100) {
+  const ok1 = await probeTcpPort(ip, port, timeoutMs);
+  if (ok1) return true;
+  // Second quick attempt catches printers whose ARP entry just resolved on attempt 1
+  return await probeTcpPort(ip, port, Math.min(900, timeoutMs));
+}
+
 async function scanLanPrinters(extraIps = []) {
   const info = getLocalNetworkInfo();
+  const ownIps = new Set((info.ips || []).map((x) => x.address));
   const subnets = new Set(info.subnets);
   if (!subnets.size) subnets.add('192.168.1');
 
-  const candidates = [];
+  const priorityCandidates = [];
+  const subnetCandidates = [];
   const seen = new Set();
-  const addCand = (ip) => {
-    if (ip && IP_REGEX.test(ip) && !seen.has(ip)) {
-      seen.add(ip);
-      candidates.push(ip);
-    }
+  const addTo = (arr, raw) => {
+    const m = String(raw || '').trim().match(IP_REGEX);
+    if (!m) return;
+    const ip = m[1];
+    if (ownIps.has(ip) || seen.has(ip)) return;
+    seen.add(ip);
+    arr.push(ip);
   };
-  (Array.isArray(extraIps) ? extraIps : []).forEach(addCand);
-  ['192.168.123.100', '192.168.0.114', '192.168.0.87', '192.168.1.87', '192.168.1.89', '192.168.1.90', '192.168.1.52', '192.168.1.100', '192.168.1.251'].forEach(addCand);
+
+  // Phase 1: Priority IPs (POS configured + saved + common thermal printer defaults) with generous timeout + ARP retry
+  (Array.isArray(extraIps) ? extraIps : []).forEach((ip) => addTo(priorityCandidates, ip));
+  ['192.168.1.87', '192.168.1.89', '192.168.1.90', '192.168.1.52', '192.168.1.100', '192.168.1.88', '192.168.1.251', '192.168.0.114', '192.168.0.87', '192.168.123.100'].forEach((ip) => addTo(priorityCandidates, ip));
+
   for (const prefix of subnets) {
     for (let i = 1; i <= 254; i++) {
-      addCand(`${prefix}.${i}`);
+      addTo(subnetCandidates, `${prefix}.${i}`);
     }
   }
 
   const found = [];
-  const BATCH = 75;
-  for (let idx = 0; idx < candidates.length; idx += BATCH) {
-    const slice = candidates.slice(idx, idx + BATCH);
-    const res = await Promise.all(slice.map(async (ip) => (await probeTcpPort(ip, 9100, 380)) ? ip : null));
+  if (priorityCandidates.length) {
+    const prioRes = await Promise.all(priorityCandidates.map(async (ip) => (await probeTcpPortWithRetry(ip, 9100, 1200)) ? ip : null));
+    prioRes.forEach((ip) => { if (ip && !found.includes(ip)) found.push(ip); });
+  }
+
+  // Phase 2: Full subnet scan with gentler concurrency (35) and 850ms timeout so cheap POS-80 CPUs & Windows ARP don't drop replies
+  const BATCH = 35;
+  for (let idx = 0; idx < subnetCandidates.length; idx += BATCH) {
+    const slice = subnetCandidates.slice(idx, idx + BATCH);
+    const res = await Promise.all(slice.map(async (ip) => (await probeTcpPort(ip, 9100, 850)) ? ip : null));
     res.forEach((ip) => { if (ip && !found.includes(ip)) found.push(ip); });
   }
   return found.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -799,7 +856,111 @@ function buildReceiptHtml(snippet, fontPx) {
   </style></head><body><div class="sheet">${clean}</div></body></html>`;
 }
 
-// Convert BGRA bitmap -> Universal ESC* 24-dot double-density bit-image + Hardware Buzzer Beep (ESC B 3 2)
+// Convert BGRA bitmap -> Fast Anti-Garble GS v 0 Raster Strips (max 48 rows/strip + ESC J blank-row skip)
+function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
+  const safeH = Math.min(srcH, Math.floor(bgra.length / (srcW * 4)));
+  if (safeH <= 0) return null;
+
+  const alignedW = Math.floor(targetW / 8) * 8;
+  const widthBytes = alignedW / 8;
+  const dstH = Math.max(1, Math.round((safeH * alignedW) / srcW));
+  const rowBytes = new Uint8Array(dstH * widthBytes);
+  const rowHasInk = new Uint8Array(dstH);
+  let firstDarkY = -1;
+  let lastDarkY = -1;
+  let darkCount = 0;
+
+  for (let y = 0; y < dstH; y++) {
+    const sy = Math.min(safeH - 1, Math.floor((y * safeH) / dstH));
+    let anyInk = 0;
+    for (let bx = 0; bx < widthBytes; bx++) {
+      let byteVal = 0;
+      const baseX = bx * 8;
+      for (let bit = 0; bit < 8; bit++) {
+        const x = baseX + bit;
+        const sx = Math.min(srcW - 1, Math.floor((x * srcW) / alignedW));
+        const idx = (sy * srcW + sx) * 4;
+        const lum = (bgra[idx + 2] * 299 + bgra[idx + 1] * 587 + bgra[idx] * 114) / 1000;
+        if (lum < 195) {
+          byteVal |= (1 << (7 - bit));
+          anyInk = 1;
+          darkCount++;
+        }
+      }
+      rowBytes[y * widthBytes + bx] = byteVal;
+    }
+    if (anyInk) {
+      rowHasInk[y] = 1;
+      if (firstDarkY < 0) firstDarkY = y;
+      lastDarkY = y;
+    }
+  }
+  if (lastDarkY < 0 || darkCount < 15) return null;
+
+  const startY = Math.max(0, firstDarkY - 6);
+  const endY = Math.min(dstH - 1, lastDarkY + 14);
+  const chunks = [];
+
+  chunks.push(Buffer.from([0x1B, 0x40])); // ESC @ Init
+  if (enableBeep) {
+    chunks.push(Buffer.from([0x1B, 0x42, isVoid ? 0x05 : 0x03, 0x02])); // ESC B buzzer
+  }
+  chunks.push(Buffer.from([0x1B, 0x61, 0x01])); // Center align
+
+  const MAX_STRIP_ROWS = 48; // 48 * 72 + 8 = 3,464 bytes per strip (never overflows tiny printer RAM!)
+  const xL = widthBytes & 0xFF;
+  const xH = (widthBytes >> 8) & 0xFF;
+
+  let y = startY;
+  while (y <= endY) {
+    // Skip empty white runs >= 6 rows with compact 3-byte ESC J n feed
+    if (!rowHasInk[y]) {
+      let blankRun = 0;
+      while (y + blankRun <= endY && !rowHasInk[y + blankRun]) blankRun++;
+      if (blankRun >= 6) {
+        let rem = blankRun;
+        while (rem > 0) {
+          const step = Math.min(240, rem);
+          chunks.push(Buffer.from([0x1B, 0x4A, step])); // ESC J n
+          rem -= step;
+        }
+        y += blankRun;
+        continue;
+      }
+    }
+
+    // Build a raster strip up to MAX_STRIP_ROWS, stopping early if a >= 8 blank gap appears
+    let stripH = 0;
+    while (y + stripH <= endY && stripH < MAX_STRIP_ROWS) {
+      if (stripH > 0 && !rowHasInk[y + stripH]) {
+        let gap = 0;
+        while (y + stripH + gap <= endY && !rowHasInk[y + stripH + gap] && gap < 8) gap++;
+        if (gap >= 8) break;
+      }
+      stripH++;
+    }
+    if (stripH <= 0) { y++; continue; }
+
+    const stripBuf = Buffer.alloc(8 + stripH * widthBytes);
+    stripBuf[0] = 0x1D; // GS
+    stripBuf[1] = 0x76; // v
+    stripBuf[2] = 0x30; // 0
+    stripBuf[3] = 0x00; // Normal mode
+    stripBuf[4] = xL;
+    stripBuf[5] = xH;
+    stripBuf[6] = stripH & 0xFF;
+    stripBuf[7] = (stripH >> 8) & 0xFF;
+    const srcOffset = y * widthBytes;
+    stripBuf.set(rowBytes.subarray(srcOffset, srcOffset + stripH * widthBytes), 8);
+    chunks.push(stripBuf);
+    y += stripH;
+  }
+
+  chunks.push(Buffer.from([0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x03])); // Feed 5 lines + Partial Cut
+  return Buffer.concat(chunks);
+}
+
+// Fallback: Universal ESC* 24-dot double-density bit-image + Hardware Buzzer Beep (ESC B 3 2)
 function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   const safeH = Math.min(srcH, Math.floor(bgra.length / (srcW * 4)));
   if (safeH <= 0) return null;
@@ -871,8 +1032,10 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   return Buffer.concat(chunks);
 }
 
-async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) {
-  const win = new BrowserWindow({
+let reusableOffscreenWin = null;
+function getReusableOffscreenWin() {
+  if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) return reusableOffscreenWin;
+  reusableOffscreenWin = new BrowserWindow({
     show: false,
     width: 576,
     height: 1200,
@@ -880,7 +1043,26 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) 
     backgroundColor: '#ffffff',
     paintWhenInitiallyHidden: true,
     webPreferences: {
-      offscreen: Boolean(useOffscreen),
+      offscreen: true,
+      backgroundThrottling: false,
+      contextIsolation: true
+    }
+  });
+  reusableOffscreenWin.on('closed', () => { reusableOffscreenWin = null; });
+  return reusableOffscreenWin;
+}
+
+async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen, printMode = 'raster') {
+  const isReuse = Boolean(useOffscreen);
+  const win = isReuse ? getReusableOffscreenWin() : new BrowserWindow({
+    show: false,
+    width: 576,
+    height: 1200,
+    useContentSize: true,
+    backgroundColor: '#ffffff',
+    paintWhenInitiallyHidden: true,
+    webPreferences: {
+      offscreen: false,
       backgroundThrottling: false,
       contextIsolation: true
     }
@@ -891,9 +1073,9 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) 
     win.webContents.setZoomFactor(2.0);
     await Promise.race([
       win.webContents.executeJavaScript('document.fonts ? document.fonts.ready.then(() => true) : true').catch(() => {}),
-      new Promise((r) => setTimeout(r, 700))
+      new Promise((r) => setTimeout(r, 320))
     ]);
-    await new Promise((r) => setTimeout(r, 90));
+    await new Promise((r) => setTimeout(r, 45));
 
     const cssHeight = await win.webContents.executeJavaScript(
       'Math.max(100, Math.ceil((document.body && document.body.scrollHeight) || 240))'
@@ -903,16 +1085,19 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) 
     if (useOffscreen && typeof win.webContents.invalidate === 'function') {
       win.webContents.invalidate();
     }
-    await new Promise((r) => setTimeout(r, 180));
+    await new Promise((r) => setTimeout(r, 95));
 
     const rawImg = await win.webContents.capturePage();
     const normImg = rawImg.resize({ width: 576 });
     const size = normImg.getSize();
     const bgra = normImg.toBitmap({ scaleFactor: 1.0 });
-    return bgraToEscStar24(bgra, size.width, size.height, 576, enableBeep, isVoid);
+    return (printMode === 'escstar')
+      ? bgraToEscStar24(bgra, size.width, size.height, 576, enableBeep, isVoid)
+      : bgraToEscRasterStrips(bgra, size.width, size.height, 576, enableBeep, isVoid);
   };
 
   let capTimer = null;
+  let failed = false;
   try {
     return await Promise.race([
       runCapture(),
@@ -920,13 +1105,19 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen) 
         capTimer = setTimeout(() => reject(new Error('Receipt render timeout (8s)')), 8000);
       })
     ]);
+  } catch (err) {
+    failed = true;
+    throw err;
   } finally {
     if (capTimer) clearTimeout(capTimer);
-    try { if (!win.isDestroyed()) win.destroy(); } catch (_) {}
+    if (!isReuse || failed) {
+      try { if (!win.isDestroyed()) win.destroy(); } catch (_) {}
+      if (isReuse && win === reusableOffscreenWin) reusableOffscreenWin = null;
+    }
   }
 }
 
-async function renderHtmlToEscPos(htmlContent, plainText, enableBeep, fontPx, isVoid) {
+async function renderHtmlToEscPos(htmlContent, plainText, enableBeep, fontPx, isVoid, printMode = 'raster') {
   const htmlDoc = buildReceiptHtml(
     htmlContent && String(htmlContent).trim()
       ? htmlContent
@@ -937,8 +1128,13 @@ async function renderHtmlToEscPos(htmlContent, plainText, enableBeep, fontPx, is
   fs.writeFileSync(tmpHtml, htmlDoc, 'utf8');
 
   try {
-    let escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, isVoid, true);
-    if (!escBuf) escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, isVoid, false);
+    let escBuf = null;
+    try {
+      escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, isVoid, true, printMode);
+    } catch (_) {
+      escBuf = null;
+    }
+    if (!escBuf) escBuf = await captureWindowToEscPos(tmpHtml, enableBeep, isVoid, false, printMode);
     if (!escBuf) throw new Error('Rendered receipt image is blank');
     return escBuf;
   } finally {
@@ -946,12 +1142,13 @@ async function renderHtmlToEscPos(htmlContent, plainText, enableBeep, fontPx, is
   }
 }
 
-async function sendToSingleTarget(target, escBuf, timeoutMs = 3000) {
+async function sendToSingleTarget(target, escBuf, timeoutMs = 5000) {
   const m = target.match(IP_REGEX);
   if (m) {
     const ip = m[1];
     const port = m[2] ? parseInt(m[2], 10) : 9100;
     await sendRawToLanPrinter(ip, port, escBuf, timeoutMs);
+    await new Promise((r) => setTimeout(r, 450));
     return `LAN ${ip}:${port}`;
   } else {
     const resolved = await resolveWindowsPrinterName(target);
@@ -1002,11 +1199,12 @@ async function enqueuePrint(payload, cfg) {
   const enableBeep = (payload && payload.beep !== undefined) ? Boolean(payload.beep) : Boolean(cfg.beepEnabled);
   const isVoid = Boolean(payload && payload.isVoid);
   const fontPx = (payload && payload.fontPx) || (cfg && cfg.receiptFontPx) || 15;
-  const timeoutMs = Number(payload && payload.timeoutMs) || 3000;
+  const printMode = (payload && payload.printMode) || (cfg && cfg.printMode) || 'raster';
+  const timeoutMs = Number(payload && payload.timeoutMs) || 5000;
   const targets = collectPrintTargets(payload, cfg);
   if (!targets.length) throw new Error('គ្មានឈ្មោះម៉ាស៊ីនព្រីន ឬ IP ទេ');
 
-  const renderTask = () => renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid);
+  const renderTask = () => renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid, printMode);
   const escBufPromise = renderQueue.then(renderTask, renderTask);
   renderQueue = escBufPromise.catch(() => {});
   const escBuf = await escBufPromise;
@@ -1085,6 +1283,7 @@ function buildPrinterManagerHtml() {
     <div class="bar">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <select id="fontSizeSel" onchange="changeFont()" style="padding:6px 8px;font-size:12px;"><option value="13">អក្សរបុង៖ ធម្មតា</option><option value="15" selected>អក្សរបុង៖ ធំ (ណែនាំ)</option><option value="17">អក្សរបុង៖ ធំពិសេស</option></select>
+        <select id="printModeSel" onchange="changePrintMode()" style="padding:6px 8px;font-size:12px;"><option value="raster" selected>⚡ ព្រីន Raster (លឿន • អត់បែកអក្សរ)</option><option value="escstar">🖨️ ព្រីន ESC* 24-dot (ចាស់)</option></select>
         <label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()"> 🔊 ប៊ីប (ON)</label>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -1141,6 +1340,7 @@ function buildPrinterManagerHtml() {
       winP=(pr.printers||[]).filter(p=>!savedTargets.includes(p.toLowerCase()));
       document.getElementById('beepToggle').checked=cfg.beepEnabled!==false;
       document.getElementById('fontSizeSel').value=String(cfg.receiptFontPx||15);
+      const pmEl=document.getElementById('printModeSel'); if(pmEl) pmEl.value=cfg.printMode||'raster';
       render();
       }catch(err){document.getElementById('log').textContent='⚠️ Error loading data: '+(err&&err.message||err);}
     }
@@ -1212,6 +1412,7 @@ function buildPrinterManagerHtml() {
       }
     }
     async function changeFont(){const px=Number(document.getElementById('fontSizeSel').value)||15; await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptFontPx:px})}); document.getElementById('log').textContent='🔤 បានប្តូរទំហំអក្សរបុងព្រីនទៅ '+px+'px';}
+    async function changePrintMode(){const pm=document.getElementById('printModeSel').value||'raster'; await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printMode:pm})}); document.getElementById('log').textContent='🖨️ បានប្តូររបៀបព្រីនទៅ '+(pm==='raster'?'Raster (GS v 0 លឿន+អត់បែកអក្សរ)':'ESC* 24-dot');}
     async function toggleBeep(){
       const on=document.getElementById('beepToggle').checked;
       await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({beepEnabled:on})});
@@ -1493,6 +1694,7 @@ function createRequestHandler() {
         posUrl: cfg.posUrl,
         beepEnabled: cfg.beepEnabled,
         receiptFontPx: cfg.receiptFontPx || 15,
+        printMode: cfg.printMode || 'raster',
         githubRepo: cfg.githubRepo,
         githubToken: cfg.githubToken,
         autoUpdateEnabled: cfg.autoUpdateEnabled,
@@ -1507,6 +1709,7 @@ function createRequestHandler() {
       if (body.posUrl !== undefined) cfg.posUrl = String(body.posUrl).trim();
       if (typeof body.beepEnabled === 'boolean') cfg.beepEnabled = body.beepEnabled;
       if (body.receiptFontPx !== undefined) cfg.receiptFontPx = Math.max(12, Math.min(20, Number(body.receiptFontPx) || 15));
+      if (body.printMode === 'raster' || body.printMode === 'escstar') cfg.printMode = body.printMode;
       if (body.githubRepo !== undefined) cfg.githubRepo = String(body.githubRepo).trim();
       if (body.githubToken !== undefined) cfg.githubToken = String(body.githubToken).trim();
       if (typeof body.autoUpdateEnabled === 'boolean') cfg.autoUpdateEnabled = body.autoUpdateEnabled;
@@ -1551,6 +1754,7 @@ function createRequestHandler() {
         exportedAt: new Date().toISOString(),
         beepEnabled: cfg.beepEnabled,
         receiptFontPx: cfg.receiptFontPx || 15,
+        printMode: cfg.printMode || 'raster',
         posUrl: cfg.posUrl || '',
         githubRepo: cfg.githubRepo || '',
         autoUpdateEnabled: cfg.autoUpdateEnabled !== false,
@@ -1701,7 +1905,16 @@ function createRequestHandler() {
 
     if (req.method === 'GET' && lowerPath === '/scan-lan') {
       const cfg = loadConfig();
-      const extraIps = (cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t));
+      let qIpsRaw = '';
+      try { qIpsRaw = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('ips') || ''; } catch (_) {}
+      const qIps = String(qIpsRaw)
+        .split(',')
+        .map((s) => s.trim())
+        .filter((t) => IP_REGEX.test(t));
+      const extraIps = [
+        ...qIps,
+        ...(cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t))
+      ];
       const found = await scanLanPrinters(extraIps);
       const netInfo = getLocalNetworkInfo();
       for (const ip of found) {

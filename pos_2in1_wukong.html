@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v72</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v74</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2016,6 +2016,15 @@
             </button>
           </div>
         </div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-sky-400/20">
+          <span class="text-[11px] text-emerald-300 font-bold">🧪 តេស្ត IP ផ្ទាល់ (មិនបាច់ចាំស្កេន)៖</span>
+          <div class="flex flex-1 min-w-[210px] gap-1.5">
+            <input id="epw-manual-ip" type="text" placeholder="វាយ IP ម៉ាស៊ីនព្រីន (ឧ. 192.168.1.89)" class="flex-1 bg-bgPanel border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-cream focus:outline-none focus:border-emerald-400" />
+            <button type="button" onclick="addAndTestManualEasyIp()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-bgMain font-extrabold text-xs whitespace-nowrap">
+              🔊 តេស្ត &amp; បន្ថែម
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Current 5-Station Assignment Summary -->
@@ -2600,7 +2609,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 72;
+    const APP_VERSION_NUM = 74;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2745,7 +2754,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=72', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=74', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -9202,10 +9211,12 @@ function renderEasyWizardList() {
   const curPrinters = (state.settings && state.settings.printers) || {};
 
   box.innerHTML = epwFoundPrinters.map(p => {
-    const isLan = p.type === 'LAN';
-    const badge = isLan
+    const isLan = p.type === 'LAN' || p.type === 'LAN_SAVED';
+    const badge = p.type === 'LAN'
       ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-extrabold">🟢 LAN Online</span>'
-      : '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-extrabold">🔌 USB Windows</span>';
+      : (p.type === 'LAN_SAVED'
+        ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 text-[10px] font-extrabold">🟡 IP បានដាក់ទុក (ចុចតេស្តផ្ទាល់)</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-extrabold">🔌 USB Windows</span>');
     return `
       <div class="p-3 rounded-xl bg-bgPanel border border-white/10 flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -9268,6 +9279,20 @@ async function testSingleEasyPrinter(target) {
   }
 }
 
+async function addAndTestManualEasyIp() {
+  const inp = document.getElementById('epw-manual-ip');
+  const ip = (inp ? inp.value : '').trim();
+  if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(ip)) {
+    showToast('⚠️ សូមវាយ IP ឱ្យត្រឹមត្រូវ (ឧ. 192.168.1.89)!', 'error');
+    return;
+  }
+  if (!epwFoundPrinters.some(p => p.target === ip)) {
+    epwFoundPrinters.unshift({ target: ip, type: 'LAN_SAVED' });
+    renderEasyWizardList();
+  }
+  await testSingleEasyPrinter(ip);
+}
+
 async function scanAllEasyPrinters() {
   const base = getBridgeBaseUrl();
   const stEl = document.getElementById('epw-status-line');
@@ -9284,15 +9309,22 @@ async function scanAllEasyPrinters() {
   }
 
   try {
+    const savedLanIps = Array.from(new Set(
+      Object.values((state.settings && state.settings.printers) || {})
+        .map(v => String(v || '').trim())
+        .filter(v => /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(v))
+    ));
+    const qsIps = savedLanIps.length ? ('?ips=' + encodeURIComponent(savedLanIps.join(','))) : '';
     const [prRes, lanRes] = await Promise.all([
       fetch(`${base}/printers`).then(r => r.json()).catch(() => ({ printers: [] })),
-      fetch(`${base}/scan-lan`).then(r => r.json()).catch(() => ({ found: [], subnets: [] }))
+      fetch(`${base}/scan-lan${qsIps}`).then(r => r.json()).catch(() => ({ found: [], subnets: [] }))
     ]);
     const snEl = document.getElementById('epw-subnets');
     if (snEl && Array.isArray(lanRes.subnets) && lanRes.subnets.length) {
       snEl.textContent = lanRes.subnets.map(s => s + '.x').join(' , ');
     }
     const lanIps = Array.isArray(lanRes.found) ? lanRes.found : [];
+    const missedSavedLan = savedLanIps.filter(ip => !lanIps.includes(ip));
     const winPrinters = Array.isArray(prRes.printers) ? prRes.printers : [];
     const usbThermal = winPrinters.filter(p => !/^\d+\.\d+\.\d+\.\d+$/.test(p) && /80mm|pos|xp-|xprinter|antech|thermal|receipt|epson|datap/i.test(p));
     const otherUsb = winPrinters.filter(p => !/^\d+\.\d+\.\d+\.\d+$/.test(p) && !usbThermal.includes(p) && !/onenote|pdf|xps|fax/i.test(p));
@@ -9300,14 +9332,22 @@ async function scanAllEasyPrinters() {
     epwFoundPrinters = [
       ...usbThermal.map(t => ({ target: t, type: 'USB' })),
       ...lanIps.map(ip => ({ target: ip, type: 'LAN' })),
+      ...missedSavedLan.map(ip => ({ target: ip, type: 'LAN_SAVED' })),
       ...otherUsb.map(t => ({ target: t, type: 'USB' }))
     ];
     renderEasyWizardCurrentStations();
     renderEasyWizardList();
     if (stEl) {
-      stEl.textContent = epwFoundPrinters.length
-        ? `✅ រកឃើញម៉ាស៊ីនព្រីន ${epwFoundPrinters.length} គ្រឿង (USB ${usbThermal.length + otherUsb.length}, LAN ${lanIps.length}) — ចុច 🔊 តេស្តប៊ីប ហើយរើសផ្នែក!`
-        : '⚠️ រកមិនឃើញម៉ាស៊ីនព្រីន LAN/USB ទេ — ពិនិត្យភ្លើង/ខ្សែ ឬចុច «🔓 ដោះសោវង់ IP» បើម៉ាស៊ីននៅវង់ IP ផ្សេង!';
+      const onlineTotal = usbThermal.length + otherUsb.length + lanIps.length;
+      if (lanIps.length > 0) {
+        stEl.textContent = `✅ រកឃើញម៉ាស៊ីនព្រីន ${onlineTotal} គ្រឿង (USB ${usbThermal.length + otherUsb.length}, LAN ${lanIps.length}) — ចុច 🔊 តេស្តប៊ីប ហើយរើសផ្នែក!`;
+      } else if (missedSavedLan.length > 0) {
+        stEl.textContent = `⚠️ ស្កេន LAN មិនទាន់ឃើញ (USB ${usbThermal.length + otherUsb.length}, LAN 0) — សាកចុច 🔊 តេស្តប៊ីប លើ IP ដែលបានដាក់ទុកខាងក្រោម ដើម្បីមើល Error ពិត!`;
+      } else {
+        stEl.textContent = onlineTotal
+          ? `✅ រកឃើញ USB ${usbThermal.length + otherUsb.length} (LAN 0) — សាកវាយ IP ម៉ាស៊ីនព្រីនខាងលើ ឬចុច «🔓 ដោះសោវង់ IP»!`
+          : '⚠️ រកមិនឃើញម៉ាស៊ីនព្រីន LAN/USB ទេ — ពិនិត្យភ្លើង/ខ្សែ ឬចុច «🔓 ដោះសោវង់ IP» បើម៉ាស៊ីននៅវង់ IP ផ្សេង!';
+      }
     }
   } catch (e) {
     if (stEl) stEl.textContent = '⚠️ ស្កេនមិនបានសម្រេច: ' + (e && e.message ? e.message : 'Error');
@@ -9416,7 +9456,7 @@ async function sendToLocalPrintBridge(payload) {
   const rawHtml = payload && payload.html ? String(payload.html) : '';
   const enrichedPayload = {
     ...payload,
-    timeoutMs: 3000,
+    timeoutMs: 5000,
     paperWidthMm: wMm,
     html: rawHtml
       ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
@@ -9428,7 +9468,7 @@ async function sendToLocalPrintBridge(payload) {
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const ctrl = new AbortController();
-    const timerId = setTimeout(() => ctrl.abort(), 7000);
+    const timerId = setTimeout(() => ctrl.abort(), 22000);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -13738,7 +13778,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v72</span>
+          <span>⚡ WuKong POS Pro v74</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
