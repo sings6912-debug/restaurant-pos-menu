@@ -1128,6 +1128,7 @@ function buildPrinterManagerHtml() {
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     function openWebIp(ip){ window.open('http://' + ip, '_blank'); }
     async function loadData(){
+      try{
       const [pr,cfg,net]=await Promise.all([
         fetch('/printers').then(r=>r.json()),
         fetch('/config').then(r=>r.json()),
@@ -1141,15 +1142,32 @@ function buildPrinterManagerHtml() {
       document.getElementById('beepToggle').checked=cfg.beepEnabled!==false;
       document.getElementById('fontSizeSel').value=String(cfg.receiptFontPx||15);
       render();
+      }catch(err){document.getElementById('log').textContent='⚠️ Error loading data: '+(err&&err.message||err);}
+    }
+    function isIpStr(s){
+      const parts=String(s||'').trim().split('.');
+      return parts.length===4 && parts.every(x=>x.length>0 && x.length<=3 && Number(x)>=0 && Number(x)<=255 && String(Number(x))===x);
     }
     function render(){
       let h='';
-      winP.forEach(p=>{if(/80mm|pos|antech|xprinter/i.test(p)){h+='<div class="card"><div><b>'+esc(p)+'</b> <span class="badge">USB Windows</span></div><div><button class="btn-test" onclick="testP(\''+esc(p)+'\')">🔊 តេស្ត + ប៊ីប</button></div></div>';}});
+      winP.forEach(p=>{if(/80mm|pos|antech|xprinter/i.test(p)){h+='<div class="card"><div><b>'+esc(p)+'</b> <span class="badge">USB Windows</span></div><div><button class="btn-test" data-act="test" data-val="'+esc(p)+'">🔊 តេស្ត + ប៊ីប</button></div></div>';}});
       listP.forEach(p=>{
         const isEd = editingId && editingId === p.id;
-        h+='<div class="card '+(p.enabled===false?'off ':'')+(isEd?'editing':'')+'"><div><b>'+esc(p.label||p.target)+'</b> <span class="badge">'+esc(p.target)+'</span> '+(p.station?'<span class="badge badge-st">ភ្ជាប់: '+esc(p.station)+'</span>':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;">'+(/^\d+\.\d+\.\d+\.\d+$/.test(p.target)?'<button class="btn-bk" title="បើកទំព័រដូរ IP របស់ម៉ាស៊ីនព្រីន" onclick="openWebIp(\''+esc(p.target)+'\')">🌐 IP</button>':'')+'<button class="btn-edit" onclick="startEdit(\''+esc(p.id)+'\')">✏️ កែ</button><button class="btn-tog" onclick="toggleP(\''+esc(p.id)+'\')">'+(p.enabled===false?'▶️ បើកវិញ':'⏸️ បិទសិន')+'</button><button class="btn-test" onclick="testP(\''+esc(p.target)+'\')">🔊 តេស្ត</button><button class="btn-del" onclick="delP(\''+esc(p.target)+'\')">🗑️ លុប</button></div></div>';
+        h+='<div class="card '+(p.enabled===false?'off ':'')+(isEd?'editing':'')+'"><div><b>'+esc(p.label||p.target)+'</b> <span class="badge">'+esc(p.target)+'</span> '+(p.station?'<span class="badge badge-st">ភ្ជាប់: '+esc(p.station)+'</span>':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;">'+(isIpStr(p.target)?'<button class="btn-bk" title="បើកទំព័រដូរ IP របស់ម៉ាស៊ីនព្រីន" data-act="ip" data-val="'+esc(p.target)+'">🌐 IP</button>':'')+'<button class="btn-edit" data-act="edit" data-val="'+esc(p.id)+'">✏️ កែ</button><button class="btn-tog" data-act="tog" data-val="'+esc(p.id)+'">'+(p.enabled===false?'▶️ បើកវិញ':'⏸️ បិទសិន')+'</button><button class="btn-test" data-act="test" data-val="'+esc(p.target)+'">🔊 តេស្ត</button><button class="btn-del" data-act="del" data-val="'+esc(p.target)+'">🗑️ លុប</button></div></div>';
       });
-      document.getElementById('list').innerHTML=h||'<div style="font-size:13px;color:#aaa;">គ្មានម៉ាស៊ីនព្រីនទេ — ចុច ➕ ថែមម៉ាស៊ីន ឬ 🔍 ស្កេន LAN</div>';
+      const listEl=document.getElementById('list');
+      listEl.innerHTML=h||'<div style="font-size:13px;color:#aaa;">គ្មានម៉ាស៊ីនព្រីនទេ — ចុច ➕ ថែមម៉ាស៊ីន ឬ 🔍 ស្កេន LAN</div>';
+      listEl.querySelectorAll('button[data-act]').forEach(btn=>{
+        btn.onclick=()=>{
+          const act=btn.getAttribute('data-act');
+          const val=btn.getAttribute('data-val')||'';
+          if(act==='ip') openWebIp(val);
+          else if(act==='edit') startEdit(val);
+          else if(act==='tog') toggleP(val);
+          else if(act==='test') testP(val);
+          else if(act==='del') delP(val);
+        };
+      });
     }
     function startEdit(id){
       const p=listP.find(x=>x.id===id);
