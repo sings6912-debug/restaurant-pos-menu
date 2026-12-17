@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v69</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v70</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -595,15 +595,15 @@
               </div>
 
               <div class="flex flex-col gap-2">
-                <button onclick="openCheckBillPreview()" class="w-full py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow">
-                  <span>🧾</span> <span>មើលបុង &amp; ព្រីន ៥ ស្ថានីយ៍ (មុនបិទតុ)</span>
+                <button onclick="openCheckoutModal('ALL')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
+                  <span>✅</span> <span>ទទួលលុយ &amp; បិទតុ</span>
                 </button>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="sendToKitchen()" class="py-2.5 px-2.5 rounded-xl bg-bgCard hover:bg-white/10 border border-gold/40 text-gold font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
                     <span>👨‍🍳</span> <span>បញ្ជូនផ្ទះបាយ</span>
                   </button>
-                  <button onclick="openCheckoutModal('ALL')" class="py-2.5 px-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-goldBright text-bgMain font-extrabold text-xs sm:text-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg">
-                    <span>✅</span> <span>ទទួលលុយ & បិទតុ</span>
+                  <button onclick="openCheckBillPreview()" title="មើលបុង &amp; ព្រីន ៥ ស្ថានីយ៍ (មុនបិទតុ)" class="py-2.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-extrabold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow">
+                    <span>🧾</span> <span>មើលបុង &amp; ព្រីន</span>
                   </button>
                 </div>
               </div>
@@ -1378,8 +1378,8 @@
     </div>
     <div class="flex gap-1.5">
       <button onclick="sendToKitchen()" class="px-2.5 py-2.5 rounded-xl bg-bgPanel border border-gold/40 text-gold text-xs sm:text-sm font-bold">👨‍🍳 ផ្ទះបាយ</button>
-      <button onclick="openCheckBillPreview()" class="px-2.5 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold">🧾 មើលបុង</button>
       <button onclick="openCheckoutModal('ALL')" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 text-bgMain text-xs sm:text-sm font-extrabold">✅ បិទតុ</button>
+      <button onclick="openCheckBillPreview()" class="px-2.5 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold">🧾 មើលបុង</button>
     </div>
   </div>
 
@@ -2110,6 +2110,9 @@
       { id: 'WK_ADD_ND_06', name: 'បង្គា (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦐', image: '' },
       { id: 'WK_ADD_ND_07', name: 'មឹក (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦑', image: '' },
       { id: 'WK_ADD_ND_08', name: 'បង្កង (ថែមមីហឹរ)', price: 2.50, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🦞', image: '' },
+      { id: 'WK_ADD_ND_09', name: 'មីថែម (ថែមមីហឹរ)', price: 1.00, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍜', image: '' },
+      { id: 'WK_ADD_ND_10', name: 'ឆ្អឹងជំនីរ (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍖', image: '' },
+      { id: 'WK_ADD_ND_11', name: 'គីមឈី (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🥬', image: '' },
       { id: 'WK_ADD_HP_01', name: 'ហតដក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🌭', image: '' },
       { id: 'WK_ADD_HP_02', name: 'ប្រហិតកាំប្រម៉ា (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍢', image: '' },
       { id: 'WK_ADD_HP_03', name: 'ប្រហិតសាច់គោមានស្នូល (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍡', image: '' },
@@ -2178,6 +2181,7 @@
       lastOrderSyncTs: 0,
       lastExpenseSyncTs: 0,
       lastBranchStoreUpdatedAt: '',
+      seededNoodleAddonsV70: false,
       quickNotePresets: {
         noodle: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'អត់បន្លែ', 'អត់ហតដក', 'អត់ខ្ទឹម', 'សាច់គោសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'ហតដកសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ'],
         hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម'],
@@ -2585,7 +2589,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 69;
+    const APP_VERSION_NUM = 70;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2730,7 +2734,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=69', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=70', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -5683,6 +5687,7 @@
           if (ui.bridgeConnected && typeof loadInstalledPrinters === 'function') loadInstalledPrinters(false);
         });
       }
+      if (typeof ensureRequiredNoodleAddonsV70 === 'function') ensureRequiredNoodleAddonsV70();
       if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(false);
       if (state.settings && state.settings.enableOnlineQrOrders && typeof fetchOnlineOrders === 'function') fetchOnlineOrders(false);
       if (typeof updateNetworkStatusBanner === 'function') updateNetworkStatusBanner();
@@ -6844,6 +6849,94 @@ function parseOrderDataArray(raw) {
     } catch (_) { return []; }
   }
   return [];
+}
+
+function ensureRequiredNoodleAddonsV70() {
+  if (!state || !Array.isArray(state.menu)) return;
+  if (state.settings && state.settings.seededNoodleAddonsV70) return;
+  const rate = (state.settings && state.settings.exchangeRate) || 4000;
+  const required = [
+    { id: 'WK_ADD_ND_09', name: 'មីថែម (ថែមមីហឹរ)', khr: 4000, emoji: '🍜', matchRe: /មីថែម/i },
+    { id: 'WK_ADD_ND_10', name: 'ឆ្អឹងជំនីរ (ថែមមីហឹរ)', khr: 3000, emoji: '🍖', matchRe: /ឆ្អឹងជំនី|ឆ្អឺងជំនី/i },
+    { id: 'WK_ADD_ND_11', name: 'គីមឈី (ថែមមីហឹរ)', khr: 3000, emoji: '🥬', matchRe: /គីមឈី/i }
+  ];
+  const addedLocal = [];
+  const addedCloud = [];
+  const nowIso = new Date().toISOString();
+
+  required.forEach(item => {
+    const exists = state.menu.some(m =>
+      String(m.id || '') === item.id ||
+      (m.businessUnit === 'NOODLES' && /គ្រឿងថែម/i.test(String(m.category || '')) && item.matchRe.test(String(m.name || '')))
+    );
+    if (!exists) {
+      const priceUsd = Number((item.khr / rate).toFixed(2));
+      const newObj = {
+        id: item.id,
+        customId: item.id,
+        name: item.name,
+        price: priceUsd,
+        cost: 0,
+        unit: '',
+        description: '',
+        category: 'គ្រឿងថែម មីហឹរ',
+        businessUnit: 'NOODLES',
+        printerStation: 'NOODLES',
+        stock: 100,
+        image: '',
+        emoji: item.emoji
+      };
+      addedLocal.push(newObj);
+      addedCloud.push({
+        id: item.id,
+        branch_id: BRANCH_ID,
+        custom_id: item.id,
+        name: item.name,
+        category: 'គ្រឿងថែម មីហឹរ',
+        cost: 0,
+        price: priceUsd,
+        riel: item.khr,
+        qty: 100,
+        unit: '',
+        image: '',
+        description: '',
+        business_unit: 'NOODLES',
+        printer_station: 'NOODLES',
+        updated_at: nowIso
+      });
+    }
+  });
+
+  if (!addedLocal.length) {
+    if (state.settings) state.settings.seededNoodleAddonsV70 = true;
+    saveState(false);
+    return;
+  }
+
+  // Insert right after the last Spicy Noodle add-on so ordering stays clean
+  let insertIdx = -1;
+  for (let i = state.menu.length - 1; i >= 0; i--) {
+    if (String(state.menu[i].category || '').trim() === 'គ្រឿងថែម មីហឹរ') {
+      insertIdx = i + 1;
+      break;
+    }
+  }
+  if (insertIdx >= 0) {
+    state.menu.splice(insertIdx, 0, ...addedLocal);
+  } else {
+    state.menu.push(...addedLocal);
+  }
+
+  // Queue in pendingSync.products first so any concurrent boot Cloud sync won't overwrite before upsert completes
+  ensurePendingSyncShape();
+  addedCloud.forEach(row => {
+    state.pendingSync.products = state.pendingSync.products.filter(p => String(p.id) !== String(row.id));
+    state.pendingSync.products.push(row);
+  });
+  if (state.settings) state.settings.seededNoodleAddonsV70 = true;
+  saveState(false);
+  if (typeof renderPosMenu === 'function') renderPosMenu();
+  if (ui && ui.activeTab === 'menu' && typeof renderMenuAdmin === 'function') renderMenuAdmin();
 }
 
 async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
@@ -12037,6 +12130,33 @@ function importBackupJSON(e) {
     "emoji": "🦞"
   },
   {
+    "id": "WK_ADD_ND_09",
+    "name": "មីថែម (ថែមមីហឹរ)",
+    "khr": 4000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🍜"
+  },
+  {
+    "id": "WK_ADD_ND_10",
+    "name": "ឆ្អឹងជំនីរ (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🍖"
+  },
+  {
+    "id": "WK_ADD_ND_11",
+    "name": "គីមឈី (ថែមមីហឹរ)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម មីហឹរ",
+    "businessUnit": "NOODLES",
+    "printerStation": "NOODLES",
+    "emoji": "🥬"
+  },
+  {
     "id": "WK_ADD_HP_01",
     "name": "ហតដក (HP)",
     "khr": 3000,
@@ -12337,7 +12457,7 @@ function importBackupJSON(e) {
 
   async function installRecommended2UnitMenu() {
     if (!isAdminUnlocked()) {
-      toast('🔒 ត្រូវការបើកសោ Admin PIN ជាមុនសិនដើម្បីរៀបចំម៉ឺនុយ ៤៩ មុខ!', 'error');
+      toast('🔒 ត្រូវការបើកសោ Admin PIN ជាមុនសិនដើម្បីរៀបចំម៉ឺនុយ ៥២ មុខ!', 'error');
       return;
     }
     const st = getState();
@@ -12345,7 +12465,7 @@ function importBackupJSON(e) {
       toast('⚠️ រកមិនឃើញបញ្ជីម៉ឺនុយក្នុង POS ទេ!', 'error');
       return;
     }
-    if (!confirm('រៀបចំម៉ឺនុយផ្លូវការ ៤៩ មុខឡើងវិញតាមស្តង់ដារ ២ ផ្នែក (មីហឹរ + Hot Pot)?\n\n• លុបមុខម្ហូបចាស់ៗដែលអត់មានចេញទាំងក្នុងម៉ាស៊ីន និងលើ Cloud\n• រក្សារូបភាពមុខម្ហូបណាដែលអ្នកធ្លាប់ដាក់ទុកដោយស្វ័យប្រវត្តិ\n• បែងចែកម៉ាស៊ីនព្រីន ៥ ស្ថានីយ៍ និងតម្លៃត្រឹមត្រូវ ១០០%')) {
+    if (!confirm('រៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខឡើងវិញតាមស្តង់ដារ ២ ផ្នែក (មីហឹរ + Hot Pot)?\n\n• លុបមុខម្ហូបចាស់ៗដែលអត់មានចេញទាំងក្នុងម៉ាស៊ីន និងលើ Cloud\n• រក្សារូបភាពមុខម្ហូបណាដែលអ្នកធ្លាប់ដាក់ទុកដោយស្វ័យប្រវត្តិ\n• បែងចែកម៉ាស៊ីនព្រីន ៥ ស្ថានីយ៍ និងតម្លៃត្រឹមត្រូវ ១០០%')) {
       return;
     }
 
@@ -12405,18 +12525,18 @@ function importBackupJSON(e) {
     // Clean old non-existent items on Supabase & upsert the 57 official items
     const sbClient = getSb();
     if (sbClient && navigator.onLine) {
-      toast('⏳ កំពុងលុបម៉ឺនុយចាស់ និង Sync ម៉ឺនុយផ្លូវការ ៤៩ មុខឡើង Cloud...', 'info');
+      toast('⏳ កំពុងលុបម៉ឺនុយចាស់ និង Sync ម៉ឺនុយផ្លូវការ ៥២ មុខឡើង Cloud...', 'info');
       try {
         await sbClient.from('pos_products').delete().eq('branch_id', branchId);
         for (let i = 0; i < cloudRows.length; i += 25) {
           await sbClient.from('pos_products').upsert(cloudRows.slice(i, i + 25), { onConflict: 'id' });
         }
-        toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៤៩ មុខ និង Sync ឡើង Cloud ជោគជ័យ!', 'success');
+        toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខ និង Sync ឡើង Cloud ជោគជ័យ!', 'success');
       } catch (err) {
         toast('⚠️ បានរៀបចំក្នុងម៉ាស៊ីនហើយ តែ Cloud Sync មានបញ្ហា: ' + (err && err.message || ''), 'error');
       }
     } else {
-      toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៤៩ មុខរួចរាល់ (Offline)!', 'success');
+      toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខរួចរាល់ (Offline)!', 'success');
     }
   }
 
@@ -13409,7 +13529,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v69</span>
+          <span>⚡ WuKong POS Pro v70</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -13427,7 +13547,7 @@ function importBackupJSON(e) {
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
           </div>
           <button type="button" data-wk-act="tables70" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(16,185,129,0.45);background:transparent;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🪑 រៀបតុ 1–50 + ខ្ចប់ MV1–20</button>
-          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🔒 រៀបចំម៉ឺនុយ ៤៩ មុខ (Admin)</button>
+          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🔒 រៀបចំម៉ឺនុយ ៥២ មុខ (Admin)</button>
         </div>
       </div>
       <button type="button" id="wk-v50-toggle" title="ចុចដើម្បីបើក ឬ អូសដើម្បីរំកិលទីតាំង" style="padding:8px 13px;border-radius:999px;border:2px solid #f59e0b;background:rgba(36,28,23,0.94);color:#fbbf24;font-weight:800;font-size:12.5px;cursor:grab;box-shadow:0 6px 20px rgba(0,0,0,0.5);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">
