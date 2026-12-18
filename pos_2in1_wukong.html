@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v81</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v85</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1232,7 +1232,7 @@
             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-white/10 cursor-pointer">
               <div>
                 <div class="text-xs sm:text-sm font-bold text-cream">🖨️ ព្រីនបុងផ្ទះបាយតាម Browser ពេលគ្មាន Print Bridge</div>
-                <div class="text-[11px] text-cream/55">លោតផ្ទាំងព្រីនភ្លាមពេលចុច «បញ្ជូនផ្ទះបាយ» ទោះមិនទាន់បើក Print Bridge</div>
+                <div class="text-[11px] text-cream/55">លោតផ្ទាំងព្រីនភ្លាមពេលចុច «👨‍🍳 ផ្ញើចុងភៅ» ទោះមិនទាន់បើក Print Bridge</div>
               </div>
               <input id="tog-browser-kot" type="checkbox" onchange="toggleFeatureSwitch('browserPrintKotFallback', this.checked)" class="w-5 h-5 accent-amber-400 shrink-0" />
             </label>
@@ -2707,7 +2707,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 81;
+    const APP_VERSION_NUM = 85;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2759,6 +2759,21 @@
       if (location.protocol === 'file:') {
         if (manual) showToast(`ℹ️ កំពុងបើកជាឯកសារក្នុងម៉ាស៊ីន (${APP_VERSION_LABEL})`, 'info');
         return false;
+      }
+
+      if (manual && typeof isDesktopLocalBridgeHost === 'function' && isDesktopLocalBridgeHost()) {
+        try {
+          const base = (typeof getBridgeBaseUrl === 'function') ? getBridgeBaseUrl() : location.origin;
+          showToast('🔍 កំពុងពិនិត្យ Update ថ្មីពី GitHub...', 'info');
+          const r = await fetch(`${base}/update/check`, { method: 'POST' });
+          const d = await r.json().catch(() => null);
+          if (d && d.updateAvailable && d.latestVersion) {
+            showToast(`✨ មាន .exe កំណែថ្មី (${d.latestVersion})! ចុច Update App ក្នុងការកំណត់ ឬម៉ឺនុយខាងលើ`, 'success');
+            return true;
+          }
+          showToast(`✅ ${(d && d.statusText) || ('អ្នកកំពុងប្រើកំណែចុងក្រោយ (' + APP_VERSION_LABEL + ') រួចហើយ!')}`, 'success');
+          return false;
+        } catch (_) {}
       }
 
       try {
@@ -2852,7 +2867,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=81', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=85', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -6082,7 +6097,7 @@
       }
       if (typeof dispatchCheckoutPrint === 'function') {
         const printPromise = dispatchCheckoutPrint(invoice, unsentKitchenTickets, { skipCashierPrint });
-        if (!skipCashierPrint && !ui.bridgeConnected) {
+        if (!skipCashierPrint && !ui.bridgeConnected && !isDesktopLocalBridgeHost()) {
           Promise.resolve(printPromise).then((hint) => {
             const defaultSt = (hint && hint.defaultStation) || 'CASHIER';
             if (typeof openReceiptModal === 'function') openReceiptModal(invoice, defaultSt, unsentKitchenTickets);
@@ -8313,7 +8328,7 @@ async function dispatchVoidTicketsToPrinters(tableName, deletedItems, reason = '
     await checkPrintBridge(false);
   }
 
-  if (ui.bridgeConnected) {
+  if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     const jobs = groups.map(grp => {
       const html = buildGroupedVoidTicketHtml(tableName, grp, reason);
       return sendToLocalPrintBridge({
@@ -8444,7 +8459,7 @@ async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = [], opts = 
     await checkPrintBridge(false);
   }
 
-  if (ui.bridgeConnected) {
+  if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     await Promise.allSettled([
       sendToLocalPrintBridge({
         type: 'CASHIER_RECEIPT',
@@ -8773,9 +8788,10 @@ async function reprintKitchenTicket(id) {
   if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
     await checkPrintBridge(false);
   }
-  if (ui.bridgeConnected) {
+  if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     const r = await sendToLocalPrintBridge({
       type: 'KITCHEN_TICKET',
+      tableName: tk.tableName || '',
       station: tk.station,
       printer: state.settings.printers[tk.station] || tk.printerName || tk.station,
       ticket: tk,
@@ -9008,7 +9024,7 @@ async function printCheckBillDirect() {
       if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
         await checkPrintBridge(false);
       }
-      if (ui.bridgeConnected) {
+      if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
         showToast(`🧾 កំពុងព្រីនបុងភ្ញៀវ (${tblNameSnap})...`, 'info');
         const r = await sendToLocalPrintBridge({
           type: 'CHECK_BILL',
@@ -9124,10 +9140,11 @@ async function printCheckBillNow() {
       await checkPrintBridge(false);
     }
     const targetPrinter = getNormalizedPrinterName(st);
-    if (ui.bridgeConnected) {
+    if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
       const r = await sendToLocalPrintBridge({
         type: 'KITCHEN_TICKET',
         station: st,
+        tableName: tbl ? tbl.name : '',
         printer: targetPrinter,
         html: htmlStr
       });
@@ -9160,9 +9177,11 @@ async function printCheckBillNow() {
   if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
     await checkPrintBridge(false);
   }
-  if (ui.bridgeConnected) {
+  if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     const r = await sendToLocalPrintBridge({
       type: 'CHECK_BILL',
+      station: 'CASHIER',
+      tableName: tbl ? tbl.name : '',
       printer: state.settings.printers.CASHIER,
       html: htmlStr
     });
@@ -9460,7 +9479,7 @@ async function printAllStationsOneClick() {
     await checkPrintBridge(false);
   }
   const relayTickets = Array.isArray(ui.activeReceiptUnsentTickets) ? ui.activeReceiptUnsentTickets : buildInvoiceKitchenTickets(inv);
-  if (ui.bridgeConnected && inv) {
+  if ((ui.bridgeConnected || isDesktopLocalBridgeHost()) && inv) {
     const cashierPrinter = getNormalizedPrinterName('CASHIER');
     const cashierKey = getPrinterMatchKey(cashierPrinter);
     const mergeWithCashier = isMergeCashierWithKitchenEnabled();
@@ -9536,9 +9555,10 @@ async function printCustomerCopyTicket() {
   if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
     await checkPrintBridge(false);
   }
-  if (ui.bridgeConnected) {
+  if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     const r = await sendToLocalPrintBridge({
       type: 'CASHIER_RECEIPT',
+      station: 'CASHIER',
       copy: true,
       printer: state.settings.printers.CASHIER,
       invoice: inv,
@@ -9625,7 +9645,7 @@ async function printActiveTicket() {
   if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
     await checkPrintBridge(false);
   }
-  if (ui.bridgeConnected && inv) {
+  if ((ui.bridgeConnected || isDesktopLocalBridgeHost()) && inv) {
     const r = await sendToLocalPrintBridge({
       type: st === 'CASHIER' ? 'CASHIER_RECEIPT' : 'KITCHEN_TICKET',
       station: st,
@@ -9648,6 +9668,12 @@ async function printActiveTicket() {
 }
 
 // ==================== LOCAL SILENT PRINT BRIDGE ====================
+function isDesktopLocalBridgeHost() {
+  const ua = navigator.userAgent || '';
+  const isLocalLoopback = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && Boolean(location.port);
+  return ua.includes('Electron') || isLocalLoopback;
+}
+
 function isRunningInNativeApp() {
   const ua = navigator.userAgent || '';
   const isLocalLoopback = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && Boolean(location.port);
@@ -9791,13 +9817,13 @@ function assignEasyPrinterToStation(target, stationKey) {
   if (!state.settings.printers) state.settings.printers = {};
   const lockOn = !(state.settings && state.settings.lockCashierReceiptOnly === false);
   const cleanT = String(target || '').trim();
-  const isLanIp = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(cleanT);
-  if (lockOn && stationKey === 'CASHIER' && isLanIp) {
-    const kitchenIps = ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']
+  const isLanOrKitchenDrv = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(cleanT) || /wukong_(?:noodle|hotpot|drink|snack|kitchen)|(?:noodle|hotpot|snack|drink|kitchen)/i.test(cleanT);
+  if (lockOn && stationKey === 'CASHIER' && isLanOrKitchenDrv) {
+    const kitchenTargets = ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']
       .map(k => String(state.settings.printers[k] || '').trim().toLowerCase())
       .filter(Boolean);
-    if (kitchenIps.includes(cleanT.toLowerCase())) {
-      showToast(`🔒 បានចាក់សោ! IP ${cleanT} ជាម៉ាស៊ីនផ្ទះបាយ — មិនអនុញ្ញាតឱ្យដាក់លើ 1. Cashier ទេ (ការពារបុងគិតលុយចេញនៅចុងភៅ)!`, 'error');
+    if (kitchenTargets.includes(cleanT.toLowerCase()) || /wukong_(?:noodle|hotpot|drink|snack|kitchen)/i.test(cleanT)) {
+      showToast(`🔒 បានចាក់សោ! "${cleanT}" ជាម៉ាស៊ីនផ្ទះបាយ — មិនអនុញ្ញាតឱ្យដាក់លើ 1. Cashier ទេ (ការពារបុងគិតលុយចេញនៅចុងភៅ)!`, 'error');
       return;
     }
   }
@@ -10057,13 +10083,13 @@ async function checkPrintBridge(notify = false) {
   const mobDot = document.getElementById('mobile-bridge-dot');
   const txt = document.getElementById('bridge-status-text');
   if (ui.bridgeConnected) {
-    dot.className = 'w-2 h-2 rounded-full bg-hotpot';
-    mobDot.className = 'w-2.5 h-2.5 rounded-full bg-hotpot';
-    txt.textContent = 'Print: Connected';
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-hotpot';
+    if (mobDot) mobDot.className = 'w-2.5 h-2.5 rounded-full bg-hotpot';
+    if (txt) txt.textContent = 'Print: Connected';
   } else {
-    dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-    mobDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
-    txt.textContent = 'Print: Simulation';
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+    if (mobDot) mobDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+    if (txt) txt.textContent = 'Print: Simulation';
   }
   if (notify) showToast(ui.bridgeConnected ? '✅ Print Bridge Connected!' : 'ℹ️ Print Bridge មិនទាន់បើក (ប្រើ Browser Print)', ui.bridgeConnected ? 'success' : 'info');
 }
@@ -10086,14 +10112,14 @@ async function sendToLocalPrintBridge(payload) {
   const lockCashierOnly = isCashierDocType && !(state.settings && state.settings.lockCashierReceiptOnly === false);
   let safePrinterTarget = String((payload && payload.printer) || '').trim();
   if (lockCashierOnly) {
-    // Hard lock: if Cashier box was accidentally set to a Kitchen LAN IP, refuse to print customer bill to kitchen!
-    const isLanTarget = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(safePrinterTarget);
-    if (isLanTarget && state.settings && state.settings.printers) {
-      const kitchenIps = ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']
+    // Hard lock: if Cashier box was accidentally set to a Kitchen LAN IP or Kitchen Driver, refuse to print customer bill to kitchen!
+    const isLanOrKitchenTarget = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(safePrinterTarget) || /wukong_(?:noodle|hotpot|drink|snack|kitchen)/i.test(safePrinterTarget);
+    if (isLanOrKitchenTarget && state.settings && state.settings.printers) {
+      const kitchenTargets = ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']
         .map(k => String(state.settings.printers[k] || '').trim().toLowerCase())
         .filter(Boolean);
-      if (kitchenIps.includes(safePrinterTarget.toLowerCase())) {
-        const errMsg = `🔒 បានចាក់សោបុងគិតលុយ៖ ម៉ាស៊ីន 1. Cashier កំពុងជាន់ IP ផ្ទះបាយ (${safePrinterTarget}) — សូមដូរ 1. Cashier ទៅម៉ាស៊ីន USB Cashier!`;
+      if (kitchenTargets.includes(safePrinterTarget.toLowerCase()) || /wukong_(?:noodle|hotpot|drink|snack|kitchen)/i.test(safePrinterTarget)) {
+        const errMsg = `🔒 បានចាក់សោបុងគិតលុយ៖ ម៉ាស៊ីន 1. Cashier កំពុងជាន់ម៉ាស៊ីនផ្ទះបាយ (${safePrinterTarget}) — សូមដូរ 1. Cashier ទៅម៉ាស៊ីន USB Cashier!`;
         showToast(errMsg, 'error');
         return { ok: false, error: errMsg };
       }
@@ -10116,7 +10142,7 @@ async function sendToLocalPrintBridge(payload) {
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const ctrl = new AbortController();
-    const timerId = setTimeout(() => ctrl.abort(), 22000);
+    const timerId = setTimeout(() => ctrl.abort(), 26000);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -10228,7 +10254,7 @@ async function handleFailedPrintRecovery(payload, errMsg) {
   const fallbackOn = !(state.settings && state.settings.autoFallbackCashierOnLanFail === false);
   const cashierPrinter = (typeof getNormalizedPrinterName === 'function') ? getNormalizedPrinterName('CASHIER') : String((state.settings.printers && state.settings.printers.CASHIER) || '').trim();
   const isKitchenJob = payload.type === 'KITCHEN_TICKET' || payload.type === 'KITCHEN_VOID';
-  if (fallbackOn && isKitchenJob && isLanIp && cashierPrinter && cashierPrinter.toLowerCase() !== targetPrinter.toLowerCase() && ui.bridgeConnected) {
+  if (fallbackOn && isKitchenJob && targetPrinter && cashierPrinter && cashierPrinter.toLowerCase() !== targetPrinter.toLowerCase() && (ui.bridgeConnected || isDesktopLocalBridgeHost())) {
     const warnBanner = `
       <div class="print-dark-banner" style="background:#000;color:#fff;text-align:center;padding:6px 4px;margin-bottom:6px;border:2px solid #000;">
         <div style="font-size:15px;font-weight:900;">⚠️ ម៉ាស៊ីនផ្ទះបាយដាច់ (${escHtml(station)})</div>
@@ -10468,9 +10494,10 @@ async function printShiftCloseReceipt() {
   if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
     await checkPrintBridge(false);
   }
-  if (ui.bridgeConnected) {
+  if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     const r = await sendToLocalPrintBridge({
       type: 'SHIFT_REPORT',
+      station: 'CASHIER',
       printer: state.settings.printers.CASHIER,
       text,
       html: shiftHtml
@@ -12844,8 +12871,20 @@ async function saveSettings(silent = false) {
     if (vInp) vInp.value = '';
   }
   state.settings.bridgeUrl = document.getElementById('set-bridge-url').value.trim();
+  const nextPr = {};
   ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
-    state.settings.printers[st] = document.getElementById('set-pr-' + st).value.trim();
+    nextPr[st] = (document.getElementById('set-pr-' + st)?.value || '').trim();
+  });
+  const lockCashierOn = !(state.settings && state.settings.lockCashierReceiptOnly === false);
+  const nextCashier = nextPr.CASHIER || '';
+  const isNextCashierKitchen = (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(nextCashier) || /wukong_(?:noodle|hotpot|drink|snack|kitchen|lan_)/i.test(nextCashier)) &&
+    (['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].some(k => nextPr[k] && nextPr[k].toLowerCase() === nextCashier.toLowerCase()) || /wukong_(?:noodle|hotpot|drink|snack|kitchen)/i.test(nextCashier));
+  if (lockCashierOn && nextCashier && isNextCashierKitchen) {
+    showToast(`🔒 បានចាក់សោ! "${nextCashier}" ជាម៉ាស៊ីនផ្ទះបាយ — សូមដាក់ម៉ាស៊ីន USB លើប្រអប់ 1. Cashier!`, 'error');
+    return;
+  }
+  ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
+    state.settings.printers[st] = nextPr[st];
   });
   state.settings.telegramToken = document.getElementById('set-tg-token').value.trim();
   state.settings.telegramChatId = document.getElementById('set-tg-chat').value.trim();
@@ -13994,13 +14033,30 @@ function importBackupJSON(e) {
     const st = String((item && item.printerStation) || 'NOODLES').toUpperCase();
     const target = getStationPrinter(st);
     const html = buildVoidTicketHtml(tableName, item.name || 'មុខម្ហូប', item.qty || 1, reason, st);
+    if (typeof window.sendToLocalPrintBridge === 'function') {
+      const r = await window.sendToLocalPrintBridge({
+        type: 'KITCHEN_VOID',
+        tableName: tableName || '',
+        printer: target,
+        station: st,
+        isVoid: true,
+        beep: true,
+        html: html,
+        text: 'VOID CANCEL: ' + (item.qty || 1) + 'x ' + (item.name || '') + ' (' + tableName + ')'
+      });
+      if (r && r.ok) {
+        toast('🖨️ បានព្រីនបុងលុប (ឈូតចោល) ទៅផ្នែក ' + st + ' រួចរាល់!', 'success');
+      }
+      return;
+    }
     try {
       const ctrl = new AbortController();
-      const tId = setTimeout(() => ctrl.abort(), 5000);
+      const tId = setTimeout(() => ctrl.abort(), 20000);
       const r = await fetch(BRIDGE_BASE + '/print', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          type: 'KITCHEN_VOID',
           printer: target, station: st, isVoid: true, beep: true, html: html,
           text: 'VOID CANCEL: ' + (item.qty || 1) + 'x ' + (item.name || '') + ' (' + tableName + ')'
         }),
@@ -14010,12 +14066,7 @@ function importBackupJSON(e) {
       if (!r.ok) throw new Error('bridge error');
       toast('🖨️ បានព្រីនបុងលុប (ឈូតចោល) ទៅផ្នែក ' + st + ' រួចរាល់!', 'success');
     } catch (_) {
-      if (typeof relayHtmlToCashierHost === 'function') {
-        relayHtmlToCashierHost({ type: 'KITCHEN_TICKET', station: st, tableName: tableName + ' [VOID]', html: html });
-        toast('☁️ បានផ្ញើបុងលុប (VOID) ទៅម៉ាស៊ីន Cashier PC ដើម្បីព្រីនហើយ!', 'success');
-      } else {
-        toast('⚠️ មិនអាចផ្ញើបុងលុបទៅម៉ាស៊ីនព្រីន ' + target + ' បានទេ', 'error');
-      }
+      toast('⚠️ មិនអាចផ្ញើបុងលុបទៅម៉ាស៊ីនព្រីន ' + target + ' បានទេ', 'error');
     }
   }
 
@@ -14623,12 +14674,28 @@ function importBackupJSON(e) {
           ${v.note ? '<div>📝 ' + esc(v.note) + '</div>' : ''}
         </div>
       `;
-      await fetch(BRIDGE_BASE + '/print', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ printer: getStationPrinter('CASHIER'), singleTest: true, beep: true, html, text: 'Daily Closing ' + st.todayStr })
-      });
-      toast('🖨️ បានព្រីនបុងបិទបញ្ជីរួចរាល់!', 'success');
+      try {
+        const prResp = await fetch(BRIDGE_BASE + '/print', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'SHIFT_REPORT',
+            station: 'CASHIER',
+            lockCashierOnly: true,
+            printer: getStationPrinter('CASHIER'),
+            html,
+            text: 'Daily Closing ' + st.todayStr
+          })
+        });
+        const prData = await prResp.json().catch(() => ({ ok: prResp.ok }));
+        if (prResp.ok && prData && prData.ok !== false) {
+          toast('🖨️ បានព្រីនបុងបិទបញ្ជីរួចរាល់!', 'success');
+        } else {
+          toast('⚠️ ព្រីនបុងបិទបញ្ជីមិនបានទេ៖ ' + ((prData && prData.error) || 'Printer error'), 'error');
+        }
+      } catch (_) {
+        toast('⚠️ មិនអាចភ្ជាប់ម៉ាស៊ីនព្រីន Cashier បានទេ!', 'error');
+      }
     };
   }
 
@@ -14928,7 +14995,11 @@ function importBackupJSON(e) {
   async function checkLanPrintersHealth() {
     toast('📡 កំពុងពិនិត្យស្ថានភាពម៉ាស៊ីនព្រីន LAN ទាំងអស់...', 'info');
     try {
-      const r = await fetch(BRIDGE_BASE + '/health-check');
+      const stObj = getState();
+      const prMap = (stObj && stObj.settings && stObj.settings.printers) || {};
+      const cfgIps = Array.from(new Set(Object.values(prMap).map(v => String(v || '').trim()).filter(v => /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(v))));
+      const qs = cfgIps.length ? ('?ips=' + encodeURIComponent(cfgIps.join(','))) : '';
+      const r = await fetch(BRIDGE_BASE + '/health-check' + qs);
       const d = await r.json();
       if (d && Array.isArray(d.results)) {
         const lines = d.results.map(function (x) { return (x.online ? '🟢 ' : '🔴 ') + x.target + (x.online ? ' (Online)' : ' (ដាច់ខ្សែ/បិទភ្លើង)'); });
@@ -14992,7 +15063,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v81</span>
+          <span>⚡ WuKong POS Pro v85</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
