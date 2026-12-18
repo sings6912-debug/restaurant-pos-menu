@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>WuKong POS — ដាច់ការភ្ជាប់អ៊ីនធឺណិត</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #120f0d;
+      color: #f5efe6;
+      font-family: 'Kantumruy Pro', 'Khmer OS Siemreap', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #1c1714;
+      border: 1px solid rgba(224, 159, 62, 0.35);
+      border-radius: 20px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .icon { font-size: 52px; margin-bottom: 10px; }
+    h1 { margin: 0 0 10px; font-size: 20px; color: #e09f3e; }
+    p { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: rgba(245, 239, 230, 0.8); }
+    .btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #e09f3e, #f97316);
+      color: #120f0d;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: rgba(245, 239, 230, 0.55);
+      background: #27201b;
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">📡</div>
+    <h1>ដាច់ការភ្ជាប់ Wi-Fi / អ៊ីនធឺណិត</h1>
+    <p>សូមភ្ជាប់ <b>Wi-Fi ហាង</b> ឬទិន្នន័យទូរស័ព្ទ រួចចុចប៊ូតុងខាងក្រោមដើម្បីចូល WuKong POS វិញ (ទិន្នន័យតុ និងបុងរបស់អ្នកត្រូវបានរក្សាទុកសុវត្ថិភាព)។</p>
+    <button type="button" class="btn" onclick="retryConnect()">🔄 ភ្ជាប់ចូល WuKong POS ឡើងវិញ</button>
+    <div class="note" id="st">⏳ ប្រព័ន្ធនឹងភ្ជាប់ចូលដោយស្វ័យប្រវត្តិភ្លាមពេលមាន Wi-Fi វិញ...</div>
+  </div>
+  <script>
+    const LIVE_URL = 'https://sings6912-debug.github.io/restaurant-pos-menu/pos_2in1_wukong.html?branch=WuKong';
+    function retryConnect() {
+      document.getElementById('st').textContent = '⏳ កំពុងព្យាយាមភ្ជាប់ទៅ WuKong POS...';
+      window.location.replace(LIVE_URL);
+    }
+    window.addEventListener('online', () => {
+      document.getElementById('st').textContent = '🟢 មានអ៊ីនធឺណិតវិញហើយ! កំពុងបើក WuKong POS...';
+      setTimeout(() => window.location.replace(LIVE_URL), 500);
+    });
+  </script>
+</body>
+</html>

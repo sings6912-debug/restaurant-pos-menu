@@ -1,13 +1,14 @@
 /**
- * WuKong POS Desktop App - All-in-One main.js (v3.3)
+ * WuKong POS Desktop App - All-in-One main.js (v3.10.0)
  * Drop directly into: desktop-app/main.js (Zero extra npm packages required!)
  *
- * Included Features:
- * 1. Direct USB RAW (WinSpool) + Direct LAN TCP 9100 using ESC* 24-dot (fixes blank short paper)
- * 2. Hardware Buzzer Beep (ESC B 3 2) on EVERY station (USB & LAN) + Cashier PC chime
- * 3. Dynamic Add / Remove / Toggle Printers (ថែម/ថយ ម៉ាស៊ីនព្រីន) + Multi-Printer Fan-Out per station + LAN Auto-Scan
- * 4. Built-in 2-Layer Auto-Update (GitHub Releases .exe Auto-Updater + POS HTML Live Cache Auto-Update)
- * 5. One-click "Auto-Start with Windows" in App menu (NO .bat, NO black/green console windows)
+ * Included Features & v3.10.0 Hardening:
+ * 1. Direct USB RAW (WinSpool Persistent Worker) + Direct LAN TCP 9100 (GS v 0 Raster Strips + ESC* 24-dot)
+ * 2. Hardware Buzzer Beep (ESC B 3 2) on Kitchen stations + Cashier receipt hard-lock
+ * 3. Dynamic Add / Edit / Remove / Toggle Printers + Multi-Printer Fan-Out + Safe ICMP Ping Health Check
+ * 4. Safe In-App 2-Layer Auto-Update (Live POS HTML Sync + GitHub Releases .exe Installer with Auto-Relaunch)
+ *    - Never force-quits or force-reloads mid-checkout during rush hour!
+ * 5. Port 9100 Security: Origin-restricted CORS, masked GitHub Token, safe path checks, & no ghost LAN drivers
  */
 
 const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
@@ -36,10 +37,10 @@ process.on('unhandledRejection', (reason) => {
   } catch (_) {}
 });
 
-// Allow HTTPS pages to reach local embedded Print Server seamlessly
+// Allow HTTPS pages (GitHub Pages) to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.9.9';
+const APP_ENGINE_VERSION = '3.10.0';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -72,6 +73,7 @@ let renderQueue = Promise.resolve();
 const printerTargetQueues = new Map();
 let inFlightPrintCount = 0;
 const recentPrintLogs = [];
+
 function pushPrintLog(entry) {
   recentPrintLogs.unshift({
     time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -79,6 +81,7 @@ function pushPrintLog(entry) {
   });
   if (recentPrintLogs.length > 30) recentPrintLogs.length = 30;
 }
+
 function withHardTimeout(promise, ms, label) {
   let tid = null;
   return Promise.race([
@@ -88,6 +91,7 @@ function withHardTimeout(promise, ms, label) {
     })
   ]).finally(() => { if (tid) clearTimeout(tid); });
 }
+
 let lastUpdateState = {
   checking: false,
   downloading: false,
@@ -102,8 +106,14 @@ let lastUpdateState = {
 };
 
 // ============================================================================
-// 1. PERSISTENT CONFIG & LOCAL WEB ROOT DISCOVERY
+// 1. PERSISTENT CONFIG, SECURITY HELPERS & LOCAL WEB ROOT DISCOVERY
 // ============================================================================
+function isPathInsideDir(parentDir, candidatePath) {
+  if (!parentDir || !candidatePath) return false;
+  const rel = path.relative(path.resolve(parentDir), path.resolve(candidatePath));
+  return Boolean(rel && !rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
 function getCurrentVersion() {
   try {
     const pkgPath = path.join(__dirname, 'package.json');
@@ -173,7 +183,8 @@ function loadConfig() {
       if (typeof data.receiptFontPx !== 'number') data.receiptFontPx = 15;
       if (data.printMode !== 'raster' && data.printMode !== 'escstar') data.printMode = 'raster';
       if (typeof data.autoUpdateEnabled !== 'boolean') data.autoUpdateEnabled = true;
-      if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = true;
+      // Default FALSE so the app NEVER kills itself mid-checkout; staff clicks "Update ឥឡូវ" in-app!
+      if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = false;
       if (typeof data.githubRepo !== 'string' || !data.githubRepo.trim()) data.githubRepo = detectGithubRepoFromPackage();
       if (typeof data.githubToken !== 'string') data.githubToken = '';
 
@@ -196,7 +207,7 @@ function loadConfig() {
     receiptFontPx: 15,
     printMode: 'raster',
     autoUpdateEnabled: true,
-    autoInstallExe: true,
+    autoInstallExe: false,
     githubRepo: detectGithubRepoFromPackage(),
     githubToken: '',
     printersList: [
@@ -205,7 +216,7 @@ function loadConfig() {
       { id: 'lan_92', label: 'ទឹក / Drinks (LAN)', target: '192.168.1.92', station: '', enabled: true },
       { id: 'lan_90', label: 'Hot Pot / ស៊ុបល័រ (LAN)', target: '192.168.1.90', station: '', enabled: true }
     ],
-    savedPrinters: ['192.168.1.87', '192.168.1.89', '192.168.1.92']
+    savedPrinters: ['192.168.1.87', '192.168.1.89', '192.168.1.92', '192.168.1.90']
   };
   saveConfig(defaults);
   return defaults;
@@ -219,6 +230,26 @@ function saveConfig(cfg) {
     }
     fs.writeFileSync(getConfigPath(), JSON.stringify(cfg, null, 2), 'utf8');
   } catch (_) {}
+}
+
+function isOriginAllowed(originHeader, cfg) {
+  // No Origin header = same-origin / Electron native / local script
+  if (!originHeader || originHeader === 'null') return true;
+  try {
+    const u = new URL(originHeader);
+    if (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1') return true;
+    if (u.protocol === 'file:') return true;
+    if (u.origin === 'https://sings6912-debug.github.io') return true;
+    if (cfg && cfg.posUrl) {
+      const posOrigin = new URL(cfg.posUrl).origin;
+      if (u.origin === posOrigin) return true;
+    }
+    if (cfg && cfg.githubRepo && cfg.githubRepo.includes('/')) {
+      const owner = cfg.githubRepo.split('/')[0].toLowerCase();
+      if (u.protocol === 'https:' && u.hostname.toLowerCase() === `${owner}.github.io`) return true;
+    }
+  } catch (_) {}
+  return false;
 }
 
 function findLocalWebApp() {
@@ -268,7 +299,7 @@ function findAppIcon() {
 }
 
 // ============================================================================
-// 2. GITHUB AUTO-UPDATER (POS HTML LIVE SYNC + .EXE INSTALLER AUTO-UPDATE)
+// 2. GITHUB AUTO-UPDATER (POS HTML LIVE SYNC + .EXE INSTALLER IN-APP UPDATE)
 // ============================================================================
 function parseSemver(v) {
   const cleaned = String(v || '').replace(/^[^0-9]*/, '').split('-')[0];
@@ -292,7 +323,7 @@ function isVersionNewer(remoteVer, localVer) {
 function httpsGetJson(urlStr, token) {
   return new Promise((resolve, reject) => {
     const headers = {
-      'User-Agent': 'WuKong-POS-Desktop-Updater/3.3',
+      'User-Agent': `WuKong-POS-Desktop-Updater/${APP_ENGINE_VERSION}`,
       'Accept': 'application/vnd.github+json'
     };
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -319,12 +350,11 @@ function httpsGetJson(urlStr, token) {
 
 function httpsDownloadFile(urlStr, destPath, token, onProgress) {
   return new Promise((resolve, reject) => {
-    const headers = { 'User-Agent': 'WuKong-POS-Desktop-Updater/3.3' };
+    const headers = { 'User-Agent': `WuKong-POS-Desktop-Updater/${APP_ENGINE_VERSION}` };
     if (token) headers['Authorization'] = `Bearer ${token}`;
     const req = https.get(urlStr, { headers, timeout: 30000 }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
-        // Do not forward GitHub API token to S3 redirect host
         return httpsDownloadFile(res.headers.location, destPath, '', onProgress).then(resolve, reject);
       }
       if (res.statusCode < 200 || res.statusCode >= 300) {
@@ -356,13 +386,24 @@ function sha256Buffer(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
-async function syncPosHtmlFromGitHub(cfg) {
+function notifyPosWindowUpdateBanner(verLabel) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const curUrl = mainWindow.webContents.getURL() || '';
+  if (curUrl.includes('/launcher') || curUrl.includes('/printer-manager') || curUrl.includes('/updater')) return;
+  const safeLabel = JSON.stringify(String(verLabel || ''));
+  mainWindow.webContents.executeJavaScript(
+    `if (typeof showAppUpdateBanner === 'function') { showAppUpdateBanner(${safeLabel}, false); }`
+  ).catch(() => {});
+}
+
+async function syncPosHtmlFromGitHub(cfg, forceImmediateReload = false) {
   const repo = String((cfg && cfg.githubRepo) || '').trim();
   if (!repo || !repo.includes('/')) return false;
   const branches = ['main', 'master'];
   const filesToSync = ['pos_2in1_wukong.html', 'wukong_order_sheet_a4.html', 'sw_2in1.js', 'manifest_2in1.json'];
   const cacheDir = getPosCacheDir();
   let updatedAny = false;
+  let detectedVerLabel = '';
   let activeBranch = '';
 
   for (const fn of filesToSync) {
@@ -384,6 +425,10 @@ async function syncPosHtmlFromGitHub(cfg) {
           if (changed) {
             fs.renameSync(tmpDest, finalPath);
             updatedAny = true;
+            if (fn === 'pos_2in1_wukong.html') {
+              const m = newBuf.toString('utf8').match(/const\s+APP_VERSION_NUM\s*=\s*(\d+)/);
+              if (m) detectedVerLabel = 'v' + m[1];
+            }
           } else {
             try { fs.unlinkSync(tmpDest); } catch (_) {}
           }
@@ -398,18 +443,23 @@ async function syncPosHtmlFromGitHub(cfg) {
   }
 
   if (updatedAny && mainWindow && !mainWindow.isDestroyed()) {
-    const safeReload = () => {
-      if (!mainWindow || mainWindow.isDestroyed()) return;
-      if (inFlightPrintCount > 0) {
-        setTimeout(safeReload, 4000);
-        return;
-      }
-      const curUrl = mainWindow.webContents.getURL() || '';
-      if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
-        mainWindow.webContents.reloadIgnoringCache();
-      }
-    };
-    safeReload();
+    if (forceImmediateReload) {
+      const safeReload = () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        if (inFlightPrintCount > 0) {
+          setTimeout(safeReload, 3000);
+          return;
+        }
+        const curUrl = mainWindow.webContents.getURL() || '';
+        if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
+          mainWindow.webContents.reloadIgnoringCache();
+        }
+      };
+      safeReload();
+    } else {
+      // Non-disruptive: show the in-app "Update ឥឡូវ" banner so staff never loses an open checkout modal!
+      notifyPosWindowUpdateBanner(detectedVerLabel || 'Live POS');
+    }
   }
   return updatedAny;
 }
@@ -421,7 +471,7 @@ async function checkForAppUpdate(silent = true) {
 
   const repo = String(cfg.githubRepo || '').trim();
   if (!repo || !repo.includes('/')) {
-    lastUpdateState.statusText = 'សូមវាយឈ្មោះ GitHub Repo (ឧ. sings6912-debug/your-repo) ដើម្បីបើក Auto-Update';
+    lastUpdateState.statusText = 'សូមវាយឈ្មោះ GitHub Repo (ឧ. sings6912-debug/restaurant-pos-menu) ដើម្បីបើក Auto-Update';
     lastUpdateState.updateAvailable = false;
     return lastUpdateState;
   }
@@ -431,7 +481,7 @@ async function checkForAppUpdate(silent = true) {
 
   try {
     // 1. Sync latest POS HTML/JS in background so UI updates immediately without reinstalling .exe
-    syncPosHtmlFromGitHub(cfg).catch(() => {});
+    syncPosHtmlFromGitHub(cfg, false).catch(() => {});
 
     // 2. Check GitHub Releases for newer Windows .exe
     const rel = await httpsGetJson(`https://api.github.com/repos/${repo}/releases/latest`, cfg.githubToken || '');
@@ -450,16 +500,16 @@ async function checkForAppUpdate(silent = true) {
 
     if (lastUpdateState.updateAvailable) {
       lastUpdateState.statusText = `មានកំណែ App ថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})!`;
-      if (cfg.autoInstallExe) {
+      if (cfg.autoInstallExe && inFlightPrintCount === 0) {
         await downloadAndInstallUpdate();
       } else if (!silent && mainWindow && !mainWindow.isDestroyed()) {
         const ans = await dialog.showMessageBox(mainWindow, {
           type: 'info',
           title: 'មានកំណែ WuKong POS ថ្មី!',
           message: `រកឃើញកំណែថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})`,
-          detail: 'តើអ្នកចង់ទាញយក និងដំឡើង Update ដោយស្វ័យប្រវត្តិឥឡូវនេះទេ?',
+          detail: 'តើអ្នកចង់ទាញយក និងដំឡើង Update ក្នុង App ឥឡូវនេះទេ? (បើកំពុងមានភ្ញៀវ សូមចុច «ពេលក្រោយ»)',
           buttons: ['⬇️ Update ឥឡូវនេះ', 'ពេលក្រោយ'],
-          defaultId: 0
+          defaultId: 1
         });
         if (ans.response === 0) {
           await downloadAndInstallUpdate();
@@ -493,13 +543,28 @@ async function downloadAndInstallUpdate() {
       lastUpdateState.progress = pct;
       lastUpdateState.statusText = `កំពុងទាញយក Update... ${pct}%`;
     });
+
+    // Wait briefly if any receipt is actively printing (max 10s) so we never cut a receipt in half!
+    const waitStart = Date.now();
+    while (inFlightPrintCount > 0 && (Date.now() - waitStart) < 10000) {
+      await new Promise((r) => setTimeout(r, 300));
+    }
+
     lastUpdateState.downloading = false;
     lastUpdateState.progress = 100;
     lastUpdateState.statusText = 'ទាញយករួចរាល់ — កំពុងដំឡើង និងបើក App ថ្មីអូតូ...';
 
-    const child = spawn(destExe, ['/S'], { detached: true, stdio: 'ignore' });
+    // Run silent NSIS installer AND automatically relaunch WuKong POS once installation completes!
+    const curExe = String(process.execPath || '').replace(/'/g, "''");
+    const safeInstaller = destExe.replace(/'/g, "''");
+    const psRelaunch = `Start-Sleep -Milliseconds 1200; $p = Start-Process -FilePath '${safeInstaller}' -ArgumentList '/S' -PassThru -Wait; Start-Sleep -Milliseconds 900; if (Test-Path '${curExe}') { Start-Process -FilePath '${curExe}' }`;
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-Command', psRelaunch],
+      { detached: true, stdio: 'ignore', windowsHide: true }
+    );
     child.unref();
-    setTimeout(() => app.quit(), 900);
+    setTimeout(() => app.quit(), 700);
     return { ok: true };
   } catch (err) {
     lastUpdateState.downloading = false;
@@ -509,7 +574,7 @@ async function downloadAndInstallUpdate() {
 }
 
 // ============================================================================
-// 3. PRINTER ENGINE (USB RAW WINSPOOL + LAN TCP 9100 + ESC* 24-DOT + BEEP)
+// 3. PRINTER ENGINE (USB RAW WINSPOOL + LAN TCP 9100 + GS v 0 RASTER + BEEP)
 // ============================================================================
 let cachedWinPrinters = [];
 let cachedWinPrintersTs = 0;
@@ -571,7 +636,7 @@ async function resolveWindowsPrinterName(requested, isCashierDoc = false) {
   if (isCashierDoc) {
     const details = await getWindowsPrinterDetails(false).catch(() => []);
     const netNames = new Set(details.filter((d) => d && d.ip).map((d) => d.name.toLowerCase()));
-    const usbOnly = installed.filter((p) => !netNames.has(p.toLowerCase()) && !/wukong_(?:noodle|hotpot|drink|snack|kitchen)|noodle|hotpot|kitchen/i.test(p));
+    const usbOnly = installed.filter((p) => !netNames.has(p.toLowerCase()) && !/wukong_(?:noodle|hotpot|drink|snack|kitchen|lan_)|noodle|hotpot|kitchen/i.test(p));
     if (usbOnly.length) safePool = usbOnly;
   }
   const thermal = safePool.find((p) => /80mm|pos-80|pos80|antech|xprinter/i.test(p));
@@ -680,7 +745,7 @@ public class RawWinSpoolV33 {
 }
 `;
 
-// Persistent USB Print Worker: compiles RawWinSpool ONCE per session -> ~35ms USB print, ZERO repeated csc.exe / Defender throttling!
+// Persistent USB Print Worker: compiles RawWinSpool ONCE per session -> ~35ms USB print
 let usbWorkerProc = null;
 let usbWorkerReady = false;
 let usbWorkerReadyPromise = null;
@@ -711,7 +776,7 @@ function ensureUsbPrintWorker() {
 
   usbWorkerReadyPromise = new Promise((resolve) => {
     try {
-      usbWorkerScriptPath = path.join(os.tmpdir(), 'wukong_usb_worker_v394.ps1');
+      usbWorkerScriptPath = path.join(os.tmpdir(), 'wukong_usb_worker_v310.ps1');
       const workerPs = `$ErrorActionPreference = 'Stop'
 $code = @'
 ${RAW_WINSPOOL_CS}
@@ -796,7 +861,6 @@ while ($true) {
         }
       });
 
-      // Drain stderr continuously so the OS pipe buffer NEVER fills up and deadlocks PowerShell!
       if (proc.stderr) {
         proc.stderr.on('data', () => {});
       }
@@ -866,7 +930,6 @@ async function sendRawToWindowsPrinter(printerName, buffer) {
       return true;
     };
 
-    // Serialize worker access so 3 simultaneous Windows printers NEVER race or trip each other's timeout!
     const serialized = usbWorkerQueue.then(runOnWorker, runOnWorker);
     usbWorkerQueue = serialized.catch(() => {});
     try {
@@ -886,8 +949,8 @@ async function sendRawToWindowsPrinter(printerName, buffer) {
 
 function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
   const connectMs = Math.max(1800, Math.min(3500, Number(timeoutMs) || 2400));
-  const CHUNK_SIZE = 1024; // 1 KB chunks prevent internal Ethernet-to-UART FIFO overflow on POS-80 / Xprinter
-  const CHUNK_DELAY_MS = 12; // ~80 KB/s paced stream matches thermal printhead speed smoothly
+  const CHUNK_SIZE = 1024;
+  const CHUNK_DELAY_MS = 12;
   const estStreamMs = Math.ceil((buffer.length / CHUNK_SIZE) * (CHUNK_DELAY_MS + 8));
 
   const attemptSend = () => new Promise((resolve, reject) => {
@@ -928,7 +991,6 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
       const writeNext = () => {
         if (settled) return;
         if (offset >= buffer.length) {
-          // Wait 380ms after last byte flushes so printer finishes receiving cut command before TCP FIN
           setTimeout(() => {
             if (settled) return;
             try { sock.end(); } catch (_) {}
@@ -952,7 +1014,6 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
     });
   });
 
-  // 2 fast attempts (~4.5s max if offline) so Windows Spooler fallback & smart Ping diagnosis always complete within watchdog!
   return attemptSend()
     .catch(() => new Promise((r) => setTimeout(r, 320)).then(attemptSend));
 }
@@ -973,7 +1034,6 @@ function getLocalNetworkInfo() {
   return { ips, subnets: Array.from(subnets) };
 }
 
-// Non-intrusive ICMP Ping: checks if LAN printer is reachable WITHOUT touching TCP Port 9100 (never freezes POS-80/Xprinter boards!)
 function pingHostOnce(ip, timeoutMs = 800) {
   return new Promise((resolve) => {
     const cleanIp = String(ip || '').trim();
@@ -1018,23 +1078,31 @@ function getWindowsWifiAndProfileInfo() {
   });
 }
 
-// 1-Click Commercial POS Auto-Fix: Native Firewall Rules (App + Port 9100) + Private Network + Spooler + Auto-Register LAN Drivers + Flush ARP
-function autoFixWindowsLanAndFirewall(lanIps = []) {
-  return new Promise((resolve, reject) => {
-    if (process.platform !== 'win32') {
-      return reject(new Error('មុខងារនេះដំណើរការតែលើ Windows PC ប៉ុណ្ណោះ'));
-    }
+// 1-Click Auto-Fix: Firewall Rules + Private Network + Spooler + Register ONLY Reachable LAN Drivers (NO ghost WuKong_LAN_52!)
+async function autoFixWindowsLanAndFirewall(lanIps = []) {
+  if (process.platform !== 'win32') {
+    throw new Error('មុខងារនេះដំណើរការតែលើ Windows PC ប៉ុណ្ណោះ');
+  }
+  const uniqueIps = Array.from(new Set(
+    (Array.isArray(lanIps) ? lanIps : [])
+      .map((x) => { const m = String(x || '').trim().match(IP_REGEX); return m ? m[1] : ''; })
+      .filter(Boolean)
+  ));
+
+  // Pre-verify reachability so offline/non-existent IPs NEVER become ghost Windows printer drivers!
+  const reachableIps = [];
+  for (const ip of uniqueIps) {
+    const alive = (await probeTcpPort(ip, 9100, 750)) || (await pingHostOnce(ip, 650));
+    if (alive) reachableIps.push(ip);
+  }
+
+  return await new Promise((resolve, reject) => {
     const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const tmpPs1 = path.join(os.tmpdir(), `wukong_autofix_lan_${stamp}.ps1`);
     const tmpLog = path.join(os.tmpdir(), `wukong_autofix_lan_${stamp}.log`);
     const exePath = String(process.execPath || '').replace(/'/g, "''");
     const safeLog = tmpLog.replace(/'/g, "''");
-    const cleanIps = Array.from(new Set(
-      (Array.isArray(lanIps) ? lanIps : [])
-        .map((x) => { const m = String(x || '').trim().match(IP_REGEX); return m ? m[1] : ''; })
-        .filter(Boolean)
-    ));
-    const ipsPsArr = cleanIps.map((ip) => `'${ip}'`).join(', ');
+    const ipsPsArr = reachableIps.map((ip) => `'${ip}'`).join(', ');
     const script = `$ErrorActionPreference = 'SilentlyContinue'
 $msgs = @()
 try {
@@ -1083,6 +1151,8 @@ try {
         }
       }
     }
+  } else {
+    $msgs += "NO_ONLINE_LAN_PRINTER"
   }
 } catch {}
 try {
@@ -1101,17 +1171,15 @@ try {
       if (err && !raw) {
         return reject(new Error('អ្នកបានចុចបោះបង់សិទ្ធិ Administrator (UAC) — សូមចុច Yes ដើម្បីអនុញ្ញាតឱ្យដោះ Firewall!'));
       }
-      // Refresh cached Windows printers & details so newly registered TCP drivers are immediately available!
       cachedWinPrintersTs = 0;
       cachedWinPrinterDetailsTs = 0;
-      const net = getLocalNetworkInfo();
+      const netInfo = getLocalNetworkInfo();
       const extra = await getWindowsWifiAndProfileInfo();
-      resolve({ raw: raw || 'OK', network: net, extra });
+      resolve({ raw: raw || 'OK', registeredIps: reachableIps, network: netInfo, extra });
     });
   });
 }
 
-// Graceful TCP probe: uses sock.end() on connect instead of abrupt sock.destroy() RST so cheap thermal printers NEVER lock port 9100!
 function probeTcpPort(ip, port, timeoutMs = 420) {
   return new Promise((resolve) => {
     const sock = new net.Socket();
@@ -1159,7 +1227,6 @@ async function scanLanPrinters(extraIps = []) {
     arr.push(ip);
   };
 
-  // Phase 1: Priority IPs (POS configured + Windows Printer Ports + ARP active hosts + common thermal printer defaults)
   const [arpIps, winDetails] = await Promise.all([
     getArpTableIps().catch(() => []),
     getWindowsPrinterDetails(false).catch(() => [])
@@ -1167,7 +1234,7 @@ async function scanLanPrinters(extraIps = []) {
   (Array.isArray(extraIps) ? extraIps : []).forEach((ip) => addTo(priorityCandidates, ip));
   winDetails.forEach((d) => { if (d && d.ip) addTo(priorityCandidates, d.ip); });
   arpIps.forEach((ip) => addTo(priorityCandidates, ip));
-  ['192.168.1.87', '192.168.1.89', '192.168.1.90', '192.168.1.52', '192.168.1.100', '192.168.1.88', '192.168.1.251', '192.168.0.114', '192.168.0.87', '192.168.123.100'].forEach((ip) => addTo(priorityCandidates, ip));
+  ['192.168.1.87', '192.168.1.89', '192.168.1.90', '192.168.1.100', '192.168.1.88', '192.168.1.251', '192.168.0.114', '192.168.0.87', '192.168.123.100'].forEach((ip) => addTo(priorityCandidates, ip));
 
   for (const prefix of subnets) {
     for (let i = 1; i <= 254; i++) {
@@ -1181,7 +1248,6 @@ async function scanLanPrinters(extraIps = []) {
     prioRes.forEach((ip) => { if (ip && !found.includes(ip)) found.push(ip); });
   }
 
-  // Phase 2: Full subnet scan with gentler concurrency (35) and 850ms timeout so cheap POS-80 CPUs & Windows ARP don't drop replies
   const BATCH = 35;
   for (let idx = 0; idx < subnetCandidates.length; idx += BATCH) {
     const slice = subnetCandidates.slice(idx, idx + BATCH);
@@ -1302,7 +1368,6 @@ function buildReceiptHtml(snippet, fontPx) {
   </style></head><body><div class="sheet">${clean}</div></body></html>`;
 }
 
-// Convert BGRA bitmap -> Fast Anti-Garble GS v 0 Raster Strips (max 48 rows/strip + ESC J blank-row skip)
 function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   const safeH = Math.min(srcH, Math.floor(bgra.length / (srcW * 4)));
   if (safeH <= 0) return null;
@@ -1347,19 +1412,18 @@ function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   const endY = Math.min(dstH - 1, lastDarkY + 24);
   const chunks = [];
 
-  chunks.push(Buffer.from([0x1B, 0x40])); // ESC @ Init
+  chunks.push(Buffer.from([0x1B, 0x40]));
   if (enableBeep) {
-    chunks.push(Buffer.from([0x1B, 0x42, isVoid ? 0x05 : 0x03, 0x02])); // ESC B buzzer
+    chunks.push(Buffer.from([0x1B, 0x42, isVoid ? 0x05 : 0x03, 0x02]));
   }
-  chunks.push(Buffer.from([0x1B, 0x61, 0x01])); // Center align
+  chunks.push(Buffer.from([0x1B, 0x61, 0x01]));
 
-  const MAX_STRIP_ROWS = 48; // 48 * 72 + 8 = 3,464 bytes per strip (never overflows tiny printer RAM!)
+  const MAX_STRIP_ROWS = 48;
   const xL = widthBytes & 0xFF;
   const xH = (widthBytes >> 8) & 0xFF;
 
   let y = startY;
   while (y <= endY) {
-    // Skip empty white runs >= 6 rows with compact 3-byte ESC J n feed
     if (!rowHasInk[y]) {
       let blankRun = 0;
       while (y + blankRun <= endY && !rowHasInk[y + blankRun]) blankRun++;
@@ -1367,7 +1431,7 @@ function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
         let rem = blankRun;
         while (rem > 0) {
           const step = Math.min(240, rem);
-          chunks.push(Buffer.from([0x1B, 0x4A, step])); // ESC J n
+          chunks.push(Buffer.from([0x1B, 0x4A, step]));
           rem -= step;
         }
         y += blankRun;
@@ -1375,7 +1439,6 @@ function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
       }
     }
 
-    // Build a raster strip up to MAX_STRIP_ROWS, stopping early if a >= 8 blank gap appears
     let stripH = 0;
     while (y + stripH <= endY && stripH < MAX_STRIP_ROWS) {
       if (stripH > 0 && !rowHasInk[y + stripH]) {
@@ -1388,10 +1451,10 @@ function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
     if (stripH <= 0) { y++; continue; }
 
     const stripBuf = Buffer.alloc(8 + stripH * widthBytes);
-    stripBuf[0] = 0x1D; // GS
-    stripBuf[1] = 0x76; // v
-    stripBuf[2] = 0x30; // 0
-    stripBuf[3] = 0x00; // Normal mode
+    stripBuf[0] = 0x1D;
+    stripBuf[1] = 0x76;
+    stripBuf[2] = 0x30;
+    stripBuf[3] = 0x00;
     stripBuf[4] = xL;
     stripBuf[5] = xH;
     stripBuf[6] = stripH & 0xFF;
@@ -1402,11 +1465,10 @@ function bgraToEscRasterStrips(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
     y += stripH;
   }
 
-  chunks.push(Buffer.from([0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x03])); // Feed 6 lines + Partial Cut
+  chunks.push(Buffer.from([0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x03]));
   return Buffer.concat(chunks);
 }
 
-// Fallback: Universal ESC* 24-dot double-density bit-image + Hardware Buzzer Beep (ESC B 3 2)
 function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   const safeH = Math.min(srcH, Math.floor(bgra.length / (srcW * 4)));
   if (safeH <= 0) return null;
@@ -1422,10 +1484,7 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
     for (let x = 0; x < targetW; x++) {
       const sx = Math.min(srcW - 1, Math.floor((x * srcW) / targetW));
       const idx = (sy * srcW + sx) * 4;
-      const b = bgra[idx];
-      const g = bgra[idx + 1];
-      const r = bgra[idx + 2];
-      const lum = (r * 299 + g * 587 + b * 114) / 1000;
+      const lum = (bgra[idx + 2] * 299 + bgra[idx + 1] * 587 + bgra[idx] * 114) / 1000;
       if (lum < 195) {
         mono[y * targetW + x] = 1;
         darkCount++;
@@ -1440,11 +1499,11 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
   const endY = Math.min(dstH - 1, lastDarkY + 20);
   const chunks = [];
 
-  chunks.push(Buffer.from([0x1B, 0x40])); // ESC @ Init
+  chunks.push(Buffer.from([0x1B, 0x40]));
   if (enableBeep) {
-    chunks.push(Buffer.from([0x1B, 0x42, isVoid ? 0x05 : 0x03, 0x02])); // ESC B: 5 urgent beeps on VOID, 3 on normal
+    chunks.push(Buffer.from([0x1B, 0x42, isVoid ? 0x05 : 0x03, 0x02]));
   }
-  chunks.push(Buffer.from([0x1B, 0x61, 0x01, 0x1B, 0x33, 24])); // Center + 24-dot spacing
+  chunks.push(Buffer.from([0x1B, 0x61, 0x01, 0x1B, 0x33, 24]));
 
   const nL = targetW & 0xFF;
   const nH = (targetW >> 8) & 0xFF;
@@ -1470,11 +1529,11 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
         bandBuf[pos++] = slice;
       }
     }
-    bandBuf[pos] = 0x0A; // LF
+    bandBuf[pos] = 0x0A;
     chunks.push(bandBuf);
   }
 
-  chunks.push(Buffer.from([0x1B, 0x32, 0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x03])); // Feed + Auto-Cut
+  chunks.push(Buffer.from([0x1B, 0x32, 0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x03]));
   return Buffer.concat(chunks);
 }
 
@@ -1505,7 +1564,6 @@ function getReusableOffscreenWin() {
       contextIsolation: true
     }
   });
-  // Keep Electron offscreen compositor alive so capturePage() NEVER hangs or returns blank!
   try { reusableOffscreenWin.webContents.on('paint', () => {}); } catch (_) {}
   reusableOffscreenWin.on('closed', () => { reusableOffscreenWin = null; offscreenUseCount = 0; });
   offscreenUseCount = 1;
@@ -1534,7 +1592,6 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen, 
 
   const runCapture = async () => {
     if (!isAlive()) return null;
-    // Never let slow/broken internet external URLs stall receipt rendering!
     await Promise.race([
       win.loadFile(tmpHtml).catch(() => {}),
       new Promise((resolve) => {
@@ -1549,7 +1606,6 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen, 
     ]);
     if (!isAlive()) return null;
     win.webContents.setZoomFactor(2.0);
-    // Wait for fonts + inline Base64 images (Logo / KHQR) to decode cleanly (max 450ms, never hangs on external URLs)
     await Promise.race([
       win.webContents.executeJavaScript(`(async () => {
         try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) {}
@@ -1586,7 +1642,6 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen, 
       size = normImg.getSize();
       bgra = normImg.toBitmap({ scaleFactor: 1.0 });
     } else {
-      // Windows clamped window height to monitor size (e.g. 768p POS screen) -> scroll & stitch slices cleanly!
       const totalCssH = Math.ceil(targetH / 2);
       const viewCssH = Math.max(120, Math.floor(actualH / 2));
       const sliceBufs = [];
@@ -1685,7 +1740,6 @@ async function sendToSingleTarget(target, escBuf, timeoutMs = 2400, isCashierDoc
       await new Promise((r) => setTimeout(r, 380));
       return `LAN ${ip}:${port}`;
     } catch (lanErr) {
-      // Commercial-POS Dual-Engine Fallback: if Windows already has a TCP/IP Printer Driver for this exact IP, route through Windows Spooler automatically!
       const winMapped = await findWindowsPrinterByIp(ip).catch(() => '');
       if (winMapped) {
         try {
@@ -1693,12 +1747,11 @@ async function sendToSingleTarget(target, escBuf, timeoutMs = 2400, isCashierDoc
           return `WinSpool '${winMapped}' (${ip})`;
         } catch (_) {}
       }
-      // Run instant 700ms ICMP ping so the error message tells staff the EXACT cause in plain Khmer!
       const pingOk = await pingHostOnce(ip, 700).catch(() => false);
       if (pingOk) {
         throw new Error(`Ping ${ip} ឆ្លើយ តែ Port ${port} ជាប់សោ — សូមបិទ-បើកម៉ាស៊ីនព្រីន ៥ វិនាទី ឬបិទ System ចាស់!`);
       }
-      throw new Error(`Ping អត់ឆ្លើយ (${ip}) — ពិនិត្យ Wi-Fi/ខ្សែ LAN ឬចុច «🔧 ជួសជុល LAN & Firewall»!`);
+      throw new Error(`Ping អត់ឆ្លើយ (${ip}) — ពិនិត្យ Switch/ខ្សែ LAN ឬចុច «🔧 ជួសជុល LAN & Firewall»!`);
     }
   } else {
     const resolved = await resolveWindowsPrinterName(target, isCashierDoc);
@@ -1735,7 +1788,6 @@ function collectPrintTargets(payload, cfg) {
     }
   });
 
-  // HARD LOCK: Customer bills/receipts (CASHIER_RECEIPT, CHECK_BILL, SHIFT_REPORT) NEVER fan-out to kitchen 'ALL' or LAN printers!
   if (isCashierDoc) {
     return targets.length ? [targets[0]] : targets;
   }
@@ -1767,7 +1819,6 @@ async function enqueuePrint(payload, cfg) {
     /^(CASHIER_RECEIPT|CHECK_BILL|SHIFT_REPORT)$/i.test(String((payload && payload.type) || '')) ||
     String((payload && (payload.station || payload.printerStation)) || '').trim().toUpperCase() === 'CASHIER'
   );
-  // Honor Printer Manager beep switch; customer receipts on Cashier USB stay silent unless explicitly requested
   const enableBeep = (payload && payload.beep !== undefined)
     ? Boolean(payload.beep)
     : (isCashierDoc ? false : Boolean(cfg.beepEnabled));
@@ -1776,53 +1827,53 @@ async function enqueuePrint(payload, cfg) {
 
   inFlightPrintCount++;
   try {
-  const startMs = Date.now();
-  const stationLog = String((payload && (payload.station || payload.type)) || 'PRINT');
-  const renderTask = () => withHardTimeout(
-    renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid, printMode),
-    12000,
-    'Receipt render queue timeout (12s)'
-  );
-  const escBufPromise = renderQueue.then(renderTask, renderTask);
-  renderQueue = escBufPromise.catch(() => {});
-  let escBuf;
-  try {
-    escBuf = await escBufPromise;
-  } catch (renderErr) {
-    destroyReusableOffscreenWin();
-    pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: false, ms: Date.now() - startMs, error: renderErr.message });
-    throw renderErr;
-  }
+    const startMs = Date.now();
+    const stationLog = String((payload && (payload.station || payload.type)) || 'PRINT');
+    const renderTask = () => withHardTimeout(
+      renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid, printMode),
+      12000,
+      'Receipt render queue timeout (12s)'
+    );
+    const escBufPromise = renderQueue.then(renderTask, renderTask);
+    renderQueue = escBufPromise.catch(() => {});
+    let escBuf;
+    try {
+      escBuf = await escBufPromise;
+    } catch (renderErr) {
+      destroyReusableOffscreenWin();
+      pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: false, ms: Date.now() - startMs, error: renderErr.message });
+      throw renderErr;
+    }
 
-  const okList = [];
-  const errList = [];
-  await Promise.all(targets.map((target) =>
-    enqueueForTarget(target, () => sendToSingleTarget(target, escBuf, timeoutMs, isCashierDoc))
-      .then((resLabel) => okList.push(resLabel))
-      .catch((e) => errList.push(`${target}: ${e.message}`))
-  ));
+    const okList = [];
+    const errList = [];
+    await Promise.all(targets.map((target) =>
+      enqueueForTarget(target, () => sendToSingleTarget(target, escBuf, timeoutMs, isCashierDoc))
+        .then((resLabel) => okList.push(resLabel))
+        .catch((e) => errList.push(`${target}: ${e.message}`))
+    ));
 
-  const elapsedMs = Date.now() - startMs;
-  if (!okList.length && errList.length) {
-    const errText = errList.join(' | ');
-    pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: false, ms: elapsedMs, error: errText });
-    throw new Error(errText);
-  }
-  const warnStr = errList.length ? errList.join('; ') : '';
-  const suffix = warnStr ? ` (Warning: ${warnStr})` : '';
-  const infoStr = `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`;
-  pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: !warnStr, ms: elapsedMs, info: infoStr, error: warnStr });
-  return {
-    info: infoStr,
-    warning: warnStr
-  };
+    const elapsedMs = Date.now() - startMs;
+    if (!okList.length && errList.length) {
+      const errText = errList.join(' | ');
+      pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: false, ms: elapsedMs, error: errText });
+      throw new Error(errText);
+    }
+    const warnStr = errList.length ? errList.join('; ') : '';
+    const suffix = warnStr ? ` (Warning: ${warnStr})` : '';
+    const infoStr = `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`;
+    pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: !warnStr, ms: elapsedMs, info: infoStr, error: warnStr });
+    return {
+      info: infoStr,
+      warning: warnStr
+    };
   } finally {
     inFlightPrintCount = Math.max(0, inFlightPrintCount - 1);
   }
 }
 
 // ============================================================================
-// 4. BUILT-IN UI PAGES & INJECTED POS SETTINGS ADD/REMOVE + AUTO-UPDATE UI
+// 4. BUILT-IN UI PAGES & INJECTED POS SETTINGS SHORTCUT
 // ============================================================================
 function buildLauncherHtml() {
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>WuKong POS Desktop</title><style>
@@ -1838,7 +1889,7 @@ function buildLauncherHtml() {
     <h1>🍜 WuKong POS Desktop App v${getCurrentVersion()}</h1>
     <p>ដាក់ Link គេហទំព័រ WuKong POS របស់អ្នកតែម្តងគត់ — លើកក្រោយបើក App ចូលលក់ភ្លាម មានប្រព័ន្ធព្រីន USB + LAN + ប៊ីបគ្រប់ផ្នែក + ថែម/ថយម៉ាស៊ីនព្រីន + Auto-Update ស្រាប់នៅខាងក្នុង។</p>
     <label for="url">Link គេហទំព័រ WuKong POS (GitHub Pages)</label>
-    <input id="url" placeholder="https://sings6912-debug.github.io/.../pos_2in1_wukong.html" />
+    <input id="url" placeholder="https://sings6912-debug.github.io/restaurant-pos-menu/pos_2in1_wukong.html" />
     <button onclick="saveUrl()">🚀 រក្សាទុក និងបើកកម្មវិធី POS</button>
     <button class="btn2" onclick="location.href='/printer-manager'">🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (ថែម / ថយ / តេស្ត)</button>
     <div class="status" id="st">✅ Built-in Print Engine & Auto-Updater Ready (Port ${activePort})</div>
@@ -2074,7 +2125,7 @@ function buildPrinterManagerHtml() {
       const found=d.found||[]; listP=d.items||listP;
       if(d.subnets&&d.subnets.length){const snEl=document.getElementById('netSubnetsLbl'); if(snEl)snEl.textContent=d.subnets.map(s=>s+'.x').join(' , ');}
       render();
-      document.getElementById('log').textContent=found.length?('✅ រកឃើញ IP LAN: '+found.join(', ')):'⚠️ រកមិនឃើញ IP LAN ថ្មីទេ — បើ IP ខុសវង់ សូមចុច «🔓 ដោះសោវង់ IP» រួចស្កេនម្តងទៀត!';
+      document.getElementById('log').textContent=found.length?('✅ រកឃើញ IP LAN: '+found.join(', ')):'⚠️ រកមិនឃើញ IP LAN ថ្មីទេ — សូមពិនិត្យ Switch/ខ្សែ LAN ឬចុច «🔓 ដោះសោវង់ IP»!';
     }
     async function unlockSubnets(){
       const rawIp=(document.getElementById('inpUnlockIp').value||'').trim();
@@ -2120,6 +2171,7 @@ function buildPrinterManagerHtml() {
     loadData();
   </script></body></html>`;
 }
+
 function buildUpdaterHtml() {
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>Auto-Update WuKong POS</title><style>
     body{font-family:'Kantumruy Pro','Leelawadee UI',sans-serif;background:#181412;color:#f5efe6;margin:0;padding:20px;}
@@ -2133,14 +2185,14 @@ function buildUpdaterHtml() {
     .box{margin-top:14px;padding:12px;border-radius:10px;background:#120f0d;border:1px solid #362d28;font-size:13px;line-height:1.5;}
     .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer;}
   </style></head><body><div class="wrap">
-    <h1>🔄 អាប់ដេត App ស្វ័យប្រវត្តិ (Auto-Update)</h1>
-    <p>ដាក់ឈ្មោះ GitHub Repository របស់អ្នកតែម្តងគត់ — ពេលអ្នក Update កូដលើ GitHub, កម្មវិធីនេះនឹងឆែក ទាញយក និងដំឡើងកំណែថ្មីដោយស្វ័យប្រវត្តិ។</p>
+    <h1>🔄 អាប់ដេត App ក្នុងកម្មវិធី (In-App Auto-Update)</h1>
+    <p>ដាក់ឈ្មោះ GitHub Repository របស់អ្នកតែម្តងគត់ — ពេលអ្នក Update កូដលើ GitHub, កម្មវិធីនេះនឹងឆែក ទាញយក និងដំឡើងកំណែថ្មីក្នុង App តែម្តង ហើយបើក App ឡើងវិញអូតូ។</p>
     <label>ឈ្មោះ GitHub Repository (ទម្រង់: username/repo-name)</label>
-    <input type="text" id="repo" placeholder="ឧ. sings6912-debug/wukong-pos" />
+    <input type="text" id="repo" placeholder="ឧ. sings6912-debug/restaurant-pos-menu" />
     <label>GitHub Token (ទុកទទេបើ Repo ជា Public • ដាក់តែបើជា Private Repo)</label>
     <input type="password" id="token" placeholder="ghp_... (ស្រេចចិត្ត)" />
     <label class="chk"><input type="checkbox" id="autoChk" checked> ឆែក Update អូតូរាល់ពេលបើក App</label>
-    <label class="chk"><input type="checkbox" id="autoInst"> ទាញយក និងដំឡើង .exe ថ្មីអូតូដោយមិនបាច់សួរ</label>
+    <label class="chk"><input type="checkbox" id="autoInst"> ដំឡើង .exe ថ្មីអូតូដោយមិនបាច់សួរ (ណែនាំឱ្យបិទ ដើម្បីកុំឱ្យបិទ App ពេលកំពុងគិតលុយ)</label>
     <div class="row">
       <button class="btn-save" onclick="saveCfg()">💾 រក្សាទុក</button>
       <button class="btn-chk" onclick="checkNow()">🔍 ពិនិត្យ Update ឥឡូវ</button>
@@ -2148,34 +2200,39 @@ function buildUpdaterHtml() {
     </div>
     <div class="box" id="statusBox">កំពុងផ្ទុក...</div>
   </div><script>
+    let pollId = null;
     async function load(){
       const [cfg, st] = await Promise.all([
         fetch('/config').then(r=>r.json()),
         fetch('/update/status').then(r=>r.json())
       ]);
       document.getElementById('repo').value = cfg.githubRepo || '';
-      document.getElementById('token').value = cfg.githubToken || '';
+      const tokEl = document.getElementById('token');
+      tokEl.value = '';
+      tokEl.placeholder = cfg.hasGithubToken ? '🔒 បានរក្សាទុក Token រួចហើយ (ទុកទទេដើម្បីរក្សាចាស់)' : 'ghp_... (ស្រេចចិត្ត)';
       document.getElementById('autoChk').checked = cfg.autoUpdateEnabled !== false;
       document.getElementById('autoInst').checked = Boolean(cfg.autoInstallExe);
       renderStatus(st);
     }
     function renderStatus(st){
       document.getElementById('statusBox').innerHTML =
-        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + (st.currentVersion || '3.3.0') + '<br>' +
+        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + (st.currentVersion || '3.10.0') + '<br>' +
         (st.latestVersion ? '<b>កំណែថ្មីលើ GitHub៖</b> ' + st.latestVersion + '<br>' : '') +
         '<b>ស្ថានភាព៖</b> ' + (st.statusText || 'រួចរាល់');
       document.getElementById('btnInstall').style.display = st.updateAvailable ? 'inline-block' : 'none';
     }
     async function saveCfg(){
+      const payload = {
+        githubRepo: document.getElementById('repo').value.trim(),
+        autoUpdateEnabled: document.getElementById('autoChk').checked,
+        autoInstallExe: document.getElementById('autoInst').checked
+      };
+      const tokVal = document.getElementById('token').value.trim();
+      if (tokVal) payload.githubToken = tokVal;
       await fetch('/config', {
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({
-          githubRepo: document.getElementById('repo').value.trim(),
-          githubToken: document.getElementById('token').value.trim(),
-          autoUpdateEnabled: document.getElementById('autoChk').checked,
-          autoInstallExe: document.getElementById('autoInst').checked
-        })
+        body: JSON.stringify(payload)
       });
       await checkNow();
     }
@@ -2187,7 +2244,8 @@ function buildUpdaterHtml() {
     async function installNow(){
       document.getElementById('statusBox').textContent = '⬇️ កំពុងទាញយក និងដំឡើង Update ថ្មី សូមរង់ចាំ...';
       fetch('/update/install', { method:'POST' });
-      setInterval(async ()=>{
+      if (pollId) clearInterval(pollId);
+      pollId = setInterval(async ()=>{
         const st = await fetch('/update/status').then(r=>r.json());
         renderStatus(st);
       }, 800);
@@ -2199,13 +2257,14 @@ function buildUpdaterHtml() {
 function buildInjectedPosPlugin(port) {
   return `(function () {
   'use strict';
-  if (window.__WUKONG_DESKTOP_PRINTER_UI_V37__) return;
-  window.__WUKONG_DESKTOP_PRINTER_UI_V37__ = true;
+  if (window.__WUKONG_DESKTOP_PRINTER_UI_V310__) return;
+  window.__WUKONG_DESKTOP_PRINTER_UI_V310__ = true;
 
   const BRIDGE_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port
     ? location.origin
     : 'http://127.0.0.1:${port}';
   let didInitialSync = false;
+  let mountTimer = null;
 
   function playCashierChime() {
     if (typeof window.playSoftClick === 'function') {
@@ -2214,13 +2273,15 @@ function buildInjectedPosPlugin(port) {
   }
 
   function patchBridgeFunctions() {
-    if (window.state && window.state.settings) {
-      window.state.settings.bridgeUrl = BRIDGE_BASE + '/print';
+    try {
       const urlInp = document.getElementById('set-bridge-url');
       if (urlInp && urlInp.value !== BRIDGE_BASE + '/print') {
         urlInp.value = BRIDGE_BASE + '/print';
       }
-    }
+      if (typeof state !== 'undefined' && state && state.settings) {
+        state.settings.bridgeUrl = BRIDGE_BASE + '/print';
+      }
+    } catch (_) {}
 
     if (typeof window.sendToLocalPrintBridge === 'function' && !window.sendToLocalPrintBridge.__wkPatched) {
       const origSend = window.sendToLocalPrintBridge;
@@ -2241,12 +2302,14 @@ function buildInjectedPosPlugin(port) {
     }
   }
 
-  // Clean 1-row Desktop Bridge shortcut (NO duplicate printer list under Settings!)
   function ensureMounted() {
     patchBridgeFunctions();
     const bar = document.getElementById('detected-printers-bar');
     if (!bar || !bar.parentElement) return;
-    if (document.getElementById('wk-desktop-printer-mgr')) return;
+    if (document.getElementById('wk-desktop-printer-mgr')) {
+      if (didInitialSync && mountTimer) { clearInterval(mountTimer); mountTimer = null; }
+      return;
+    }
     const box = document.createElement('div');
     box.id = 'wk-desktop-printer-mgr';
     box.className = 'mt-2 p-2.5 rounded-xl border border-amber-400/30 bg-black/30 flex flex-wrap items-center justify-between gap-2 text-xs';
@@ -2264,22 +2327,36 @@ function buildInjectedPosPlugin(port) {
     document.getElementById('wk-btn-updater').onclick = () => {
       window.open(BRIDGE_BASE + '/updater', '_blank', 'width=640,height=540');
     };
+    if (didInitialSync && mountTimer) { clearInterval(mountTimer); mountTimer = null; }
   }
 
-  setInterval(ensureMounted, 900);
+  ensureMounted();
+  mountTimer = setInterval(ensureMounted, 1200);
 })();`;
 }
+
 // ============================================================================
 // 5. EMBEDDED HTTP SERVER (LOCAL POS + PRINT ENGINE + PRINTER MGR + UPDATER)
 // ============================================================================
-function writeResponse(res, status, contentType, body) {
+function getCorsHeaders(req, cfg) {
+  const origin = req.headers && req.headers.origin;
+  const allowOrigin = (origin && isOriginAllowed(origin, cfg))
+    ? origin
+    : `http://127.0.0.1:${activePort}`;
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Vary': 'Origin',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+    'Access-Control-Allow-Private-Network': 'true'
+  };
+}
+
+function writeResponse(req, res, status, contentType, body, cfg) {
   const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body || ''), 'utf8');
   res.writeHead(status, {
     'Content-Type': contentType,
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
-    'Access-Control-Allow-Private-Network': 'true',
+    ...getCorsHeaders(req, cfg),
     'Cache-Control': 'no-store, no-cache, must-revalidate',
     'Content-Length': buf.length
   });
@@ -2301,73 +2378,80 @@ function createRequestHandler() {
   return async (req, res) => {
     const rawUrl = (req.url || '/').split('?')[0];
     const lowerPath = rawUrl.toLowerCase();
+    const cfg = loadConfig();
 
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
-        'Access-Control-Allow-Private-Network': 'true'
-      });
+      if (!isOriginAllowed(req.headers && req.headers.origin, cfg)) {
+        res.writeHead(403);
+        return res.end();
+      }
+      res.writeHead(204, getCorsHeaders(req, cfg));
       return res.end();
     }
 
+    // Block untrusted external websites from reading config, triggering updates, or changing printers/network!
+    const isSensitiveRoute = /^\/(?:config|update|network|printers\/|print-queue|print$)/i.test(lowerPath);
+    if (isSensitiveRoute && !isOriginAllowed(req.headers && req.headers.origin, cfg)) {
+      return writeResponse(req, res, 403, 'application/json; charset=utf-8', JSON.stringify({
+        ok: false,
+        error: 'Forbidden origin'
+      }), cfg);
+    }
+
     if (req.method === 'GET' && lowerPath === '/launcher') {
-      return writeResponse(res, 200, 'text/html; charset=utf-8', buildLauncherHtml());
+      return writeResponse(req, res, 200, 'text/html; charset=utf-8', buildLauncherHtml(), cfg);
     }
     if (req.method === 'GET' && lowerPath === '/printer-manager') {
-      return writeResponse(res, 200, 'text/html; charset=utf-8', buildPrinterManagerHtml());
+      return writeResponse(req, res, 200, 'text/html; charset=utf-8', buildPrinterManagerHtml(), cfg);
     }
     if (req.method === 'GET' && lowerPath === '/updater') {
-      return writeResponse(res, 200, 'text/html; charset=utf-8', buildUpdaterHtml());
+      return writeResponse(req, res, 200, 'text/html; charset=utf-8', buildUpdaterHtml(), cfg);
     }
 
     if (req.method === 'GET' && lowerPath === '/config') {
-      const cfg = loadConfig();
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         posUrl: cfg.posUrl,
         beepEnabled: cfg.beepEnabled,
         receiptFontPx: cfg.receiptFontPx || 15,
         printMode: cfg.printMode || 'raster',
         githubRepo: cfg.githubRepo,
-        githubToken: cfg.githubToken,
+        hasGithubToken: Boolean(cfg.githubToken),
         autoUpdateEnabled: cfg.autoUpdateEnabled,
-        autoInstallExe: cfg.autoInstallExe,
+        autoInstallExe: Boolean(cfg.autoInstallExe),
         hasLocalPos: Boolean(detectedWebRoot && detectedEntryFile)
-      }));
+      }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/config') {
       const body = await readJsonBody(req);
-      const cfg = loadConfig();
       if (body.posUrl !== undefined) cfg.posUrl = String(body.posUrl).trim();
       if (typeof body.beepEnabled === 'boolean') cfg.beepEnabled = body.beepEnabled;
       if (body.receiptFontPx !== undefined) cfg.receiptFontPx = Math.max(12, Math.min(20, Number(body.receiptFontPx) || 15));
       if (body.printMode === 'raster' || body.printMode === 'escstar') cfg.printMode = body.printMode;
       if (body.githubRepo !== undefined) cfg.githubRepo = String(body.githubRepo).trim();
-      if (body.githubToken !== undefined) cfg.githubToken = String(body.githubToken).trim();
+      if (typeof body.githubToken === 'string' && body.githubToken.trim()) cfg.githubToken = body.githubToken.trim();
+      if (body.clearGithubToken === true) cfg.githubToken = '';
       if (typeof body.autoUpdateEnabled === 'boolean') cfg.autoUpdateEnabled = body.autoUpdateEnabled;
       if (typeof body.autoInstallExe === 'boolean') cfg.autoInstallExe = body.autoInstallExe;
       saveConfig(cfg);
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true }));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true }), cfg);
     }
 
     if (req.method === 'GET' && lowerPath === '/update/status') {
       lastUpdateState.currentVersion = getCurrentVersion();
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(lastUpdateState));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify(lastUpdateState), cfg);
     }
     if (req.method === 'POST' && lowerPath === '/update/check') {
       const st = await checkForAppUpdate(true);
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(st));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify(st), cfg);
     }
     if (req.method === 'POST' && lowerPath === '/update/install') {
       const r = await downloadAndInstallUpdate();
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(r));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify(r), cfg);
     }
 
     if (req.method === 'GET' && lowerPath === '/printers') {
-      const cfg = loadConfig();
       const [winList, winDetails] = await Promise.all([
         getInstalledWindowsPrinters(true),
         getWindowsPrinterDetails(true)
@@ -2376,17 +2460,16 @@ function createRequestHandler() {
       cfg.printersList.forEach((p) => {
         if (p.target && !merged.includes(p.target)) merged.push(p.target);
       });
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         printers: merged,
         winDetails,
         items: cfg.printersList,
         saved: cfg.savedPrinters
-      }));
+      }), cfg);
     }
 
     if (req.method === 'GET' && lowerPath === '/config/backup') {
-      const cfg = loadConfig();
       const safeBackup = {
         backupType: 'WUKONG_DESKTOP_PRINTERS',
         version: getCurrentVersion(),
@@ -2400,22 +2483,24 @@ function createRequestHandler() {
         autoInstallExe: Boolean(cfg.autoInstallExe),
         printersList: cfg.printersList || []
       };
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(safeBackup, null, 2));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify(safeBackup, null, 2), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/config/restore') {
       const body = await readJsonBody(req);
       if (!body || !Array.isArray(body.printersList)) {
-        return writeResponse(res, 400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'Invalid backup JSON' }));
+        return writeResponse(req, res, 400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'Invalid backup JSON' }), cfg);
       }
-      const cfg = loadConfig();
       cfg.printersList = body.printersList.map(normalizePrinterItem).filter(Boolean);
       if (typeof body.beepEnabled === 'boolean') cfg.beepEnabled = body.beepEnabled;
       if (body.receiptFontPx !== undefined) cfg.receiptFontPx = Math.max(12, Math.min(20, Number(body.receiptFontPx) || 15));
+      if (body.printMode === 'raster' || body.printMode === 'escstar') cfg.printMode = body.printMode;
+      if (typeof body.autoUpdateEnabled === 'boolean') cfg.autoUpdateEnabled = body.autoUpdateEnabled;
+      if (typeof body.autoInstallExe === 'boolean') cfg.autoInstallExe = body.autoInstallExe;
       if (typeof body.posUrl === 'string' && body.posUrl.trim()) cfg.posUrl = body.posUrl.trim();
       if (typeof body.githubRepo === 'string' && body.githubRepo.trim()) cfg.githubRepo = body.githubRepo.trim();
       saveConfig(cfg);
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, items: cfg.printersList }));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, items: cfg.printersList }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/printers/edit') {
@@ -2424,7 +2509,6 @@ function createRequestHandler() {
       const target = String(body.target || body.printer || '').trim();
       const label = String(body.label || target).trim();
       const station = String(body.station || '').trim().toUpperCase();
-      const cfg = loadConfig();
       const found = cfg.printersList.find((x) => x.id === id);
       if (found && target) {
         found.label = label || target;
@@ -2432,11 +2516,11 @@ function createRequestHandler() {
         found.station = station;
         saveConfig(cfg);
       }
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: Boolean(found && target),
         items: cfg.printersList,
         saved: cfg.savedPrinters
-      }));
+      }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/printers/add') {
@@ -2444,7 +2528,6 @@ function createRequestHandler() {
       const target = String(body.printer || body.target || '').trim();
       const label = String(body.label || target).trim();
       const station = String(body.station || '').trim().toUpperCase();
-      const cfg = loadConfig();
       if (target) {
         const existing = cfg.printersList.find((x) => x.target.toLowerCase() === target.toLowerCase());
         if (existing) {
@@ -2456,43 +2539,40 @@ function createRequestHandler() {
         }
         saveConfig(cfg);
       }
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         items: cfg.printersList,
         saved: cfg.savedPrinters
-      }));
+      }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/printers/toggle') {
       const body = await readJsonBody(req);
       const id = String(body.id || '').trim();
-      const cfg = loadConfig();
       const found = cfg.printersList.find((x) => x.id === id);
       if (found) {
         found.enabled = found.enabled === false;
         saveConfig(cfg);
       }
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         items: cfg.printersList
-      }));
+      }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/printers/delete') {
       const body = await readJsonBody(req);
       const target = String(body.printer || body.target || '').trim().toLowerCase();
-      const cfg = loadConfig();
       cfg.printersList = cfg.printersList.filter((x) => x.target.toLowerCase() !== target);
       saveConfig(cfg);
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         items: cfg.printersList,
         saved: cfg.savedPrinters
-      }));
+      }), cfg);
     }
 
     if (req.method === 'GET' && lowerPath === '/health-check') {
-      const cfg = loadConfig();
       let qIpsRaw = '';
       try { qIpsRaw = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('ips') || ''; } catch (_) {}
       const qIps = String(qIpsRaw).split(',').map((s) => s.trim()).filter((t) => IP_REGEX.test(t));
@@ -2500,27 +2580,26 @@ function createRequestHandler() {
         ...qIps,
         ...(cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t))
       ]));
-      // SAFE ICMP PING ONLY: NEVER opens/destroys TCP Port 9100 in background so POS-80 / Xprinter boards NEVER freeze!
       const results = await Promise.all(ips.map(async (target) => {
         const match = target.match(IP_REGEX);
         const ip = match[1];
         const online = await pingHostOnce(ip, 850);
         return { target, online };
       }));
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, results }));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, results }), cfg);
     }
 
     if (req.method === 'GET' && lowerPath === '/network-info') {
       const info = getLocalNetworkInfo();
       const extra = await getWindowsWifiAndProfileInfo().catch(() => ({ wifiSsid: '', netProfile: '', gateway: '' }));
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         ips: info.ips,
         subnets: info.subnets,
         wifiSsid: extra.wifiSsid,
         netProfile: extra.netProfile,
         gateway: extra.gateway
-      }));
+      }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/network/autofix-lan') {
@@ -2539,21 +2618,22 @@ function createRequestHandler() {
           const winDriver = await findWindowsPrinterByIp(ip).catch(() => '');
           return { target, ip, pingOk, portOk, winDriver };
         }));
-        return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+        return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
           ok: true,
           detail: fixRes.raw,
+          registeredIps: fixRes.registeredIps || [],
           ips: fixRes.network.ips,
           subnets: fixRes.network.subnets,
           wifiSsid: fixRes.extra.wifiSsid,
           netProfile: fixRes.extra.netProfile,
           gateway: fixRes.extra.gateway,
           diag
-        }));
+        }), cfg);
       } catch (err) {
-        return writeResponse(res, 500, 'application/json; charset=utf-8', JSON.stringify({
+        return writeResponse(req, res, 500, 'application/json; charset=utf-8', JSON.stringify({
           ok: false,
           error: err.message || 'Auto-fix failed'
-        }));
+        }), cfg);
       }
     }
 
@@ -2562,22 +2642,21 @@ function createRequestHandler() {
       const extras = Array.isArray(body.subnets) ? body.subnets : (body.ip ? [body.ip] : []);
       try {
         const resUnlock = await unlockWindowsMultiSubnets(extras);
-        return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+        return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
           ok: true,
           detail: resUnlock.raw,
           ips: resUnlock.network.ips,
           subnets: resUnlock.network.subnets
-        }));
+        }), cfg);
       } catch (err) {
-        return writeResponse(res, 500, 'application/json; charset=utf-8', JSON.stringify({
+        return writeResponse(req, res, 500, 'application/json; charset=utf-8', JSON.stringify({
           ok: false,
           error: err.message || 'Unlock failed'
-        }));
+        }), cfg);
       }
     }
 
     if (req.method === 'GET' && lowerPath === '/scan-lan') {
-      const cfg = loadConfig();
       let qIpsRaw = '';
       try { qIpsRaw = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('ips') || ''; } catch (_) {}
       const qIps = String(qIpsRaw)
@@ -2596,22 +2675,22 @@ function createRequestHandler() {
         }
       }
       saveConfig(cfg);
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         found,
         subnets: netInfo.subnets,
         pcIps: netInfo.ips.map((x) => x.address),
         items: cfg.printersList,
         saved: cfg.savedPrinters
-      }));
+      }), cfg);
     }
 
     if (req.method === 'GET' && lowerPath === '/print-log') {
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         workerReady: Boolean(usbWorkerReady),
         logs: recentPrintLogs
-      }));
+      }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/print-queue/reset') {
@@ -2620,35 +2699,34 @@ function createRequestHandler() {
       destroyReusableOffscreenWin();
       killUsbPrintWorker();
       ensureUsbPrintWorker().catch(() => {});
-      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true }));
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true }), cfg);
     }
 
     if (req.method === 'POST' && lowerPath === '/print') {
       const body = await readJsonBody(req);
-      const cfg = loadConfig();
       try {
         const resPrint = await enqueuePrint(body, cfg);
         const info = (resPrint && typeof resPrint === 'object') ? resPrint.info : resPrint;
         const warning = (resPrint && typeof resPrint === 'object' && resPrint.warning) ? resPrint.warning : '';
-        return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, info, warning }));
+        return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, info, warning }), cfg);
       } catch (err) {
-        return writeResponse(res, 500, 'application/json; charset=utf-8', JSON.stringify({
+        return writeResponse(req, res, 500, 'application/json; charset=utf-8', JSON.stringify({
           ok: false,
           error: err.message || 'Print error'
-        }));
+        }), cfg);
       }
     }
 
-    // Serve whichever POS file is NEWER between synced GitHub pos-cache and bundled .exe www/ (prevents stale cache after .exe upgrade!)
+    // Serve whichever POS file is NEWER between synced GitHub pos-cache and bundled .exe www/
     if (req.method === 'GET' && (detectedWebRoot || fs.existsSync(getPosCacheDir()))) {
       let relPath = rawUrl === '/' ? `/${detectedEntryFile || 'pos_2in1_wukong.html'}` : rawUrl;
-      relPath = decodeURIComponent(relPath).replace(/^\/+/, '');
+      try { relPath = decodeURIComponent(relPath).replace(/^\/+/, ''); } catch (_) { relPath = relPath.replace(/^\/+/, ''); }
       const cacheDirResolved = path.resolve(getPosCacheDir());
       const cacheCandidate = path.resolve(cacheDirResolved, relPath);
-      const hasCache = cacheCandidate.startsWith(cacheDirResolved) && fs.existsSync(cacheCandidate) && fs.statSync(cacheCandidate).isFile();
+      const hasCache = isPathInsideDir(cacheDirResolved, cacheCandidate) && fs.existsSync(cacheCandidate) && fs.statSync(cacheCandidate).isFile();
       const webRootResolved = detectedWebRoot ? path.resolve(detectedWebRoot) : '';
       const bundledCandidate = webRootResolved ? path.resolve(webRootResolved, relPath) : '';
-      const hasBundled = Boolean(bundledCandidate && bundledCandidate.startsWith(webRootResolved) && fs.existsSync(bundledCandidate) && fs.statSync(bundledCandidate).isFile());
+      const hasBundled = Boolean(bundledCandidate && isPathInsideDir(webRootResolved, bundledCandidate) && fs.existsSync(bundledCandidate) && fs.statSync(bundledCandidate).isFile());
 
       let chosenPath = '';
       if (hasCache && hasBundled && /(?:\.html|sw_2in1\.js)$/i.test(relPath)) {
@@ -2671,16 +2749,16 @@ function createRequestHandler() {
       }
       if (chosenPath) {
         const ext = path.extname(chosenPath).toLowerCase();
-        return writeResponse(res, 200, MIME_TYPES[ext] || 'application/octet-stream', fs.readFileSync(chosenPath));
+        return writeResponse(req, res, 200, MIME_TYPES[ext] || 'application/octet-stream', fs.readFileSync(chosenPath), cfg);
       }
     }
 
-    return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+    return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({
       ok: true,
-      service: 'WuKong POS Desktop Engine v3.5 (Install-Once Live Auto-Sync)',
+      service: `WuKong POS Desktop Engine v${APP_ENGINE_VERSION}`,
       version: getCurrentVersion(),
       port: activePort
-    }));
+    }), cfg);
   };
 }
 
@@ -2759,7 +2837,7 @@ function buildAppMenu() {
   const submenu = [
     { label: '🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (ថែម / ថយ / ប៊ីប)', click: () => openPrinterManagerWindow() },
     { label: '🔄 ពិនិត្យ Update App (Auto-Update)', click: () => openUpdaterWindow() },
-    { label: '⚡ ទាញកូដ POS ថ្មីពី GitHub ភ្លាម (មិនបាច់ដំឡើង .exe)', click: () => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}) },
+    { label: '⚡ ទាញកូដ POS ថ្មីពី GitHub ភ្លាម (មិនបាច់ដំឡើង .exe)', click: () => syncPosHtmlFromGitHub(loadConfig(), true).catch(() => {}) },
     { label: '🧹 សម្អាតជួរព្រីន (Reset Print Queue)', click: () => { renderQueue = Promise.resolve(); printerTargetQueues.clear(); destroyReusableOffscreenWin(); killUsbPrintWorker(); ensureUsbPrintWorker().catch(() => {}); dialog.showMessageBox((mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined, { type: 'info', title: 'WuKong POS', message: 'បានសម្អាតជួរព្រីន & ចាប់ផ្ដើម USB Worker ឡើងវិញរួចរាល់!' }); } },
     { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.reloadIgnoringCache() }
   ];
@@ -2810,7 +2888,6 @@ function createMainWindow() {
 
   winRef.on('closed', () => {
     if (mainWindow === winRef) mainWindow = null;
-    // Destroy hidden offscreen receipt renderer & child popups so Electron exits cleanly and never lingers in background!
     try { if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) reusableOffscreenWin.destroy(); } catch (_) {}
     reusableOffscreenWin = null;
     try { if (printerMgrWindow && !printerMgrWindow.isDestroyed()) printerMgrWindow.destroy(); } catch (_) {}
@@ -2836,24 +2913,6 @@ function createMainWindow() {
     }
     if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
       winRef.webContents.executeJavaScript(buildInjectedPosPlugin(activePort)).catch(() => {});
-      winRef.webContents.executeJavaScript('Boolean(window.__WUKONG_PRO_SUITE_V50__)').then((alreadyInlined) => {
-        if (alreadyInlined || !winRef || winRef.isDestroyed()) return;
-        const proCandidates = [
-          path.join(getPosCacheDir(), 'wukong_pro_suite_v50.js'),
-          path.join(__dirname, 'wukong_pro_suite_v50.js'),
-          path.join(__dirname, 'www', 'wukong_pro_suite_v50.js'),
-          path.join(process.resourcesPath || '', 'www', 'wukong_pro_suite_v50.js'),
-          path.join(__dirname, '..', 'wukong_pro_suite_v50.js')
-        ];
-        for (const pFile of proCandidates) {
-          try {
-            if (fs.existsSync(pFile)) {
-              winRef.webContents.executeJavaScript(fs.readFileSync(pFile, 'utf8')).catch(() => {});
-              break;
-            }
-          } catch (_) {}
-        }
-      }).catch(() => {});
     }
   });
 
@@ -2868,11 +2927,10 @@ function createMainWindow() {
 
   buildAppMenu();
 
-  // Schedule live POS HTML auto-sync once per app session
   if (!createMainWindow._timersStarted && cfg.autoUpdateEnabled !== false) {
     createMainWindow._timersStarted = true;
-    setTimeout(() => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}), 2000);
-    setInterval(() => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}), 30 * 60 * 1000);
+    setTimeout(() => syncPosHtmlFromGitHub(loadConfig(), false).catch(() => {}), 3000);
+    setInterval(() => syncPosHtmlFromGitHub(loadConfig(), false).catch(() => {}), 30 * 60 * 1000);
     setTimeout(() => checkForAppUpdate(false).catch(() => {}), 8000);
     setInterval(() => checkForAppUpdate(true).catch(() => {}), 6 * 60 * 60 * 1000);
   }

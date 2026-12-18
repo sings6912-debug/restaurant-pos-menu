@@ -4,7 +4,6 @@
   "webDir": "www",
   "server": {
     "url": "https://sings6912-debug.github.io/restaurant-pos-menu/pos_2in1_wukong.html?branch=WuKong",
-    "errorPath": "index.html",
-    "cleartext": true
+    "errorPath": "offline.html"
   }
 }
