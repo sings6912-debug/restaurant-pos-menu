@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v75</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v78</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1381,6 +1381,29 @@
               <label class="block text-xs text-cream/70 mb-1">Telegram Chat ID</label>
               <input id="set-tg-chat" type="text" placeholder="-1001234567890" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-xs text-cream" />
             </div>
+            <!-- Scheduled Auto-Close Daily Telegram Report (Default 22:00) -->
+            <div class="p-3 rounded-xl bg-sky-950/35 border border-sky-400/35 flex flex-col gap-2">
+              <label class="flex items-center justify-between gap-2 cursor-pointer">
+                <div>
+                  <div class="text-xs font-extrabold text-sky-300">⏰ ផ្ញើរបាយការណ៍បិទបញ្ជីអូតូប្រចាំថ្ងៃ</div>
+                  <div class="text-[11px] text-cream/60">ផ្ញើសង្ខេបចំណូល-ចំណាយ (មីហឹរ + Hot Pot) ចូល Telegram ដោយស្វ័យប្រវត្តិរាល់យប់</div>
+                </div>
+                <input id="set-tg-autoclose-on" type="checkbox" checked onchange="onAutoCloseScheduleChange()" class="w-5 h-5 accent-sky-400 shrink-0" />
+              </label>
+              <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-sky-400/20">
+                <span class="text-xs text-cream/80 font-semibold">ម៉ោងផ្ញើអូតូ៖</span>
+                <input id="set-tg-autoclose-time" type="time" value="22:00" onchange="onAutoCloseScheduleChange()"
+                  class="bg-bgPanel border border-sky-400/45 rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-goldBright focus:outline-none focus:border-gold" />
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="pickAutoCloseTimePreset('21:00')" class="px-2 py-1 rounded-lg bg-bgPanel border border-white/10 hover:border-sky-400 text-[11px] text-cream/80 font-bold">21:00</button>
+                  <button type="button" onclick="pickAutoCloseTimePreset('21:30')" class="px-2 py-1 rounded-lg bg-bgPanel border border-white/10 hover:border-sky-400 text-[11px] text-cream/80 font-bold">21:30</button>
+                  <button type="button" onclick="pickAutoCloseTimePreset('22:00')" class="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-[11px] text-sky-200 font-extrabold">22:00 (១០យប់)</button>
+                  <button type="button" onclick="pickAutoCloseTimePreset('22:30')" class="px-2 py-1 rounded-lg bg-bgPanel border border-white/10 hover:border-sky-400 text-[11px] text-cream/80 font-bold">22:30</button>
+                  <button type="button" onclick="pickAutoCloseTimePreset('23:00')" class="px-2 py-1 rounded-lg bg-bgPanel border border-white/10 hover:border-sky-400 text-[11px] text-cream/80 font-bold">23:00</button>
+                </div>
+              </div>
+              <div id="set-tg-autoclose-status" class="text-[11px] text-emerald-300/90 font-semibold">⏳ កំណត់ផ្ញើអូតូរាល់ថ្ងៃ ម៉ោង 22:00</div>
+            </div>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="saveSettings()" class="py-2 rounded-xl bg-goldBright text-bgMain font-bold text-xs hover:opacity-90 transition">
                 💾 រក្សាទុក Telegram
@@ -1930,6 +1953,11 @@
         <button onclick="closeModal('modal-shift')" class="text-cream/60 hover:text-white text-lg">✕</button>
       </div>
 
+      <div id="shift-autoclose-banner" class="mb-3 px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span id="shift-autoclose-banner-text" class="text-sky-200 font-bold">⏰ បិទបញ្ជីអូតូប្រចាំថ្ងៃ៖ ម៉ោង 22:00 (បើក)</span>
+        <span class="text-cream/60">កែម៉ោងបានក្នុង ⚙️ ការកំណត់</span>
+      </div>
+
       <!-- Cashier Name, Opening Cash Float & Actual Cash Count -->
       <div class="bg-bgPanel rounded-xl p-3 border border-white/10 mb-3 flex flex-col gap-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -2098,7 +2126,7 @@
       </div>
       <p id="dpin-msg" class="text-xs text-cream/75 mb-2.5 leading-relaxed"></p>
       <div id="dpin-reason-presets-wrap" class="hidden mb-2">
-        <div class="text-[11px] font-bold text-amber-300 mb-1.5">👆 ចុចរើសមូលហេតុ ១ ចុច (មិនបាច់វាយអក្សរ)៖</div>
+        <div class="text-[11px] font-bold text-amber-300 mb-1.5">👆 ចុចរើសមូលហេតុ ១ ចុច (ចាំបាច់ • មិនបាច់វាយអក្សរ)៖</div>
         <div id="dpin-reason-presets" class="flex flex-wrap gap-1.5"></div>
       </div>
       <input id="dpin-reason" type="text" oninput="syncDeletePinPresetHighlight()" placeholder="មូលហេតុផ្សេងទៀត (មិនបាច់វាយក៏បាន)..." class="hidden w-full bg-bgPanel border border-white/15 rounded-xl px-3 py-2 text-xs text-cream mb-2.5 focus:outline-none focus:border-gold" />
@@ -2263,6 +2291,10 @@
       },
       telegramToken: '',
       telegramChatId: '',
+      autoCloseTelegramEnabled: true,
+      autoCloseTelegramTime: '22:00',
+      lastAutoCloseSentDate: '',
+      lastAutoCloseSentAt: '',
       shiftFloatUsd: 0,
       shiftFloatKhr: 0,
       shiftStaffName: '',
@@ -2658,7 +2690,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 75;
+    const APP_VERSION_NUM = 78;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2803,7 +2835,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=75', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=78', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3662,14 +3694,38 @@
             saveState(true, tbl.id, false);
             renderCart();
             renderInlineTableStrip();
+            const remAfterAd = calcCartTotals(tbl.items, true, tbl).total;
+            const minsAd = getMinutesSinceKitchenSent([bowl]);
             if (wasSentBowl) {
               if (typeof dispatchVoidTicketsToPrinters === 'function') {
                 await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
               }
-              notifyOwnerTelegramSilent(`❌ ដកគ្រឿងថែមក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+              sendSmartVoidTelegramAlert({
+                actionType: 'VOID_ADDON',
+                tableName: tbl.name,
+                pinRole,
+                afterKitchen: true,
+                afterBillPrinted: wasBillPrinted,
+                amount: lostAmt,
+                tableRemaining: remAfterAd,
+                minutesSinceSent: minsAd,
+                items: [{ name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty }],
+                reason
+              });
             } else if (wasBillPrinted) {
-              notifyOwnerTelegramSilent(`🚨 ដកគ្រឿងថែមក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
-              showToast(`🚨 បានដក "${ad.name}" ក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+              sendSmartVoidTelegramAlert({
+                actionType: 'VOID_ADDON',
+                tableName: tbl.name,
+                pinRole,
+                afterKitchen: false,
+                afterBillPrinted: true,
+                amount: lostAmt,
+                tableRemaining: remAfterAd,
+                minutesSinceSent: minsAd,
+                items: [{ name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty }],
+                reason
+              });
+              showToast(`🚨 បានដក "${ad.name}" ក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!`, 'info');
             } else {
               showToast(`🗑️ បានដក "${ad.name}" ចេញ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
             }
@@ -3719,14 +3775,38 @@
           saveState(true, tbl.id, false);
           renderCart();
           renderInlineTableStrip();
+          const remAfterRemAd = calcCartTotals(tbl.items, true, tbl).total;
+          const minsRemAd = getMinutesSinceKitchenSent([bowl]);
           if (wasSentBowl) {
             if (typeof dispatchVoidTicketsToPrinters === 'function') {
               await dispatchVoidTicketsToPrinters(tbl.name, [voidAddon], reason);
             }
-            notifyOwnerTelegramSilent(`❌ លុបគ្រឿងថែមក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+            sendSmartVoidTelegramAlert({
+              actionType: 'VOID_ADDON',
+              tableName: tbl.name,
+              pinRole,
+              afterKitchen: true,
+              afterBillPrinted: wasBillPrinted,
+              amount: lostAmt,
+              tableRemaining: remAfterRemAd,
+              minutesSinceSent: minsRemAd,
+              items: [{ name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty }],
+              reason
+            });
           } else if (wasBillPrinted) {
-            notifyOwnerTelegramSilent(`🚨 លុបគ្រឿងថែមក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${tbl.name}\n➕ គ្រឿងថែម: ${ad.name} ×${removedAdQty} (-${fmtUSD(lostAmt)})\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
-            showToast(`🚨 បានលុប "${ad.name}" ក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+            sendSmartVoidTelegramAlert({
+              actionType: 'VOID_ADDON',
+              tableName: tbl.name,
+              pinRole,
+              afterKitchen: false,
+              afterBillPrinted: true,
+              amount: lostAmt,
+              tableRemaining: remAfterRemAd,
+              minutesSinceSent: minsRemAd,
+              items: [{ name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty }],
+              reason
+            });
+            showToast(`🚨 បានលុប "${ad.name}" ក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!`, 'info');
           } else {
             showToast(`🗑️ បានលុប "${ad.name}" ចេញ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
           }
@@ -3954,9 +4034,178 @@
       'ភ្ញៀវដូរមុខម្ហូប',
       'ភ្ញៀវលុបចោល',
       'អស់ស្តុក / យូរពេក',
-      'ធ្វើខុស / ខុសកម្រិតហឹរ'
+      'ធ្វើខុស / ខុសកម្រិតហឹរ',
+      '🧪 តេស្តប្រព័ន្ធ (Test)'
     ];
     window.VOID_REASON_PRESETS = VOID_REASON_PRESETS;
+
+    function getMinutesSinceKitchenSent(itemsList) {
+      let earliest = 0;
+      (Array.isArray(itemsList) ? itemsList : []).forEach(it => {
+        const ts = Number(it && it.sentAt) || 0;
+        if (ts > 0 && (!earliest || ts < earliest)) earliest = ts;
+      });
+      if (!earliest) return null;
+      return Math.max(0, Math.floor((Date.now() - earliest) / 60000));
+    }
+
+    function countTodayKitchenVoids() {
+      const todayIso = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate() : new Date().toISOString().slice(0, 10);
+      return (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(lg => {
+        if (!lg || String(lg.category || '').toUpperCase() !== 'VOID') return false;
+        if (!lg.afterKitchen && !lg.afterBillPrinted) return false;
+        if (/តេស្ត|\btest\b/i.test(String(lg.reason || ''))) return false;
+        const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(lg.date || lg.timestamp) : String(lg.date || '').slice(0, 10);
+        return d === todayIso;
+      }).length;
+    }
+
+    function evaluateVoidFraudRisk(opts) {
+      const cleanReason = String((opts && opts.reason) || '').trim();
+      const isTest = /តេស្ត|\btest\b/i.test(cleanReason);
+      // Never spam Telegram for Test runs (still saved silently in Audit Log)
+      if (isTest) return { shouldSend: false, riskLevel: 'TEST', riskLabel: 'តេស្តប្រព័ន្ធ' };
+
+      const isPaidInvoice = Boolean(opts && opts.isPaidInvoice);
+      const afterBillPrinted = Boolean(opts && opts.afterBillPrinted);
+      const afterKitchen = Boolean(opts && opts.afterKitchen);
+      const actionType = String((opts && opts.actionType) || 'VOID_ITEM');
+      const amt = Math.max(0, Number(opts && opts.amount) || 0);
+      const minsSinceSent = (typeof (opts && opts.minutesSinceSent) === 'number') ? opts.minutesSinceSent : null;
+      const todayVoidCount = countTodayKitchenVoids();
+
+      // 1. Deleted an already-paid invoice (direct revenue loss)
+      if (isPaidInvoice) {
+        return { shouldSend: true, riskLevel: 'CRITICAL', riskLabel: 'លុបវិក្កយបត្រគិតលុយរួច (ដកពីចំណូលពិត)' };
+      }
+      // 2. Deleted after Check Bill was already printed for customer (classic pocket-the-difference fraud)
+      if (afterBillPrinted) {
+        return { shouldSend: true, riskLevel: 'HIGH', riskLabel: 'ដកមុខម្ហូបក្រោយព្រីនបុងភ្ញៀវ (Check Bill រួច)' };
+      }
+      // 3. Deleted >= 10 minutes after kitchen started cooking (food likely already served/eaten)
+      if (afterKitchen && minsSinceSent !== null && minsSinceSent >= 10) {
+        return { shouldSend: true, riskLevel: 'HIGH', riskLabel: `ដកមុខម្ហូបក្រោយផ្ញើចុងភៅយូរ (${minsSinceSent} នាទីមុន)` };
+      }
+      // 4. Whole-table void after sending to kitchen (multiple items or high amount)
+      if (afterKitchen && actionType === 'VOID_TABLE') {
+        return { shouldSend: true, riskLevel: 'HIGH', riskLabel: 'លុបតុទាំងមូលក្រោយផ្ញើចុងភៅរួច' };
+      }
+      // 5. Large amount void (>= $8.00) after kitchen
+      if (afterKitchen && amt >= 8) {
+        return { shouldSend: true, riskLevel: 'HIGH', riskLabel: `ដកមុខម្ហូបទឹកប្រាក់ធំ (${fmtUSD(amt)}) ក្រោយផ្ញើចុងភៅ` };
+      }
+      // 6. Frequent kitchen voids (>= 3 times in a single day)
+      if (afterKitchen && todayVoidCount >= 3) {
+        return { shouldSend: true, riskLevel: 'MEDIUM', riskLabel: `កំណត់ត្រាដកមុខម្ហូបញឹកញាប់ (លើកទី ${todayVoidCount} ថ្ងៃនេះ)` };
+      }
+
+      // Innocent quick correction (< 10 mins after kitchen, small item, before Check Bill) -> Audit Log only!
+      return { shouldSend: false, riskLevel: 'LOW', riskLabel: 'កែ/ដកភ្លាមៗ (កត់ក្នុង Audit Log)' };
+    }
+
+    function formatVoidTelegramAlert(opts) {
+      const {
+        actionType = 'VOID_ITEM',
+        tableName = '',
+        pinRole = 'VOID_PIN',
+        afterKitchen = false,
+        afterBillPrinted = false,
+        amount = 0,
+        tableRemaining = null,
+        minutesSinceSent = null,
+        items = [],
+        reason = '',
+        isPaidInvoice = false,
+        invoiceId = '',
+        paymentMethod = '',
+        riskInfo = null
+      } = opts || {};
+
+      const risk = riskInfo || evaluateVoidFraudRisk(opts || {});
+      const shopName = String((state.settings && state.settings.shopName) || 'WuKong').trim();
+      const cleanTable = String(tableName || 'មិនស្គាល់តុ').trim();
+      const cleanReason = String(reason || '').trim();
+
+      const groupedMap = new Map();
+      let totalQty = 0;
+      (Array.isArray(items) ? items : []).forEach(it => {
+        if (!it) return;
+        const q = Math.max(1, Number(it.qty) || 1);
+        totalQty += q;
+        const baseName = String(it.name || 'មុខម្ហូប').trim();
+        const noteStr = (items.length === 1 && it.note) ? ` (${String(it.note).trim()})` : '';
+        const key = baseName + noteStr;
+        groupedMap.set(key, (groupedMap.get(key) || 0) + q);
+      });
+      const distinctCount = groupedMap.size;
+
+      const icon = (risk.riskLevel === 'CRITICAL' || afterBillPrinted) ? '🚨' : '⚠️';
+      const header = `${icon} ${risk.riskLabel}`;
+
+      const actorText = pinRole === 'ADMIN_PIN'
+        ? 'Admin (Admin PIN)'
+        : 'បុគ្គលិក (Void PIN)';
+
+      const statusParts = [];
+      if (isPaidInvoice) {
+        statusParts.push(`បុងគិតលុយរួច${paymentMethod ? ' (' + paymentMethod + ')' : ''}${invoiceId ? ' #' + invoiceId : ''}`);
+      } else {
+        if (afterKitchen) {
+          statusParts.push(minutesSinceSent !== null ? `ផ្ញើចុងភៅរួច (${minutesSinceSent} នាទីមុន)` : 'ផ្ញើចុងភៅរួច');
+        }
+        if (afterBillPrinted) {
+          statusParts.push('ព្រីនបុងភ្ញៀវរួច (Check Bill)');
+        }
+      }
+      const statusText = statusParts.join(' • ') || 'តុនៅបើក';
+
+      const amtVal = Math.max(0, Number(amount) || 0);
+      let amtLine = '';
+      if (isPaidInvoice) {
+        amtLine = `💰 ទឹកប្រាក់ដកពីចំណូល៖ -${fmtUSD(amtVal)}`;
+      } else if (typeof tableRemaining === 'number' && !isNaN(tableRemaining)) {
+        const remVal = Math.max(0, Number(tableRemaining) || 0);
+        const beforeVal = remVal + amtVal;
+        amtLine = `💰 ទឹកប្រាក់តុ៖ ${fmtUSD(beforeVal)} ➔ នៅសល់ ${fmtUSD(remVal)} (ដកចេញ ${fmtUSD(amtVal)})`;
+      } else {
+        amtLine = `💰 ទឹកប្រាក់ដែលដក៖ ${fmtUSD(amtVal)}`;
+      }
+
+      const bulletLines = [];
+      let shown = 0;
+      for (const [k, q] of groupedMap.entries()) {
+        if (shown >= 12) {
+          bulletLines.push(`• ... និង ${distinctCount - shown} មុខទៀត`);
+          break;
+        }
+        bulletLines.push(`• ${k} ×${q}`);
+        shown++;
+      }
+
+      const lines = [
+        header,
+        `🏪 ហាង៖ ${shopName} • 🪑 ${cleanTable}`,
+        `👤 អ្នកធ្វើ៖ ${actorText}`,
+        `📌 ដានសំខាន់៖ ${statusText}`,
+        amtLine
+      ];
+      if (bulletLines.length) {
+        lines.push(`📋 បញ្ជី (${totalQty} ចាន/មុខ)៖`);
+        lines.push(bulletLines.join('\n'));
+      }
+      lines.push(`📝 មូលហេតុ៖ ${cleanReason || 'មិនបានបញ្ជាក់'}`);
+      return lines.join('\n');
+    }
+
+    function sendSmartVoidTelegramAlert(opts) {
+      const risk = evaluateVoidFraudRisk(opts || {});
+      if (!risk.shouldSend) return false;
+      const msg = formatVoidTelegramAlert({ ...(opts || {}), riskInfo: risk });
+      notifyOwnerTelegramSilent(msg);
+      return true;
+    }
+    window.formatVoidTelegramAlert = formatVoidTelegramAlert;
+    window.sendSmartVoidTelegramAlert = sendSmartVoidTelegramAlert;
 
     function renderDeletePinReasonPresets() {
       const box = document.getElementById('dpin-reason-presets');
@@ -3978,6 +4227,8 @@
       if (!rInp) return;
       playSoftClick();
       rInp.value = (rInp.value.trim() === txt) ? '' : txt;
+      const errEl = document.getElementById('dpin-error');
+      if (errEl && rInp.value.trim()) errEl.classList.add('hidden');
       renderDeletePinReasonPresets();
     }
 
@@ -4031,9 +4282,11 @@
 
     let pendingDeletePinCallback = null;
     let pendingDeletePinScope = 'VOID';
+    let pendingDeletePinShowReason = true;
     function openDeletePinModal({ title, msg, showReason = true, pinScope = 'VOID', onApproved }) {
       pendingDeletePinCallback = onApproved;
       pendingDeletePinScope = pinScope || 'VOID';
+      pendingDeletePinShowReason = Boolean(showReason);
       document.getElementById('dpin-title').textContent = title || (pendingDeletePinScope === 'ADMIN' ? '👑 បញ្ចូល Admin PIN' : '❌ បញ្ចូលលេខកូដលុបមី (Void PIN)');
       document.getElementById('dpin-msg').textContent = msg || 'តម្រូវឱ្យបញ្ចូលលេខកូដសម្ងាត់មុនពេលលុប។';
       const pWrap = document.getElementById('dpin-reason-presets-wrap');
@@ -4066,6 +4319,15 @@
       const pInp = document.getElementById('dpin-input');
       const rInp = document.getElementById('dpin-reason');
       const errEl = document.getElementById('dpin-error');
+      const reason = (rInp ? rInp.value : '').trim();
+      if (pendingDeletePinShowReason && !reason) {
+        if (errEl) {
+          errEl.textContent = '⚠️ សូមចុចរើសមូលហេតុ ១ ខាងលើជាមុនសិន (មិនបាច់វាយអក្សរទេ)!';
+          errEl.classList.remove('hidden');
+        }
+        showToast('⚠️ សូមចុចរើសមូលហេតុ ១ ខាងលើជាមុនសិន!', 'error');
+        return;
+      }
       const entered = (pInp ? pInp.value : '').trim();
       const res = pendingDeletePinScope === 'ADMIN'
         ? await AdminAuth.verifyPinOnly(entered)
@@ -4078,7 +4340,6 @@
         if (pInp) { pInp.value = ''; pInp.focus(); }
         return;
       }
-      const reason = (rInp ? rInp.value : '').trim();
       playSoftClick();
       const cb = pendingDeletePinCallback;
       pendingDeletePinCallback = null;
@@ -4129,15 +4390,39 @@
             renderCart();
             renderInlineTableStrip();
             renderBadges();
+            const remAfterItem = calcCartTotals(table.items, true, table).total;
+            const minsItem = getMinutesSinceKitchenSent([snapshotItem]);
             if (actualVoidSent > 0) {
               const kitchenVoidItem = { ...snapshotItem, qty: actualVoidSent };
               if (typeof dispatchVoidTicketsToPrinters === 'function') {
                 await dispatchVoidTicketsToPrinters(table.name, [kitchenVoidItem], reason);
               }
-              notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូបក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${actualVoidSent} (-${fmtUSD(lostAmount)})${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+              sendSmartVoidTelegramAlert({
+                actionType: 'VOID_ITEM',
+                tableName: table.name,
+                pinRole,
+                afterKitchen: true,
+                afterBillPrinted: wasBillPrinted,
+                amount: lostAmount,
+                tableRemaining: remAfterItem,
+                minutesSinceSent: minsItem,
+                items: [{ name: snapshotItem.name, qty: actualVoidSent, note: snapshotItem.note || '' }],
+                reason
+              });
             } else if (wasBillPrinted) {
-              notifyOwnerTelegramSilent(`🚨 លុបមុខម្ហូបក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n🍜 មុខម្ហូប: ${snapshotItem.name} ×${removedQty} (-${fmtUSD(lostAmount)})${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
-              showToast(`🚨 បានដក "${snapshotItem.name}" ×${removedQty} ក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+              sendSmartVoidTelegramAlert({
+                actionType: 'VOID_ITEM',
+                tableName: table.name,
+                pinRole,
+                afterKitchen: false,
+                afterBillPrinted: true,
+                amount: lostAmount,
+                tableRemaining: remAfterItem,
+                minutesSinceSent: minsItem,
+                items: [{ name: snapshotItem.name, qty: removedQty, note: snapshotItem.note || '' }],
+                reason
+              });
+              showToast(`🚨 បានដក "${snapshotItem.name}" ×${removedQty} ក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!`, 'info');
             } else {
               showToast(`🗑️ បានដក "${snapshotItem.name}" ×${removedQty} ចេញពីកន្ត្រក (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
             }
@@ -4594,16 +4879,39 @@
           renderCart();
           renderInlineTableStrip();
           renderBadges();
+          const minsTable = getMinutesSinceKitchenSent(sentItemsForVoid);
           if (anyWasSent) {
             showToast('🗑️ បានលុបកន្ត្រកតុ និងព្រីនបុងឈូតចោលរួចរាល់', 'info');
             if (typeof dispatchVoidTicketsToPrinters === 'function') {
               await dispatchVoidTicketsToPrinters(table.name, sentItemsForVoid, reason || 'លុបតុទាំងមូល');
             }
-            const sentSummary = sentItemsForVoid.map(i => `${i.name} ×${i.qty}`).join(', ');
-            notifyOwnerTelegramSilent(`❌ លុបកន្ត្រកតុទាំងមូលក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n💰 ទឹកប្រាក់: -${fmtUSD(clearedTotal)}\n📋 មុខម្ហូបផ្ញើផ្ទះបាយ៖ ${sentSummary}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+            const sentVoidTotal = calcCartTotals(sentItemsForVoid, false).total;
+            sendSmartVoidTelegramAlert({
+              actionType: 'VOID_TABLE',
+              tableName: table.name,
+              pinRole,
+              afterKitchen: true,
+              afterBillPrinted: wasBillPrinted,
+              amount: sentVoidTotal || clearedTotal,
+              tableRemaining: 0,
+              minutesSinceSent: minsTable,
+              items: sentItemsForVoid,
+              reason
+            });
           } else if (wasBillPrinted) {
-            notifyOwnerTelegramSilent(`🚨 លុបកន្ត្រកតុទាំងមូលក្រោយព្រីន Check Bill រួច! (${pinRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🏪 ហាង: ${state.settings.shopName}\n🪑 តុ: ${table.name}\n💰 ទឹកប្រាក់: -${fmtUSD(clearedTotal)}\n📋 មុខម្ហូប៖ ${allSummary}\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
-            showToast('🚨 បានលុបកន្ត្រកតុក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!', 'info');
+            sendSmartVoidTelegramAlert({
+              actionType: snapshotItems.length > 1 ? 'VOID_TABLE' : 'VOID_ITEM',
+              tableName: table.name,
+              pinRole,
+              afterKitchen: false,
+              afterBillPrinted: true,
+              amount: clearedTotal,
+              tableRemaining: 0,
+              minutesSinceSent: minsTable,
+              items: snapshotItems,
+              reason
+            });
+            showToast('🚨 បានលុបកន្ត្រកតុក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!', 'info');
           } else {
             showToast('🗑️ បានលុបកន្ត្រកតុរួចរាល់ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)', 'info');
           }
@@ -5149,6 +5457,7 @@
             });
           }
           it.sentQty = it.qty;
+          if (!it.sentAt) it.sentAt = Date.now();
         }
       });
 
@@ -5910,6 +6219,9 @@
       }
       if (typeof ensureRequiredNoodleAddonsV70 === 'function') ensureRequiredNoodleAddonsV70();
       if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(false);
+      // Scheduled Daily Auto-Close Telegram Report (default 22:00, configurable in Settings)
+      setTimeout(() => { if (typeof checkScheduledAutoCloseTelegram === 'function') checkScheduledAutoCloseTelegram(); }, 10000);
+      setInterval(() => { if (typeof checkScheduledAutoCloseTelegram === 'function') checkScheduledAutoCloseTelegram(); }, 30000);
       if (state.settings && state.settings.enableOnlineQrOrders && typeof fetchOnlineOrders === 'function') fetchOnlineOrders(false);
       if (typeof updateNetworkStatusBanner === 'function') updateNetworkStatusBanner();
 
@@ -5964,6 +6276,7 @@
         showToast('🟢 ភ្ជាប់អ៊ីនធឺណិតវិញហើយ — កំពុង Sync ទិន្នន័យ...', 'info');
         if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(true);
         setTimeout(() => checkRemoteAppVersion(false), 2500);
+        setTimeout(() => { if (typeof checkScheduledAutoCloseTelegram === 'function') checkScheduledAutoCloseTelegram(); }, 5000);
       });
       window.addEventListener('offline', () => {
         if (typeof updateNetworkStatusBanner === 'function') updateNetworkStatusBanner();
@@ -6480,6 +6793,15 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   else if (typeof sInfo.bakongName === 'string') state.settings.bakongName = sInfo.bakongName;
   if (typeof sSet.telegramBotToken === 'string') state.settings.telegramToken = sSet.telegramBotToken;
   if (typeof sSet.telegramChatId === 'string') state.settings.telegramChatId = sSet.telegramChatId;
+  if (typeof sSet.autoCloseTelegramEnabled === 'boolean') state.settings.autoCloseTelegramEnabled = sSet.autoCloseTelegramEnabled;
+  if (typeof sSet.autoCloseTelegramTime === 'string' && /^\d{2}:\d{2}$/.test(sSet.autoCloseTelegramTime.trim())) {
+    state.settings.autoCloseTelegramTime = sSet.autoCloseTelegramTime.trim();
+  }
+  if (typeof sSet.lastAutoCloseSentDate === 'string' && sSet.lastAutoCloseSentDate) {
+    state.settings.lastAutoCloseSentDate = sSet.lastAutoCloseSentDate;
+    try { localStorage.setItem('WUKONG_AUTOCLOSE_SENT_' + BRANCH_ID, sSet.lastAutoCloseSentDate); } catch (_) {}
+  }
+  if (typeof sSet.lastAutoCloseSentAt === 'string') state.settings.lastAutoCloseSentAt = sSet.lastAutoCloseSentAt;
   if (sSet.quickNotePresets && typeof sSet.quickNotePresets === 'object') {
     state.settings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, sSet.quickNotePresets);
   }
@@ -10545,7 +10867,19 @@ function voidInvoice(id) {
         afterKitchen: true,
         actor: 'ADMIN_PIN'
       });
-      notifyOwnerTelegramSilent(`🗑️ លុបវិក្កយបត្រ #${targetInv.id} (${targetInv.tableName}) — ទឹកប្រាក់ ${fmtUSD(targetInv.total)}`);
+      sendSmartVoidTelegramAlert({
+        actionType: 'VOID_INVOICE',
+        tableName: targetInv.tableName || 'បុងលក់',
+        pinRole: 'ADMIN_PIN',
+        afterKitchen: true,
+        afterBillPrinted: true,
+        amount: Number(targetInv.total) || 0,
+        items: Array.isArray(targetInv.items) ? targetInv.items : [],
+        reason: 'លុបវិក្កយបត្រគិតលុយរួច (Admin)',
+        isPaidInvoice: true,
+        invoiceId: targetInv.dailyNo || targetInv.id,
+        paymentMethod: targetInv.paymentMethod || 'CASH'
+      });
     }
     showToast('🗑️ បានលុបវិក្កយបត្រទាំងក្នុងម៉ាស៊ីន និង Cloud រួចរាល់', 'info');
   });
@@ -10582,8 +10916,10 @@ function computeTodayShiftStats() {
   });
   const totalExp = nExp + hExp;
   const rate = state.settings.exchangeRate || 4000;
-  const floatUsd = Math.max(0, parseFloat(document.getElementById('shift-float-usd')?.value) || 0);
-  const floatKhr = Math.max(0, parseFloat(document.getElementById('shift-float-khr')?.value) || 0);
+  const floatUsdEl = document.getElementById('shift-float-usd');
+  const floatKhrEl = document.getElementById('shift-float-khr');
+  const floatUsd = Math.max(0, parseFloat((floatUsdEl && floatUsdEl.value !== '') ? floatUsdEl.value : (state.settings.shiftFloatUsd || 0)) || 0);
+  const floatKhr = Math.max(0, parseFloat((floatKhrEl && floatKhrEl.value !== '') ? floatKhrEl.value : (state.settings.shiftFloatKhr || 0)) || 0);
   const openingFloatUsd = Number((floatUsd + floatKhr / rate).toFixed(2));
   // Only deduct CASH expenses from the physical cash drawer (ABA expenses don't leave the cash drawer!)
   const expectedDrawerCash = Math.max(0, Number((openingFloatUsd + cashRev - cashExp).toFixed(2)));
@@ -10675,6 +11011,7 @@ function openShiftCloseModal() {
       rebuildShiftReportText();
     });
   }
+  if (typeof updateAutoCloseStatusUI === 'function') updateAutoCloseStatusUI();
   rebuildShiftReportText();
   openModal('modal-shift');
 }
@@ -10720,6 +11057,230 @@ async function sendShiftTelegram() {
     clearTimeout(tgTimer);
     ui.isSendingTelegram = false;
     if (btn) { btn.disabled = false; btn.textContent = '✈️ ផ្ញើ Telegram'; }
+  }
+}
+
+// ==================== SCHEDULED AUTO-CLOSE DAILY TELEGRAM REPORT (DEFAULT 22:00) ====================
+function normalizeAutoCloseTime(raw) {
+  const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return '22:00';
+  const hh = Math.max(0, Math.min(23, parseInt(m[1], 10)));
+  const mm = Math.max(0, Math.min(59, parseInt(m[2], 10)));
+  return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+
+function parseHHMMToMinutes(hhmm) {
+  const norm = normalizeAutoCloseTime(hhmm);
+  const [h, m] = norm.split(':').map(n => parseInt(n, 10));
+  return h * 60 + m;
+}
+
+function maybeResetTodayAutoCloseIfFuture(newTimeStr) {
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const targetMins = parseHHMMToMinutes(newTimeStr);
+  const todayIso = getLocalIsoDate();
+  if (targetMins > nowMins) {
+    if (state.settings.lastAutoCloseSentDate === todayIso) {
+      state.settings.lastAutoCloseSentDate = '';
+      state.settings.lastAutoCloseSentAt = '';
+    }
+    try {
+      const k = 'WUKONG_AUTOCLOSE_SENT_' + BRANCH_ID;
+      if (localStorage.getItem(k) === todayIso) localStorage.removeItem(k);
+    } catch (_) {}
+  }
+}
+
+function updateAutoCloseStatusUI() {
+  const enabled = state.settings.autoCloseTelegramEnabled !== false;
+  const hhmm = normalizeAutoCloseTime(state.settings.autoCloseTelegramTime);
+  const todayIso = getLocalIsoDate();
+  let localSentDate = '';
+  try { localSentDate = localStorage.getItem('WUKONG_AUTOCLOSE_SENT_' + BRANCH_ID) || ''; } catch (_) {}
+  const sentToday = (state.settings.lastAutoCloseSentDate === todayIso) || (localSentDate === todayIso);
+  const sentAt = state.settings.lastAutoCloseSentAt || hhmm;
+
+  const setStatusEl = document.getElementById('set-tg-autoclose-status');
+  if (setStatusEl) {
+    if (!enabled) {
+      setStatusEl.textContent = '⏸️ បានបិទការផ្ញើបិទបញ្ជីអូតូ (ផ្ញើតែពេលចុចដោយដៃ)';
+      setStatusEl.className = 'text-[11px] text-cream/55 font-semibold';
+    } else if (sentToday) {
+      setStatusEl.textContent = `✅ ថ្ងៃនេះបានផ្ញើរបាយការណ៍បិទបញ្ជីអូតូរួចហើយ (ម៉ោង ${sentAt}) • ស្អែកផ្ញើម៉ោង ${hhmm}`;
+      setStatusEl.className = 'text-[11px] text-emerald-300 font-bold';
+    } else {
+      setStatusEl.textContent = `⏳ កំពុងបើក — នឹងផ្ញើរបាយការណ៍បិទបញ្ជីអូតូថ្ងៃនេះ ម៉ោង ${hhmm} (លើកុំព្យូទ័រ Cashier)`;
+      setStatusEl.className = 'text-[11px] text-sky-300 font-semibold';
+    }
+  }
+
+  const modalBannerTxt = document.getElementById('shift-autoclose-banner-text');
+  if (modalBannerTxt) {
+    if (!enabled) {
+      modalBannerTxt.textContent = '⏸️ បិទបញ្ជីអូតូ Telegram៖ កំពុងបិទ';
+    } else if (sentToday) {
+      modalBannerTxt.textContent = `✅ បិទបញ្ជីអូតូ Telegram៖ បានផ្ញើរួចហើយថ្ងៃនេះ (${sentAt}) • កំណត់ម៉ោង ${hhmm}`;
+    } else {
+      modalBannerTxt.textContent = `⏰ បិទបញ្ជីអូតូប្រចាំថ្ងៃ៖ ម៉ោង ${hhmm} (បើក)`;
+    }
+  }
+}
+
+function pickAutoCloseTimePreset(hhmm) {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែម៉ោងផ្ញើអូតូ!', 'error');
+  const inp = document.getElementById('set-tg-autoclose-time');
+  const tog = document.getElementById('set-tg-autoclose-on');
+  if (inp) inp.value = normalizeAutoCloseTime(hhmm);
+  if (tog) tog.checked = true;
+  onAutoCloseScheduleChange();
+}
+
+function onAutoCloseScheduleChange() {
+  if (!AdminAuth.isUnlocked()) {
+    renderSettings();
+    return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែការកំណត់!', 'error');
+  }
+  const tog = document.getElementById('set-tg-autoclose-on');
+  const inp = document.getElementById('set-tg-autoclose-time');
+  const enabled = tog ? Boolean(tog.checked) : true;
+  const nextTime = normalizeAutoCloseTime(inp ? inp.value : state.settings.autoCloseTelegramTime);
+  state.settings.autoCloseTelegramEnabled = enabled;
+  state.settings.autoCloseTelegramTime = nextTime;
+  if (inp) inp.value = nextTime;
+  if (enabled) maybeResetTodayAutoCloseIfFuture(nextTime);
+  saveState(false);
+  pushAllSettingsToCloud();
+  updateAutoCloseStatusUI();
+  showToast(enabled ? `⏰ បានកំណត់ផ្ញើរបាយការណ៍បិទបញ្ជីអូតូរាល់ថ្ងៃ ម៉ោង ${nextTime}!` : '⏸️ បានបិទការផ្ញើបិទបញ្ជីអូតូ!', 'success');
+}
+
+function buildAutoCloseDailyReportText(scheduledHHMM) {
+  const s = computeTodayShiftStats();
+  const today = new Date().toLocaleDateString('en-GB');
+  const nowTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const staffName = String(state.settings.shiftStaffName || '').trim();
+
+  const openTables = (Array.isArray(state.tables) ? state.tables : []).filter(t => Array.isArray(t.items) && t.items.length > 0);
+  const openTablesTotal = openTables.reduce((sum, t) => sum + calcCartTotals(t.items, true, t).total, 0);
+  const openTablesNames = openTables.slice(0, 6).map(t => t.name).join(', ') + (openTables.length > 6 ? ` (+${openTables.length - 6})` : '');
+
+  const lines = [
+    `⏰ បិទបញ្ជីប្រចាំថ្ងៃអូតូ (${scheduledHHMM}) — ${state.settings.shopName}`,
+    `📅 ថ្ងៃទី: ${today} ម៉ោង ${nowTime} (${BRANCH_ID})`,
+    staffName ? `👤 បុគ្គលិកប្រចាំវេន: ${staffName}` : '',
+    `────────────────────`,
+    `🌶️ ហាងមីហឹរ (Spicy Noodles):`,
+    `  • ចំណូល: ${fmtUSD(s.nRev)} (${s.nOrders} បុង)`,
+    `  • ចំណាយ: ${fmtUSD(s.nExp)}`,
+    `  • ចំណេញសុទ្ធ: ${fmtUSD(s.nProfit)}`,
+    ``,
+    `🍲 ហាង Hot Pot (ហតផត):`,
+    `  • ចំណូល: ${fmtUSD(s.hRev)} (${s.hOrders} បុង)`,
+    `  • ចំណាយ: ${fmtUSD(s.hExp)}`,
+    `  • ចំណេញសុទ្ធ: ${fmtUSD(s.hProfit)}`,
+    `────────────────────`,
+    `🏆 សរុបទាំង ២ ហាង (${s.totalOrders} បុង):`,
+    `  • ចំណូលសរុប: ${fmtUSD(s.totalRev)} (${fmtKHR(s.totalRev)})`,
+    `  • សាច់ប្រាក់: ${fmtUSD(s.cashRev)} | ABA: ${fmtUSD(s.abaRev)}`,
+    `  • ចំណាយសរុប: ${fmtUSD(s.totalExp)} (សាច់ប្រាក់ ${fmtUSD(s.cashExp)} | ABA ${fmtUSD(s.abaExp)})`,
+    s.openingFloatUsd > 0 ? `  • លុយអាប់ដើមថត: ${fmtUSD(s.openingFloatUsd)}` : '',
+    `  • សាច់ប្រាក់ត្រូវសល់ក្នុងថត: ${fmtUSD(s.expectedDrawerCash)}`,
+    openTables.length > 0 ? `⚠️ តុនៅបើកមិនទាន់បិទ៖ ${openTables.length} តុ (${fmtUSD(openTablesTotal)}) — ${openTablesNames}` : `✅ គ្រប់តុទាំងអស់ត្រូវបានបិទស្អាត (0 តុនៅសល់)`,
+    (() => {
+      const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
+      if (!aud) return '';
+      const parts = [];
+      if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើចុងភៅ]` : ''}`);
+      if (aud.voidInvCount > 0) parts.push(`  • 🗑️ លុបវិក្កយបត្រ: ${aud.voidInvCount} បុង (${fmtUSD(aud.voidInvAmount)})`);
+      if (aud.discountAmount > 0) parts.push(`  • 🏷️ បញ្ចុះតម្លៃសរុប: ${fmtUSD(aud.discountAmount)} (${aud.discountCount} បុង)`);
+      return parts.length ? (`────────────────────\n📜 សង្ខេបប្រវត្តិត្រួតពិនិត្យ:\n` + parts.join('\n')) : '';
+    })()
+  ].filter(Boolean);
+
+  return lines.join('\n');
+}
+
+let autoCloseSendInFlight = false;
+async function checkScheduledAutoCloseTelegram() {
+  if (autoCloseSendInFlight) return;
+  if (!state || !state.settings) return;
+  if (state.settings.autoCloseTelegramEnabled === false) return;
+  if (!navigator.onLine) return;
+
+  const token = String(state.settings.telegramToken || '').trim();
+  const chatId = String(state.settings.telegramChatId || '').trim();
+  if (!token || !chatId) return;
+
+  // Run automatically on Cashier PC / Print Host only (prevents multiple staff phones from sending duplicates!)
+  const env = (typeof isRunningInNativeApp === 'function') ? isRunningInNativeApp() : { isElectron: false };
+  const devPrefs = (typeof getLocalDevicePrefs === 'function') ? getLocalDevicePrefs() : {};
+  const isMobile = (typeof isMobileOrApkDevice === 'function') ? isMobileOrApkDevice() : false;
+  const isEligibleHost = Boolean(env.isElectron || devPrefs.isPrintHost || !isMobile);
+  if (!isEligibleHost) return;
+
+  const todayIso = getLocalIsoDate();
+  const localKey = 'WUKONG_AUTOCLOSE_SENT_' + BRANCH_ID;
+  let localSent = '';
+  try { localSent = localStorage.getItem(localKey) || ''; } catch (_) {}
+  if (localSent === todayIso || state.settings.lastAutoCloseSentDate === todayIso) return;
+
+  const targetHHMM = normalizeAutoCloseTime(state.settings.autoCloseTelegramTime);
+  const targetMins = parseHHMMToMinutes(targetHHMM);
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  if (nowMins < targetMins) return;
+
+  autoCloseSendInFlight = true;
+  try {
+    // Pull latest Cloud orders/expenses + check if another PC already sent today's auto-close report
+    if (sb && typeof syncWuKongCloudData === 'function' && (Date.now() - (ui.lastCloudSyncTs || 0)) > 25000) {
+      await syncWuKongCloudData(false, 'auto').catch(() => {});
+      if (state.settings.lastAutoCloseSentDate === todayIso) {
+        try { localStorage.setItem(localKey, todayIso); } catch (_) {}
+        updateAutoCloseStatusUI();
+        return;
+      }
+    }
+
+    const reportText = buildAutoCloseDailyReportText(targetHHMM);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: reportText }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (res && res.ok) {
+        const sentAtStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        state.settings.lastAutoCloseSentDate = todayIso;
+        state.settings.lastAutoCloseSentAt = sentAtStr;
+        try { localStorage.setItem(localKey, todayIso); } catch (_) {}
+        saveState(false);
+        if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+        if (typeof recordAuditLog === 'function') {
+          const st = computeTodayShiftStats();
+          recordAuditLog({
+            category: 'BILL',
+            action: 'AUTO_CLOSE_TG',
+            title: `⏰ បិទបញ្ជីអូតូប្រចាំថ្ងៃ (${targetHHMM})`,
+            target: BRANCH_ID,
+            details: `ផ្ញើរបាយការណ៍ចូល Telegram អូតូ • ចំណូលសរុប ${fmtUSD(st.totalRev)} (${st.totalOrders} បុង)`,
+            amount: st.totalRev,
+            actor: 'SYSTEM_AUTO'
+          });
+        }
+        updateAutoCloseStatusUI();
+        showToast(`⏰ បានផ្ញើរបាយការណ៍បិទបញ្ជីប្រចាំថ្ងៃ (${targetHHMM}) ចូល Telegram អូតូរួចរាល់!`, 'success');
+      }
+    } catch (_) {
+      clearTimeout(timer);
+    }
+  } finally {
+    autoCloseSendInFlight = false;
   }
 }
 
@@ -11852,6 +12413,10 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     soldOutIds2in1: Array.isArray(state.settings.soldOutIds) ? state.settings.soldOutIds : [],
     telegramBotToken: state.settings.telegramToken,
     telegramChatId: state.settings.telegramChatId,
+    autoCloseTelegramEnabled: state.settings.autoCloseTelegramEnabled !== false,
+    autoCloseTelegramTime: normalizeAutoCloseTime(state.settings.autoCloseTelegramTime),
+    lastAutoCloseSentDate: String(state.settings.lastAutoCloseSentDate || ''),
+    lastAutoCloseSentAt: String(state.settings.lastAutoCloseSentAt || ''),
     enableKhrQuickNotes: state.settings.enableKhrQuickNotes !== false,
     enableKitchenDisplay: Boolean(state.settings.enableKitchenDisplay),
     enableKitchenTimer: state.settings.enableKitchenTimer !== false,
@@ -11946,6 +12511,11 @@ function renderSettings() {
   });
   document.getElementById('set-tg-token').value = s.telegramToken || '';
   document.getElementById('set-tg-chat').value = s.telegramChatId || '';
+  const acOn = document.getElementById('set-tg-autoclose-on');
+  const acTime = document.getElementById('set-tg-autoclose-time');
+  if (acOn) acOn.checked = s.autoCloseTelegramEnabled !== false;
+  if (acTime) acTime.value = normalizeAutoCloseTime(s.autoCloseTelegramTime);
+  if (typeof updateAutoCloseStatusUI === 'function') updateAutoCloseStatusUI();
 
   document.getElementById('tog-khr-notes').checked = s.enableKhrQuickNotes !== false;
   const kdTog = document.getElementById('tog-kitchen-display');
@@ -12071,6 +12641,18 @@ async function saveSettings(silent = false) {
   });
   state.settings.telegramToken = document.getElementById('set-tg-token').value.trim();
   state.settings.telegramChatId = document.getElementById('set-tg-chat').value.trim();
+  const acOnEl = document.getElementById('set-tg-autoclose-on');
+  const acTimeEl = document.getElementById('set-tg-autoclose-time');
+  if (acOnEl) state.settings.autoCloseTelegramEnabled = Boolean(acOnEl.checked);
+  if (acTimeEl) {
+    const prevT = normalizeAutoCloseTime(state.settings.autoCloseTelegramTime);
+    const nextT = normalizeAutoCloseTime(acTimeEl.value);
+    state.settings.autoCloseTelegramTime = nextT;
+    if (nextT !== prevT && typeof maybeResetTodayAutoCloseIfFuture === 'function') {
+      maybeResetTodayAutoCloseIfFuture(nextT);
+    }
+  }
+  if (typeof updateAutoCloseStatusUI === 'function') updateAutoCloseStatusUI();
   const parsePresetList = (elId, fallbackArr) => {
     const raw = document.getElementById(elId)?.value || '';
     const arr = raw.split(/[,،]+/).map(x => x.trim()).filter(Boolean);
@@ -13239,7 +13821,7 @@ function importBackupJSON(e) {
     let enteredPin = '';
     let selectedReason = '';
     const reasonPresets = Array.isArray(window.VOID_REASON_PRESETS) ? window.VOID_REASON_PRESETS : [
-      'ចុចច្រឡំមី / ចំនួន', 'ភ្ញៀវដូរមុខម្ហូប', 'ភ្ញៀវលុបចោល', 'អស់ស្តុក / យូរពេក', 'ធ្វើខុស / ខុសកម្រិតហឹរ'
+      'ចុចច្រឡំមី / ចំនួន', 'ភ្ញៀវដូរមុខម្ហូប', 'ភ្ញៀវលុបចោល', 'អស់ស្តុក / យូរពេក', 'ធ្វើខុស / ខុសកម្រិតហឹរ', '🧪 តេស្តប្រព័ន្ធ (Test)'
     ];
 
     function render() {
@@ -13276,7 +13858,7 @@ function importBackupJSON(e) {
           </div>
 
           <div>
-            <div class="text-xs font-bold text-amber-300 mb-1.5">👆 ចុចរើសមូលហេតុ ១ ចុច (មិនបាច់វាយអក្សរ)៖</div>
+            <div class="text-xs font-bold text-amber-300 mb-1.5">👆 ចុចរើសមូលហេតុ ១ ចុច (ចាំបាច់ • មិនបាច់វាយអក្សរ)៖</div>
             <div class="flex flex-wrap gap-1.5 mb-2">
               ${reasonPresets.map(function (rp) {
                 const activeRp = selectedReason === rp;
@@ -13345,6 +13927,11 @@ function importBackupJSON(e) {
           toast('⚠️ សូមជ្រើសមុខម្ហូបយ៉ាងតិច ១ មុខ!', 'error');
           return;
         }
+        const preReason = (modal.body.querySelector('#wk-void-reason').value || '').trim();
+        if (!preReason) {
+          toast('⚠️ សូមចុចរើសមូលហេតុ ១ ខាងលើជាមុនសិន (មិនបាច់វាយអក្សរទេ)!', 'error');
+          return;
+        }
         let usedRole = 'ADMIN_PIN';
         if (!isAdminUnlocked()) {
           const auth = getAdminAuth();
@@ -13398,13 +13985,38 @@ function importBackupJSON(e) {
           } else {
             for (const it of sentToVoid) await sendVoidTicketToStation(ref.tableName, it, reason);
           }
-          if (typeof notifyOwnerTelegramSilent === 'function') {
-            const sentDesc = sentToVoid.map(it => `${it.name} ×${it.qty}`).join(', ');
-            notifyOwnerTelegramSilent(`❌ លុបមុខម្ហូបក្រោយផ្ញើផ្ទះបាយ${wasBillPrinted ? ' + ក្រោយព្រីន Check Bill' : ''} (${usedRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})!\n🪑 តុ: ${ref.tableName}\n💰 ទឹកប្រាក់: -${fmtUSD(totalAmt)}\n🍜 មុខម្ហូប៖ ${sentDesc}${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          const remPro = (typeof calcCartTotals === 'function' && ref.container) ? calcCartTotals(ref.items, true, ref.container).total : null;
+          let earliestPro = 0;
+          sentToVoid.forEach(it => { const ts = Number(it && it.sentAt) || 0; if (ts > 0 && (!earliestPro || ts < earliestPro)) earliestPro = ts; });
+          const minsPro = earliestPro ? Math.max(0, Math.floor((Date.now() - earliestPro) / 60000)) : null;
+          if (typeof window.sendSmartVoidTelegramAlert === 'function') {
+            window.sendSmartVoidTelegramAlert({
+              actionType: (ref.items.length === 0 || sentToVoid.length > 1) ? 'VOID_TABLE' : 'VOID_ITEM',
+              tableName: ref.tableName,
+              pinRole: usedRole,
+              afterKitchen: true,
+              afterBillPrinted: wasBillPrinted,
+              amount: totalAmt,
+              tableRemaining: remPro,
+              minutesSinceSent: minsPro,
+              items: sentToVoid,
+              reason
+            });
           }
         } else if (wasBillPrinted) {
-          if (typeof notifyOwnerTelegramSilent === 'function') {
-            notifyOwnerTelegramSilent(`🚨 លុបមុខម្ហូបក្រោយព្រីន Check Bill រួច! (${usedRole === 'ADMIN_PIN' ? 'Admin PIN' : 'Void PIN'})\n🪑 តុ: ${ref.tableName}\n💰 ទឹកប្រាក់: -${fmtUSD(totalAmt)}\n🍜 មុខម្ហូប៖ ${combinedSummary}\n⚠️ មិនទាន់ផ្ញើផ្ទះបាយ តែបានព្រីនបុងភ្ញៀវ (Check Bill) រួចហើយ!${reason ? '\n📝 មូលហេតុ: ' + reason : ''}`);
+          const remPro2 = (typeof calcCartTotals === 'function' && ref.container) ? calcCartTotals(ref.items, true, ref.container).total : null;
+          if (typeof window.sendSmartVoidTelegramAlert === 'function') {
+            window.sendSmartVoidTelegramAlert({
+              actionType: (ref.items.length === 0 && removedItems.length > 1) ? 'VOID_TABLE' : 'VOID_ITEM',
+              tableName: ref.tableName,
+              pinRole: usedRole,
+              afterKitchen: false,
+              afterBillPrinted: true,
+              amount: totalAmt,
+              tableRemaining: remPro2,
+              items: removedItems,
+              reason
+            });
           }
           toast(`🚨 បានលុប ${removedItems.length} មុខក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
         } else {
@@ -14170,7 +14782,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v75</span>
+          <span>⚡ WuKong POS Pro v78</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
