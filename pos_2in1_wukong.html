@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v78</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v79</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1251,6 +1251,14 @@
                 <div class="text-[11px] text-cream/55">បិទដើម្បីលាក់ QR លើបុង (សន្សំក្រដាស &amp; ព្រីនលឿនជាងមុន) — ក៏អាចចុចប៊ូតុង «📱 QR» លើកន្ត្រកបានដែរ</div>
               </div>
               <input id="tog-receipt-qr" type="checkbox" onchange="toggleFeatureSwitch('showReceiptQr', this.checked)" class="w-5 h-5 accent-sky-400 shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-emerald-400/35 cursor-pointer">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-emerald-300">🔒 ចាក់សោបុងគិតលុយចេញតែម៉ាស៊ីន Cashier (ហាមលោតទៅចុងភៅ)</div>
+                <div class="text-[11px] text-cream/55">ធានាថាបុងគិតលុយ, Check Bill និងបុងបិទវេន ព្រីនចេញតែម៉ាស៊ីន 1. Cashier ប៉ុណ្ណោះ — មិនអាចលោតចូលម៉ាស៊ីន LAN ផ្ទះបាយទេ</div>
+              </div>
+              <input id="tog-lock-cashier-only" type="checkbox" onchange="toggleFeatureSwitch('lockCashierReceiptOnly', this.checked)" class="w-5 h-5 accent-emerald-400 shrink-0" />
             </label>
 
             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-bgPanel border border-red-400/30 cursor-pointer">
@@ -2249,6 +2257,7 @@
       shopName: 'អាហារដ្ឋាន វូកុង · WuKong',
       showReceiptLogo: true,
       showReceiptQr: true,
+      lockCashierReceiptOnly: true,
       autoFallbackCashierOnLanFail: true,
       mergeSamePrinter: true,
       mergeCashierWithKitchen: true,
@@ -2690,7 +2699,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 78;
+    const APP_VERSION_NUM = 79;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2835,7 +2844,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=78', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=79', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3922,6 +3931,7 @@
           const target = seen.get(sig);
           target.qty = (Number(target.qty) || 1) + (Number(it.qty) || 1);
           target.sentQty = (Number(target.sentQty) || 0) + (Number(it.sentQty) || 0);
+          if (it.sentAt && (!target.sentAt || it.sentAt < target.sentAt)) target.sentAt = it.sentAt;
           didMerge = true;
         } else {
           seen.set(sig, it);
@@ -3949,11 +3959,17 @@
         }
       }
       const table = getActiveTable();
-      const existing = table.items.find(i => i.id === menuId && !i.note && !i.isSplitBowl && (!i.addons || !i.addons.length));
-      if (existing) {
+      const existingIdx = table.items.findIndex(i => i.id === menuId && !i.note && !i.isSplitBowl && (!i.addons || !i.addons.length));
+      if (existingIdx >= 0) {
+        const existing = table.items[existingIdx];
         existing.qty += 1;
+        // Move active item to TOP of cart so staff immediately sees it without scrolling
+        if (existingIdx > 0) {
+          table.items.splice(existingIdx, 1);
+          table.items.unshift(existing);
+        }
       } else {
-        table.items.push({
+        table.items.unshift({
           id: item.id,
           name: item.name,
           price: item.price,
@@ -3971,6 +3987,8 @@
       mergeDuplicateCartRows(table);
       saveState(true);
       renderCart();
+      const cartListEl = document.getElementById('cart-items-list');
+      if (cartListEl) cartListEl.scrollTop = 0;
       renderInlineTableStrip();
       renderBadges();
     }
@@ -4452,7 +4470,7 @@
       } else if (it.sentQty > it.qty) {
         it.sentQty = it.qty;
       }
-      table.items.splice(idx + 1, 0, {
+      table.items.unshift({
         ...it,
         qty: 1,
         sentQty: splitSent,
@@ -4464,6 +4482,8 @@
       });
       saveState(true, table.id, false);
       renderCart();
+      const cartListEl = document.getElementById('cart-items-list');
+      if (cartListEl) cartListEl.scrollTop = 0;
       showToast('✂️ បានបំបែកចេញ ១ ចាន/ឆ្នាំង ដើម្បីរើសកម្រិតហឹរ និងគ្រឿងថែមផ្សេងគ្នា!', 'info');
     }
 
@@ -6817,6 +6837,7 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   if (typeof sSet.browserPrintKotFallback === 'boolean') state.settings.browserPrintKotFallback = sSet.browserPrintKotFallback;
   if (typeof sSet.showReceiptLogo === 'boolean') state.settings.showReceiptLogo = sSet.showReceiptLogo;
   if (typeof sSet.showReceiptQr === 'boolean') state.settings.showReceiptQr = sSet.showReceiptQr;
+  if (typeof sSet.lockCashierReceiptOnly === 'boolean') state.settings.lockCashierReceiptOnly = sSet.lockCashierReceiptOnly;
   if (typeof sSet.autoFallbackCashierOnLanFail === 'boolean') state.settings.autoFallbackCashierOnLanFail = sSet.autoFallbackCashierOnLanFail;
   if (typeof sSet.mergeSamePrinter === 'boolean') state.settings.mergeSamePrinter = sSet.mergeSamePrinter;
   if (typeof sSet.mergeCashierWithKitchen === 'boolean') state.settings.mergeCashierWithKitchen = sSet.mergeCashierWithKitchen;
@@ -8628,14 +8649,19 @@ async function handleIncomingCloudPrintJobs(sysObj) {
   const pendingJobs = freshJobs.filter(job => !processedCloudPrintIds.has(job.jobId));
   if (!pendingJobs.length) return;
 
+  // Claim jobIds synchronously BEFORE any await so concurrent Realtime + Polling NEVER print duplicates!
+  pendingJobs.forEach(job => processedCloudPrintIds.add(job.jobId));
+
   if (!ui.bridgeConnected) {
     await checkPrintBridge(false);
   }
-  if (!ui.bridgeConnected) return; // Keep unprocessed so next poll prints once bridge is ready
+  if (!ui.bridgeConnected) {
+    pendingJobs.forEach(job => processedCloudPrintIds.delete(job.jobId));
+    return; // Release so next poll prints once bridge is ready
+  }
 
   const mergeWithCashier = isMergeCashierWithKitchenEnabled();
   for (const job of pendingJobs) {
-    processedCloudPrintIds.add(job.jobId);
     const hasHtml = Boolean(job.html);
     const hasTickets = Array.isArray(job.tickets) && job.tickets.length > 0;
     const groups = hasTickets ? groupKitchenTicketsByPrinter(job.tickets) : [];
@@ -9720,8 +9746,21 @@ function renderEasyWizardList() {
 }
 
 function assignEasyPrinterToStation(target, stationKey) {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីប្តូរម៉ាស៊ីនព្រីន!', 'error');
   if (!state.settings.printers) state.settings.printers = {};
-  state.settings.printers[stationKey] = target;
+  const lockOn = !(state.settings && state.settings.lockCashierReceiptOnly === false);
+  const cleanT = String(target || '').trim();
+  const isLanIp = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(cleanT);
+  if (lockOn && stationKey === 'CASHIER' && isLanIp) {
+    const kitchenIps = ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']
+      .map(k => String(state.settings.printers[k] || '').trim().toLowerCase())
+      .filter(Boolean);
+    if (kitchenIps.includes(cleanT.toLowerCase())) {
+      showToast(`🔒 បានចាក់សោ! IP ${cleanT} ជាម៉ាស៊ីនផ្ទះបាយ — មិនអនុញ្ញាតឱ្យដាក់លើ 1. Cashier ទេ (ការពារបុងគិតលុយចេញនៅចុងភៅ)!`, 'error');
+      return;
+    }
+  }
+  state.settings.printers[stationKey] = cleanT;
   const inp = document.getElementById('set-pr-' + stationKey);
   if (inp) inp.value = target;
   saveState(false);
@@ -9928,8 +9967,28 @@ async function sendToLocalPrintBridge(payload) {
     : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
   const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
   const rawHtml = payload && payload.html ? String(payload.html) : '';
+  const isCashierDocType = /^(CASHIER_RECEIPT|CHECK_BILL|SHIFT_REPORT)$/i.test(String((payload && payload.type) || ''));
+  const lockCashierOnly = isCashierDocType && !(state.settings && state.settings.lockCashierReceiptOnly === false);
+  let safePrinterTarget = String((payload && payload.printer) || '').trim();
+  if (lockCashierOnly) {
+    // Hard lock: if Cashier box was accidentally set to a Kitchen LAN IP, refuse to print customer bill to kitchen!
+    const isLanTarget = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(safePrinterTarget);
+    if (isLanTarget && state.settings && state.settings.printers) {
+      const kitchenIps = ['DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT']
+        .map(k => String(state.settings.printers[k] || '').trim().toLowerCase())
+        .filter(Boolean);
+      if (kitchenIps.includes(safePrinterTarget.toLowerCase())) {
+        const errMsg = `🔒 បានចាក់សោបុងគិតលុយ៖ ម៉ាស៊ីន 1. Cashier កំពុងជាន់ IP ផ្ទះបាយ (${safePrinterTarget}) — សូមដូរ 1. Cashier ទៅម៉ាស៊ីន USB Cashier!`;
+        showToast(errMsg, 'error');
+        return { ok: false, error: errMsg };
+      }
+    }
+  }
   const enrichedPayload = {
     ...payload,
+    printer: safePrinterTarget || (payload && payload.printer) || '',
+    station: isCashierDocType ? 'CASHIER' : ((payload && payload.station) || ''),
+    lockCashierOnly,
     timeoutMs: 5000,
     paperWidthMm: wMm,
     html: rawHtml
@@ -9958,6 +10017,9 @@ async function sendToLocalPrintBridge(payload) {
         showToast(`⚠️ ${errMsg}`, 'error');
         if (typeof handleFailedPrintRecovery === 'function') handleFailedPrintRecovery(payload, errMsg);
         return { ok: false, error: errMsg };
+      }
+      if (data && data.warning) {
+        showToast(`⚠️ ម៉ាស៊ីនខ្លះព្រីនមិនចេញ៖ ${data.warning}`, 'error');
       }
       return { ok: true, data };
     } catch (e) {
@@ -10025,6 +10087,18 @@ async function handleFailedPrintRecovery(payload, errMsg) {
   };
 
   if (!Array.isArray(ui.failedPrintJobs)) ui.failedPrintJobs = [];
+  const nowFailTs = Date.now();
+  const dupExisting = ui.failedPrintJobs.find(j =>
+    j && j.tableName === tableName && j.station === station && j.printer === targetPrinter &&
+    j._ts && (nowFailTs - j._ts) < 15000
+  );
+  if (dupExisting) {
+    dupExisting._ts = nowFailTs;
+    dupExisting.time = jobEntry.time;
+    renderFailedPrintBanner();
+    return;
+  }
+  jobEntry._ts = nowFailTs;
   ui.failedPrintJobs.unshift(jobEntry);
   if (ui.failedPrintJobs.length > 15) ui.failedPrintJobs = ui.failedPrintJobs.slice(0, 15);
   renderFailedPrintBanner();
@@ -12428,6 +12502,7 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     browserPrintKotFallback: Boolean(state.settings.browserPrintKotFallback),
     showReceiptLogo: state.settings.showReceiptLogo !== false,
     showReceiptQr: state.settings.showReceiptQr !== false,
+    lockCashierReceiptOnly: state.settings.lockCashierReceiptOnly !== false,
     autoFallbackCashierOnLanFail: state.settings.autoFallbackCashierOnLanFail !== false,
     mergeSamePrinter: state.settings.mergeSamePrinter !== false,
     mergeCashierWithKitchen: state.settings.mergeCashierWithKitchen !== false,
@@ -12535,6 +12610,8 @@ function renderSettings() {
   if (logoTog) logoTog.checked = s.showReceiptLogo !== false;
   const rqrTog = document.getElementById('tog-receipt-qr');
   if (rqrTog) rqrTog.checked = s.showReceiptQr !== false;
+  const lcTog = document.getElementById('tog-lock-cashier-only');
+  if (lcTog) lcTog.checked = s.lockCashierReceiptOnly !== false;
   const fbTog = document.getElementById('tog-lan-fallback-cashier');
   if (fbTog) fbTog.checked = s.autoFallbackCashierOnLanFail !== false;
   const mspTog = document.getElementById('tog-merge-same-printer');
@@ -13019,7 +13096,7 @@ function importBackupJSON(e) {
       toast('⚠️ សូមជ្រើសរើសតុ ឬផ្ទាំង POS ជាមុនសិន!', 'error');
       return false;
     }
-    ref.items.push(Object.assign({
+    ref.items.unshift(Object.assign({
       uid: 'wk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       qty: 1,
       sentQty: 0,
@@ -13027,6 +13104,8 @@ function importBackupJSON(e) {
       addons: []
     }, itemObj));
     saveStateSafely();
+    const cartListEl = document.getElementById('cart-items-list');
+    if (cartListEl) cartListEl.scrollTop = 0;
     return true;
   }
 
@@ -14782,7 +14861,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v78</span>
+          <span>⚡ WuKong POS Pro v79</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">

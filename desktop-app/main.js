@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.9.1';
+const APP_ENGINE_VERSION = '3.9.3';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -410,7 +410,7 @@ async function checkForAppUpdate(silent = true) {
       lastUpdateState.statusText = `មានកំណែ App ថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})!`;
       if (cfg.autoInstallExe) {
         await downloadAndInstallUpdate();
-      } else if (!silent && mainWindow) {
+      } else if (!silent && mainWindow && !mainWindow.isDestroyed()) {
         const ans = await dialog.showMessageBox(mainWindow, {
           type: 'info',
           title: 'មានកំណែ WuKong POS ថ្មី!',
@@ -1180,7 +1180,13 @@ function enqueueForTarget(target, fn) {
 function collectPrintTargets(payload, cfg) {
   const rawPrinter = String((payload && payload.printer) || '').trim();
   const station = String((payload && (payload.station || payload.printerStation)) || '').trim().toUpperCase();
+  const jobType = String((payload && payload.type) || '').trim().toUpperCase();
   const isSingleTest = Boolean(payload && payload.singleTest);
+  const isCashierDoc = Boolean(
+    (payload && payload.lockCashierOnly) ||
+    /^(CASHIER_RECEIPT|CHECK_BILL|SHIFT_REPORT)$/.test(jobType) ||
+    station === 'CASHIER'
+  );
 
   const targets = [];
   rawPrinter.split(/[,;]+/).forEach((part) => {
@@ -1189,6 +1195,11 @@ function collectPrintTargets(payload, cfg) {
       targets.push(t);
     }
   });
+
+  // HARD LOCK: Customer bills/receipts (CASHIER_RECEIPT, CHECK_BILL, SHIFT_REPORT) NEVER fan-out to kitchen 'ALL' or LAN printers!
+  if (isCashierDoc) {
+    return targets.length ? [targets[0]] : targets;
+  }
 
   if (!isSingleTest && cfg && Array.isArray(cfg.printersList)) {
     cfg.printersList.forEach((p) => {
@@ -1232,8 +1243,12 @@ async function enqueuePrint(payload, cfg) {
   if (!okList.length && errList.length) {
     throw new Error(errList.join(' | '));
   }
-  const suffix = errList.length ? ` (Warning: ${errList.join('; ')})` : '';
-  return `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`;
+  const warnStr = errList.length ? errList.join('; ') : '';
+  const suffix = warnStr ? ` (Warning: ${warnStr})` : '';
+  return {
+    info: `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`,
+    warning: warnStr
+  };
 }
 
 // ============================================================================
@@ -1328,7 +1343,7 @@ function buildPrinterManagerHtml() {
         <option value="NOODLES">ព្រីនរួម: 3. Noodles</option>
         <option value="SNACKS">ព្រីនរួម: 4. Snacks</option>
         <option value="HOTPOT">ព្រីនរួម: 5. Hot Pot</option>
-        <option value="ALL">ព្រីនចម្លងគ្រប់ផ្នែក (ALL)</option>
+        <option value="ALL">ព្រីនចម្លងផ្ទះបាយគ្រប់ផ្នែក (ALL • ចាក់សោមិនចូលបុងគិតលុយ)</option>
       </select>
       <button id="btnSavePrinter" class="btn-add" onclick="savePrinter()">➕ ថែមម៉ាស៊ីន</button>
     </div>
@@ -1955,8 +1970,10 @@ function createRequestHandler() {
       const body = await readJsonBody(req);
       const cfg = loadConfig();
       try {
-        const info = await enqueuePrint(body, cfg);
-        return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, info }));
+        const resPrint = await enqueuePrint(body, cfg);
+        const info = (resPrint && typeof resPrint === 'object') ? resPrint.info : resPrint;
+        const warning = (resPrint && typeof resPrint === 'object' && resPrint.warning) ? resPrint.warning : '';
+        return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, info, warning }));
       } catch (err) {
         return writeResponse(res, 500, 'application/json; charset=utf-8', JSON.stringify({
           ok: false,
@@ -2032,7 +2049,7 @@ function openPrinterManagerWindow() {
   printerMgrWindow = new BrowserWindow({
     width: 780,
     height: 640,
-    parent: mainWindow || undefined,
+    parent: (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined,
     title: 'គ្រប់គ្រងម៉ាស៊ីនព្រីន WuKong POS (ថែម/ថយ)',
     icon: findAppIcon(),
     backgroundColor: '#181412',
@@ -2051,7 +2068,7 @@ function openUpdaterWindow() {
   updaterWindow = new BrowserWindow({
     width: 640,
     height: 540,
-    parent: mainWindow || undefined,
+    parent: (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined,
     title: 'Auto-Update WuKong POS',
     icon: findAppIcon(),
     backgroundColor: '#181412',
@@ -2069,16 +2086,16 @@ function buildAppMenu() {
     { label: '🔄 ពិនិត្យ Update App (Auto-Update)', click: () => openUpdaterWindow() },
     { label: '⚡ ទាញកូដ POS ថ្មីពី GitHub ភ្លាម (មិនបាច់ដំឡើង .exe)', click: () => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}) },
     { label: '🧹 សម្អាតជួរព្រីន (Reset Print Queue)', click: () => { renderQueue = Promise.resolve(); printerTargetQueues.clear(); dialog.showMessageBox(mainWindow, { type: 'info', title: 'WuKong POS', message: 'បានសម្អាតជួរព្រីនឡើងវិញរួចរាល់!' }); } },
-    { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && mainWindow.webContents.reloadIgnoringCache() }
+    { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.reloadIgnoringCache() }
   ];
   if (detectedWebRoot && detectedEntryFile) {
     submenu.push({
       label: '🏠 បើក POS ក្នុងម៉ាស៊ីន (Local Offline)',
-      click: () => mainWindow && mainWindow.loadURL(`http://127.0.0.1:${activePort}/${detectedEntryFile}`)
+      click: () => mainWindow && !mainWindow.isDestroyed() && mainWindow.loadURL(`http://127.0.0.1:${activePort}/${detectedEntryFile}`)
     });
   }
   submenu.push(
-    { label: '🔗 ប្តូរ Link POS Online', click: () => mainWindow && mainWindow.loadURL(`http://127.0.0.1:${activePort}/launcher`) },
+    { label: '🔗 ប្តូរ Link POS Online', click: () => mainWindow && !mainWindow.isDestroyed() && mainWindow.loadURL(`http://127.0.0.1:${activePort}/launcher`) },
     { type: 'separator' },
     {
       label: '🚀 បើក App អូតូពេលបើកកុំព្យូទ័រ',
@@ -2113,10 +2130,26 @@ function createMainWindow() {
     }
   });
 
-  mainWindow.maximize();
+  const winRef = mainWindow;
+  winRef.maximize();
 
-  mainWindow.webContents.on('did-finish-load', () => {
-    const curUrl = mainWindow.webContents.getURL() || '';
+  winRef.on('closed', () => {
+    if (mainWindow === winRef) mainWindow = null;
+    // Destroy hidden offscreen receipt renderer & child popups so Electron exits cleanly and never lingers in background!
+    try { if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) reusableOffscreenWin.destroy(); } catch (_) {}
+    reusableOffscreenWin = null;
+    try { if (printerMgrWindow && !printerMgrWindow.isDestroyed()) printerMgrWindow.destroy(); } catch (_) {}
+    printerMgrWindow = null;
+    try { if (updaterWindow && !updaterWindow.isDestroyed()) updaterWindow.destroy(); } catch (_) {}
+    updaterWindow = null;
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+
+  winRef.webContents.on('did-finish-load', () => {
+    if (!winRef || winRef.isDestroyed()) return;
+    const curUrl = winRef.webContents.getURL() || '';
     const ghPagesMatch = curUrl.match(/^https?:\/\/([^.]+)\.github\.io\/([^/?#]+)/i);
     if (ghPagesMatch) {
       const c = loadConfig();
@@ -2126,9 +2159,9 @@ function createMainWindow() {
       }
     }
     if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
-      mainWindow.webContents.executeJavaScript(buildInjectedPosPlugin(activePort)).catch(() => {});
-      mainWindow.webContents.executeJavaScript('Boolean(window.__WUKONG_PRO_SUITE_V50__)').then((alreadyInlined) => {
-        if (alreadyInlined) return;
+      winRef.webContents.executeJavaScript(buildInjectedPosPlugin(activePort)).catch(() => {});
+      winRef.webContents.executeJavaScript('Boolean(window.__WUKONG_PRO_SUITE_V50__)').then((alreadyInlined) => {
+        if (alreadyInlined || !winRef || winRef.isDestroyed()) return;
         const proCandidates = [
           path.join(getPosCacheDir(), 'wukong_pro_suite_v50.js'),
           path.join(__dirname, 'wukong_pro_suite_v50.js'),
@@ -2139,7 +2172,7 @@ function createMainWindow() {
         for (const pFile of proCandidates) {
           try {
             if (fs.existsSync(pFile)) {
-              mainWindow.webContents.executeJavaScript(fs.readFileSync(pFile, 'utf8')).catch(() => {});
+              winRef.webContents.executeJavaScript(fs.readFileSync(pFile, 'utf8')).catch(() => {});
               break;
             }
           } catch (_) {}
@@ -2150,17 +2183,18 @@ function createMainWindow() {
 
   const cfg = loadConfig();
   if (detectedWebRoot && detectedEntryFile) {
-    mainWindow.loadURL(`http://127.0.0.1:${activePort}/${detectedEntryFile}`);
+    winRef.loadURL(`http://127.0.0.1:${activePort}/${detectedEntryFile}`);
   } else if (cfg.posUrl && /^https?:\/\//i.test(cfg.posUrl)) {
-    mainWindow.loadURL(cfg.posUrl);
+    winRef.loadURL(cfg.posUrl);
   } else {
-    mainWindow.loadURL(`http://127.0.0.1:${activePort}/launcher`);
+    winRef.loadURL(`http://127.0.0.1:${activePort}/launcher`);
   }
 
   buildAppMenu();
 
-  // Schedule live POS HTML auto-sync (2s after boot + every 30 min) and silent .exe update check
-  if (cfg.autoUpdateEnabled !== false) {
+  // Schedule live POS HTML auto-sync once per app session
+  if (!createMainWindow._timersStarted && cfg.autoUpdateEnabled !== false) {
+    createMainWindow._timersStarted = true;
     setTimeout(() => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}), 2000);
     setInterval(() => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}), 30 * 60 * 1000);
     setTimeout(() => checkForAppUpdate(false).catch(() => {}), 8000);
@@ -2173,10 +2207,23 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        if (!mainWindow.isVisible()) mainWindow.show();
+        mainWindow.focus();
+      } else {
+        createMainWindow();
+      }
+    } catch (_) {
+      mainWindow = null;
+      createMainWindow();
     }
+  });
+
+  app.on('before-quit', () => {
+    try { if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) reusableOffscreenWin.destroy(); } catch (_) {}
+    reusableOffscreenWin = null;
   });
 
   app.whenReady().then(async () => {
@@ -2188,6 +2235,8 @@ if (!gotLock) {
   });
 
   app.on('window-all-closed', () => {
+    try { if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) reusableOffscreenWin.destroy(); } catch (_) {}
+    reusableOffscreenWin = null;
     if (process.platform !== 'darwin') app.quit();
   });
 }
