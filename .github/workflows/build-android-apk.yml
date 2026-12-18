@@ -7,6 +7,7 @@ on:
     paths:
       - 'pos_2in1_wukong.html'
       - 'wukong_order_sheet_a4.html'
+      - 'sw_2in1.js'
       - 'manifest_2in1.json'
       - 'icon-192.png'
       - 'icon-512.png'
@@ -37,6 +38,7 @@ jobs:
           mkdir -p android-app/www
           cp pos_2in1_wukong.html android-app/www/index.html
           cp pos_2in1_wukong.html android-app/www/pos_2in1_wukong.html
+          [ -f android-app/offline.html ] && cp android-app/offline.html android-app/www/offline.html || true
           [ -f wukong_order_sheet_a4.html ] && cp wukong_order_sheet_a4.html android-app/www/wukong_order_sheet_a4.html || true
           [ -f sw_2in1.js ] && cp sw_2in1.js android-app/www/sw_2in1.js || true
           cp manifest_2in1.json android-app/www/manifest_2in1.json
@@ -51,11 +53,11 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Apply WuKong App Icon safely
+      - name: Apply Crisp WuKong App Icons (HD 512px for Modern Phones)
         working-directory: android-app
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26 || true
-          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+          for dir in mipmap-mdpi mipmap-hdpi; do
             target="android/app/src/main/res/$dir"
             if [ -d "$target" ]; then
               rm -f "$target"/ic_launcher*.webp "$target"/ic_launcher*.png || true
@@ -64,13 +66,33 @@ jobs:
               cp www/icon-192.png "$target/ic_launcher_foreground.png"
             fi
           done
+          for dir in mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            target="android/app/src/main/res/$dir"
+            if [ -d "$target" ]; then
+              rm -f "$target"/ic_launcher*.webp "$target"/ic_launcher*.png || true
+              cp www/icon-512.png "$target/ic_launcher.png"
+              cp www/icon-512.png "$target/ic_launcher_round.png"
+              cp www/icon-512.png "$target/ic_launcher_foreground.png"
+            fi
+          done
 
-      - name: Build Android APK (Installable)
+      - name: Build Android APK (Signed Release if Keystore Secret Exists, else Debug)
         working-directory: android-app/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../WuKong-POS-2in1-Android.apk
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/release.keystore
+            ./gradlew assembleRelease               -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore"               -Pandroid.injected.signing.store.password="$KEYSTORE_PASS"               -Pandroid.injected.signing.key.alias="$KEY_ALIAS"               -Pandroid.injected.signing.key.password="${KEY_PASS:-$KEYSTORE_PASS}"
+            cp app/build/outputs/apk/release/app-release.apk ../WuKong-POS-2in1-Android.apk
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../WuKong-POS-2in1-Android.apk
+          fi
 
       - name: Upload WuKong POS Android .apk Artifact
         uses: actions/upload-artifact@v4

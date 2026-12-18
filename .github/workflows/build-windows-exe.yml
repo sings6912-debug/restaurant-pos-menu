@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
       - name: Copy latest WuKong POS files into desktop-app/www
         shell: pwsh
@@ -37,12 +37,13 @@ jobs:
             if (Test-Path $f) { Copy-Item $f desktop-app/www/ -Force }
           }
 
-      - name: Auto-embed GitHub Repo & Keep Real Version for Zero-Click Auto-Update
+      - name: Auto-increment Patch Version & Embed GitHub Repo for In-App Auto-Update
         shell: pwsh
         run: |
           $pkgPath = "desktop-app/package.json"
           $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-          $appVer = if ($pkg.version) { [string]$pkg.version } else { "3.9.${{ github.run_number }}" }
+          $baseVer = if ($pkg.version -match '^(\d+\.\d+)') { $Matches[1] } else { '3.10' }
+          $appVer = "$baseVer.${{ github.run_number }}"
           $pkg.version = $appVer
           $pkg | Add-Member -NotePropertyName "githubRepo" -NotePropertyValue "${{ github.repository }}" -Force
           $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
@@ -62,7 +63,7 @@ jobs:
           name: WuKong-POS-Windows-EXE
           path: desktop-app/dist/*.exe
 
-      - name: Publish GitHub Release (for Silent App Auto-Update)
+      - name: Publish GitHub Release (for In-App Auto-Update)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION }}
