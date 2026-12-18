@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v79</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v81</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -444,7 +444,7 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" onclick="retryAllFailedPrints()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-bgMain font-extrabold text-xs active:scale-95 transition">🔄 ព្រីនឡើងវិញ</button>
+            <button type="button" onclick="resetBridgeAndRetryFailedPrints()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-bgMain font-extrabold text-xs active:scale-95 transition">🔄 Reset &amp; ព្រីនឡើងវិញ</button>
             <button type="button" onclick="printAllFailedOnCashier()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-bgMain font-extrabold text-xs active:scale-95 transition">🖨️ ព្រីនលើ Cashier</button>
             <button type="button" onclick="clearFailedPrintJobs()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-cream/85 font-bold text-xs">✕ លុប</button>
           </div>
@@ -2077,16 +2077,24 @@
         <button type="button" onclick="closeModal('modal-easy-printer')" class="w-8 h-8 rounded-xl bg-bgPanel text-cream/75 hover:text-white font-bold">✕</button>
       </div>
 
-      <!-- PC Network & Multi-Subnet Unlock Box -->
+      <!-- PC Network, 1-Click Auto-Fix Firewall/LAN & Multi-Subnet Unlock Box -->
       <div class="p-3 rounded-xl bg-sky-950/35 border border-sky-400/35 flex flex-col gap-2 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="font-bold text-sky-300">🌐 វង់ IP ដែល PC ស្គាល់៖</span>
-            <span id="epw-subnets" class="font-mono font-bold text-goldBright ml-1">កំពុងពិនិត្យ...</span>
+          <div class="min-w-0">
+            <div>
+              <span class="font-bold text-sky-300">🌐 វង់ IP ដែល PC ស្គាល់៖</span>
+              <span id="epw-subnets" class="font-mono font-bold text-goldBright ml-1">កំពុងពិនិត្យ...</span>
+            </div>
+            <div id="epw-net-detail" class="text-[11px] text-cream/70 mt-0.5 truncate">📡 កំពុងឆែក Wi-Fi / LAN &amp; Firewall...</div>
           </div>
-          <button type="button" id="epw-scan-btn" onclick="scanAllEasyPrinters()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-bgMain font-extrabold text-xs">
-            🔍 ស្កេនរក USB + LAN ឥឡូវ
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="epw-autofix-btn" onclick="autoFixEasyLanAndFirewall()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-bgMain font-extrabold text-xs">
+              🔧 ជួសជុល LAN &amp; Firewall ១ ចុច
+            </button>
+            <button type="button" id="epw-scan-btn" onclick="scanAllEasyPrinters()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-bgMain font-extrabold text-xs">
+              🔍 ស្កេនរក USB + LAN
+            </button>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-sky-400/20">
           <span class="text-[11px] text-cream/75">ម៉ាស៊ីន LAN ខុសវង់ IP (ឧ. <code class="text-amber-300">192.168.0.114</code> / <code class="text-amber-300">192.168.123.100</code>)?</span>
@@ -2699,7 +2707,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 79;
+    const APP_VERSION_NUM = 81;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2844,7 +2852,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=79', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=81', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -5506,8 +5514,11 @@
         createdTickets.push(ticket);
       });
 
+      let kotPrintPromise = null;
       if (!opts.skipPrint && createdTickets.length) {
-        if (typeof dispatchKitchenTicketsToPrinters === 'function') dispatchKitchenTicketsToPrinters(createdTickets, { tableName: table.name, nowTs, silentIfNone });
+        if (typeof dispatchKitchenTicketsToPrinters === 'function') {
+          kotPrintPromise = dispatchKitchenTicketsToPrinters(createdTickets, { tableName: table.name, nowTs, silentIfNone });
+        }
       }
 
       saveState(true, table.id, false);
@@ -5515,7 +5526,23 @@
       renderBadges();
       if (stationsSent.length > 0 && !opts.skipPrint) {
         const anyAddonRound = stationsSent.some(st => priorSentStations.has(st));
-        showToast(`✅ បានបញ្ជូនទៅផ្ទះបាយ (${stationsSent.join(', ')}) ${anyAddonRound ? '• ⚠️ ហៅថែម' : ''}`, 'success');
+        const stListTxt = stationsSent.join(', ');
+        const addonTxt = anyAddonRound ? ' • ⚠️ ហៅថែម' : '';
+        if (kotPrintPromise && typeof kotPrintPromise.then === 'function') {
+          showToast(`⏳ កំពុងបាញ់ព្រីនទៅចុងភៅ (${stListTxt})...`, 'info');
+          kotPrintPromise.then((res) => {
+            if (!res) return;
+            if (res.mode === 'BRIDGE' && res.failCount > 0) {
+              showToast(`🚨 ព្រីនមិនចេញ ${res.failCount}/${res.total} ផ្នែក — សូមពិនិត្យរបារក្រហមខាងលើ!`, 'error');
+            } else if (res.mode === 'CLOUD') {
+              showToast(`☁️ បានផ្ញើទៅ PC Cashier ដើម្បីព្រីន (${stListTxt})${addonTxt}`, 'info');
+            } else {
+              showToast(`✅ ព្រីនផ្ញើចុងភៅជោគជ័យ (${stListTxt})${addonTxt}`, 'success');
+            }
+          }).catch(() => {});
+        } else {
+          showToast(`✅ បានផ្ញើទៅចុងភៅ (${stListTxt})${addonTxt}`, 'success');
+        }
       } else if (!silentIfNone && !opts.skipPrint) {
         showToast('✅ បានកត់ត្រាស្ថានភាពបញ្ជូនរួចរាល់ (មុខម្ហូបនៅ Cashier)', 'info');
       }
@@ -6232,10 +6259,17 @@
           if (ui.bridgeConnected && typeof pollLanPrintersStatus === 'function') pollLanPrintersStatus(false);
         });
         setInterval(() => {
-          if (!document.hidden && ui.bridgeConnected && typeof pollLanPrintersStatus === 'function') {
+          if (document.hidden) return;
+          if (!ui.bridgeConnected && (appEnv.isElectron || devPrefs.autoConnectBridge || devPrefs.isPrintHost)) {
+            checkPrintBridge(false).then(() => {
+              if (ui.bridgeConnected && typeof pollLanPrintersStatus === 'function') pollLanPrintersStatus(false);
+            });
+            return;
+          }
+          if (ui.bridgeConnected && typeof pollLanPrintersStatus === 'function') {
             pollLanPrintersStatus(false);
           }
-        }, 25000);
+        }, 60000);
       }
       if (typeof ensureRequiredNoodleAddonsV70 === 'function') ensureRequiredNoodleAddonsV70();
       if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(false);
@@ -8345,15 +8379,16 @@ function buildInvoiceKitchenTickets(inv) {
 }
 
 async function dispatchKitchenTicketsToPrinters(createdTickets, { tableName = '', nowTs = Date.now(), silentIfNone = false } = {}) {
-  if (!Array.isArray(createdTickets) || !createdTickets.length) return;
+  if (!Array.isArray(createdTickets) || !createdTickets.length) return { mode: 'NONE', okCount: 0, failCount: 0 };
   const groups = groupKitchenTicketsByPrinter(createdTickets);
+  const isLocalElectron = Boolean(isRunningInNativeApp().isElectron || ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port));
 
-  if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost || location.protocol !== 'https:')) {
+  if (!ui.bridgeConnected && (isLocalElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost || location.protocol !== 'https:')) {
     await checkPrintBridge(false);
   }
 
-  if (ui.bridgeConnected) {
-    await Promise.allSettled(groups.map(grp => sendToLocalPrintBridge({
+  if (ui.bridgeConnected || isLocalElectron) {
+    const settled = await Promise.allSettled(groups.map(grp => sendToLocalPrintBridge({
       type: 'KITCHEN_TICKET',
       tableName: tableName || (grp.tickets[0] && grp.tickets[0].tableName) || '',
       printer: grp.printerName,
@@ -8362,6 +8397,9 @@ async function dispatchKitchenTicketsToPrinters(createdTickets, { tableName = ''
       tickets: grp.tickets,
       html: buildGroupedKitchenTicketHtml(grp)
     })));
+    const okCount = settled.filter(r => r.status === 'fulfilled' && r.value && r.value.ok).length;
+    const failCount = groups.length - okCount;
+    return { mode: 'BRIDGE', okCount, failCount, total: groups.length };
   } else {
     // Relay via Cloud Print Queue so PC Print Host prints grouped by printer automatically!
     const jobId = 'JOB-' + nowTs + '-' + Math.random().toString(36).slice(2, 6);
@@ -8374,6 +8412,7 @@ async function dispatchKitchenTicketsToPrinters(createdTickets, { tableName = ''
         : groups.map(grp => `<div class="ticket-page-break">${buildGroupedKitchenTicketHtml(grp)}</div>`).join('');
       printHtmlViaRoot(combinedHtml);
     }
+    return { mode: 'CLOUD', okCount: groups.length, failCount: 0, total: groups.length };
   }
 }
 
@@ -9716,7 +9755,9 @@ function renderEasyWizardList() {
       ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-extrabold">🟢 LAN Online</span>'
       : (p.type === 'LAN_SAVED'
         ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 text-[10px] font-extrabold">🟡 IP បានដាក់ទុក (ចុចតេស្តផ្ទាល់)</span>'
-        : '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-extrabold">🔌 USB Windows</span>');
+        : (p.type === 'WIN_NET'
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[10px] font-extrabold">🖨️ Driver Windows (${escHtml(p.ip || 'LAN')})</span>`
+          : '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-extrabold">🔌 USB Windows</span>'));
     return `
       <div class="p-3 rounded-xl bg-bgPanel border border-white/10 flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -9828,22 +9869,42 @@ async function scanAllEasyPrinters() {
         .filter(v => /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(v))
     ));
     const qsIps = savedLanIps.length ? ('?ips=' + encodeURIComponent(savedLanIps.join(','))) : '';
-    const [prRes, lanRes] = await Promise.all([
-      fetch(`${base}/printers`).then(r => r.json()).catch(() => ({ printers: [] })),
-      fetch(`${base}/scan-lan${qsIps}`).then(r => r.json()).catch(() => ({ found: [], subnets: [] }))
+    const [prRes, lanRes, netRes] = await Promise.all([
+      fetch(`${base}/printers`).then(r => r.json()).catch(() => ({ printers: [], winDetails: [] })),
+      fetch(`${base}/scan-lan${qsIps}`).then(r => r.json()).catch(() => ({ found: [], subnets: [] })),
+      fetch(`${base}/network-info`).then(r => r.json()).catch(() => ({ ips: [], subnets: [], wifiSsid: '', netProfile: '', gateway: '' }))
     ]);
     const snEl = document.getElementById('epw-subnets');
-    if (snEl && Array.isArray(lanRes.subnets) && lanRes.subnets.length) {
-      snEl.textContent = lanRes.subnets.map(s => s + '.x').join(' , ');
+    const subs = (Array.isArray(lanRes.subnets) && lanRes.subnets.length) ? lanRes.subnets : (Array.isArray(netRes.subnets) ? netRes.subnets : []);
+    if (snEl && subs.length) {
+      snEl.textContent = subs.map(s => s + '.x').join(' , ');
+    }
+    const netDetailEl = document.getElementById('epw-net-detail');
+    if (netDetailEl) {
+      const pcIpStr = Array.isArray(netRes.ips) && netRes.ips.length ? netRes.ips.map(x => `${x.adapter}: ${x.address}`).join(' • ') : '';
+      const wifiPart = netRes.wifiSsid ? `📶 Wi-Fi "${netRes.wifiSsid}"` : '🔌 ខ្សែ LAN';
+      const profPart = netRes.netProfile
+        ? (netRes.netProfile.toLowerCase() === 'public'
+            ? ' • ⚠️ Public (គួរចុច 🔧 ជួសជុល LAN & Firewall!)'
+            : ` • ✅ ${netRes.netProfile}`)
+        : '';
+      netDetailEl.textContent = `${wifiPart}${pcIpStr ? ' (' + pcIpStr + ')' : ''}${profPart}`;
+      netDetailEl.className = (netRes.netProfile && netRes.netProfile.toLowerCase() === 'public')
+        ? 'text-[11px] text-amber-300 font-bold mt-0.5 truncate'
+        : 'text-[11px] text-cream/70 mt-0.5 truncate';
     }
     const lanIps = Array.isArray(lanRes.found) ? lanRes.found : [];
     const missedSavedLan = savedLanIps.filter(ip => !lanIps.includes(ip));
+    const winDetails = Array.isArray(prRes.winDetails) ? prRes.winDetails : [];
+    const winNetPrinters = winDetails.filter(d => d && d.name && d.ip && !/onenote|pdf|xps|fax/i.test(d.name));
+    const winNetNames = new Set(winNetPrinters.map(d => d.name));
     const winPrinters = Array.isArray(prRes.printers) ? prRes.printers : [];
-    const usbThermal = winPrinters.filter(p => !/^\d+\.\d+\.\d+\.\d+$/.test(p) && /80mm|pos|xp-|xprinter|antech|thermal|receipt|epson|datap/i.test(p));
-    const otherUsb = winPrinters.filter(p => !/^\d+\.\d+\.\d+\.\d+$/.test(p) && !usbThermal.includes(p) && !/onenote|pdf|xps|fax/i.test(p));
+    const usbThermal = winPrinters.filter(p => !winNetNames.has(p) && !/^\d+\.\d+\.\d+\.\d+$/.test(p) && /80mm|pos|xp-|xprinter|antech|thermal|receipt|epson|datap/i.test(p));
+    const otherUsb = winPrinters.filter(p => !winNetNames.has(p) && !/^\d+\.\d+\.\d+\.\d+$/.test(p) && !usbThermal.includes(p) && !/onenote|pdf|xps|fax/i.test(p));
 
     epwFoundPrinters = [
       ...usbThermal.map(t => ({ target: t, type: 'USB' })),
+      ...winNetPrinters.map(d => ({ target: d.name, type: 'WIN_NET', ip: d.ip })),
       ...lanIps.map(ip => ({ target: ip, type: 'LAN' })),
       ...missedSavedLan.map(ip => ({ target: ip, type: 'LAN_SAVED' })),
       ...otherUsb.map(t => ({ target: t, type: 'USB' }))
@@ -9866,6 +9927,56 @@ async function scanAllEasyPrinters() {
     if (stEl) stEl.textContent = '⚠️ ស្កេនមិនបានសម្រេច: ' + (e && e.message ? e.message : 'Error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '🔍 ស្កេនរក USB + LAN ឥឡូវ'; }
+  }
+}
+
+async function autoFixEasyLanAndFirewall() {
+  const base = getBridgeBaseUrl();
+  const stEl = document.getElementById('epw-status-line');
+  const btn = document.getElementById('epw-autofix-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ កំពុងជួសជុល...'; }
+  if (stEl) stEl.textContent = '🔧 កំពុងដោះ Windows Firewall + ប្តូរបណ្ដាញជា Private + លាង ARP... (សូមចុច Yes ពេល Windows សួរ)';
+  try {
+    const savedLanIps = Array.from(new Set(
+      Object.values((state.settings && state.settings.printers) || {})
+        .map(v => String(v || '').trim())
+        .filter(v => /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/.test(v))
+    ));
+    const res = await fetch(`${base}/network/autofix-lan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ips: savedLanIps })
+    }).then(r => r.json());
+    if (res && res.ok) {
+      const diag = Array.isArray(res.diag) ? res.diag : [];
+      const onlineCnt = diag.filter(d => d.portOk).length;
+      const lockedList = diag.filter(d => d.pingOk && !d.portOk).map(d => d.ip);
+      const deadList = diag.filter(d => !d.pingOk).map(d => d.ip);
+      let summary = '✅ បានដោះ Firewall & ជួសជុល LAN រួចរាល់! ';
+      if (onlineCnt > 0 && !lockedList.length && !deadList.length) {
+        summary += `🟢 ម៉ាស៊ីន LAN ទាំង ${onlineCnt} ភ្ជាប់ជោគជ័យ 100%!`;
+        showToast(summary, 'success');
+      } else if (lockedList.length) {
+        summary += `⚠️ IP ${lockedList.join(', ')} Ping ឆ្លើយ តែ Port 9100 ជាប់សោ — សូមបិទ-បើកម៉ាស៊ីនព្រីន ៥ វិនាទី ឬបិទ System ចាស់!`;
+        showToast(summary, 'info');
+      } else if (deadList.length) {
+        const w = res.wifiSsid ? ` (Wi-Fi បច្ចុប្បន្ន: "${res.wifiSsid}")` : '';
+        summary += `🔴 IP ${deadList.join(', ')} Ping អត់ឆ្លើយ${w} — ពិនិត្យថា PC ភ្ជាប់ Wi-Fi/Router តែមួយជាមួយម៉ាស៊ីនព្រីន!`;
+        showToast(summary, 'error');
+      }
+      if (stEl) stEl.textContent = summary;
+      await scanAllEasyPrinters();
+    } else {
+      const msg = '⚠️ ' + ((res && res.error) || 'មិនអាចជួសជុលបានទេ');
+      if (stEl) stEl.textContent = msg;
+      showToast(msg, 'error');
+    }
+  } catch (e) {
+    const msg = '⚠️ សូមដំឡើង Desktop App v3.9.5 ដើម្បីប្រើមុខងារជួសជុល LAN & Firewall ១ ចុច!';
+    if (stEl) stEl.textContent = msg;
+    showToast(msg, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔧 ជួសជុល LAN & Firewall ១ ចុច'; }
   }
 }
 
@@ -9936,7 +10047,7 @@ async function checkPrintBridge(notify = false) {
   }
   try {
     const ctrl = new AbortController();
-    setTimeout(() => ctrl.abort(), 1200);
+    setTimeout(() => ctrl.abort(), 3000);
     const res = await fetch(url, { method: 'OPTIONS', signal: ctrl.signal });
     ui.bridgeConnected = res.ok || res.status === 204 || res.status === 405;
   } catch (e) {
@@ -9958,10 +10069,14 @@ async function checkPrintBridge(notify = false) {
 }
 
 async function sendToLocalPrintBridge(payload) {
+  const isLocalElectronHost = (typeof isRunningInNativeApp === 'function' && isRunningInNativeApp().isElectron)
+    || ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && Boolean(location.port));
   if (!ui.bridgeConnected) {
     await checkPrintBridge(false);
   }
-  if (!ui.bridgeConnected) return { ok: false, error: 'Print Bridge មិនទាន់ភ្ជាប់' };
+  if (!ui.bridgeConnected && !isLocalElectronHost) {
+    return { ok: false, error: 'Print Bridge មិនទាន់ភ្ជាប់' };
+  }
   const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
     ? `${location.origin}/print`
     : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
@@ -9989,7 +10104,7 @@ async function sendToLocalPrintBridge(payload) {
     printer: safePrinterTarget || (payload && payload.printer) || '',
     station: isCashierDocType ? 'CASHIER' : ((payload && payload.station) || ''),
     lockCashierOnly,
-    timeoutMs: 5000,
+    timeoutMs: 2400,
     paperWidthMm: wMm,
     html: rawHtml
       ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
@@ -10017,6 +10132,13 @@ async function sendToLocalPrintBridge(payload) {
         showToast(`⚠️ ${errMsg}`, 'error');
         if (typeof handleFailedPrintRecovery === 'function') handleFailedPrintRecovery(payload, errMsg);
         return { ok: false, error: errMsg };
+      }
+      if (!ui.bridgeConnected) {
+        ui.bridgeConnected = true;
+        const dot = document.getElementById('bridge-status-dot');
+        const txt = document.getElementById('bridge-status-text');
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-hotpot';
+        if (txt) txt.textContent = 'Print: Connected';
       }
       if (data && data.warning) {
         showToast(`⚠️ ម៉ាស៊ីនខ្លះព្រីនមិនចេញ៖ ${data.warning}`, 'error');
@@ -10126,6 +10248,15 @@ async function handleFailedPrintRecovery(payload, errMsg) {
       showToast(`🛡️ ម៉ាស៊ីន ${station} (${targetPrinter}) ដាច់ — បានព្រីនបម្រុងចេញលើ Cashier រួចរាល់!`, 'info');
     }
   }
+}
+
+async function resetBridgeAndRetryFailedPrints() {
+  try {
+    const base = getBridgeBaseUrl();
+    await fetch(base + '/print-queue/reset', { method: 'POST' }).catch(() => {});
+    await checkPrintBridge(false);
+  } catch (_) {}
+  await retryAllFailedPrints();
 }
 
 async function retryAllFailedPrints() {
@@ -14861,7 +14992,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v79</span>
+          <span>⚡ WuKong POS Pro v81</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">

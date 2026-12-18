@@ -23,7 +23,7 @@ const net = require('net');
 // Allow HTTPS pages to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.9.3';
+const APP_ENGINE_VERSION = '3.9.5';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -54,6 +54,23 @@ let detectedWebRoot = null;
 let detectedEntryFile = null;
 let renderQueue = Promise.resolve();
 const printerTargetQueues = new Map();
+const recentPrintLogs = [];
+function pushPrintLog(entry) {
+  recentPrintLogs.unshift({
+    time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    ...entry
+  });
+  if (recentPrintLogs.length > 30) recentPrintLogs.length = 30;
+}
+function withHardTimeout(promise, ms, label) {
+  let tid = null;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      tid = setTimeout(() => reject(new Error(label || `Operation timeout (${ms}ms)`)), ms);
+    })
+  ]).finally(() => { if (tid) clearTimeout(tid); });
+}
 let lastUpdateState = {
   checking: false,
   downloading: false,
@@ -469,66 +486,127 @@ async function downloadAndInstallUpdate() {
 // ============================================================================
 // 3. PRINTER ENGINE (USB RAW WINSPOOL + LAN TCP 9100 + ESC* 24-DOT + BEEP)
 // ============================================================================
-function getInstalledWindowsPrinters() {
-  return new Promise((resolve) => {
+let cachedWinPrinters = [];
+let cachedWinPrintersTs = 0;
+let winPrintersFetchPromise = null;
+
+function getInstalledWindowsPrinters(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && cachedWinPrinters.length > 0 && (now - cachedWinPrintersTs) < 60000) {
+    return Promise.resolve(cachedWinPrinters.slice());
+  }
+  if (winPrintersFetchPromise) return winPrintersFetchPromise;
+  winPrintersFetchPromise = new Promise((resolve) => {
     const ps = 'Add-Type -AssemblyName System.Drawing; [System.Drawing.Printing.PrinterSettings]::InstalledPrinters | ConvertTo-Json -Compress';
     execFile(
       'powershell.exe',
       ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps],
       { windowsHide: true, timeout: 6000 },
       (err, stdout) => {
-        if (err || !stdout) return resolve([]);
+        winPrintersFetchPromise = null;
+        if (err || !stdout) return resolve(cachedWinPrinters.slice());
         try {
           const parsed = JSON.parse(stdout.trim());
-          if (Array.isArray(parsed)) return resolve(parsed.filter(Boolean));
-          if (typeof parsed === 'string' && parsed.trim()) return resolve([parsed.trim()]);
+          let arr = [];
+          if (Array.isArray(parsed)) arr = parsed.filter(Boolean);
+          else if (typeof parsed === 'string' && parsed.trim()) arr = [parsed.trim()];
+          if (arr.length) {
+            cachedWinPrinters = arr;
+            cachedWinPrintersTs = Date.now();
+          }
+          return resolve(arr.length ? arr : cachedWinPrinters.slice());
         } catch (_) {}
-        resolve([]);
+        resolve(cachedWinPrinters.slice());
+      }
+    );
+  });
+  return winPrintersFetchPromise;
+}
+
+async function resolveWindowsPrinterName(requested) {
+  const req = String(requested || '').trim();
+  let installed = await getInstalledWindowsPrinters(false);
+  const matchName = (list) => {
+    if (!req) return '';
+    const exact = list.find((p) => p.toLowerCase() === req.toLowerCase());
+    if (exact) return exact;
+    const partial = list.find((p) => p.toLowerCase().includes(req.toLowerCase()));
+    if (partial) return partial;
+    return '';
+  };
+  let found = matchName(installed);
+  if (!found && req) {
+    installed = await getInstalledWindowsPrinters(true);
+    found = matchName(installed);
+  }
+  if (found) return found;
+  if (!installed.length) return req;
+  const thermal = installed.find((p) => /80mm|pos-80|pos80|antech|xprinter/i.test(p));
+  return thermal || req || installed[0];
+}
+
+let cachedWinPrinterDetails = [];
+let cachedWinPrinterDetailsTs = 0;
+function getWindowsPrinterDetails(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && cachedWinPrinterDetails.length > 0 && (now - cachedWinPrinterDetailsTs) < 60000) {
+    return Promise.resolve(cachedWinPrinterDetails.slice());
+  }
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve([]);
+    const ps = `$ports = @{}; try { Get-PrinterPort | ForEach-Object { $ip = ''; if ($_.PrinterHostAddress) { $ip = [string]$_.PrinterHostAddress } elseif ($_.Name -match '(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})') { $ip = $Matches[1] }; $ports[$_.Name] = $ip } } catch {}; $out = @(); try { Get-Printer | ForEach-Object { $pn = [string]$_.PortName; $ip = ''; if ($ports.ContainsKey($pn)) { $ip = $ports[$pn] }; if (-not $ip -and $pn -match '(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})') { $ip = $Matches[1] }; $out += [PSCustomObject]@{ name = [string]$_.Name; port = $pn; ip = $ip } } } catch {}; $out | ConvertTo-Json -Compress`;
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps],
+      { windowsHide: true, timeout: 6500 },
+      (err, stdout) => {
+        if (err || !stdout) return resolve(cachedWinPrinterDetails.slice());
+        try {
+          const parsed = JSON.parse(stdout.trim());
+          const arr = Array.isArray(parsed) ? parsed : (parsed && parsed.name ? [parsed] : []);
+          const clean = arr
+            .filter((x) => x && x.name)
+            .map((x) => ({
+              name: String(x.name).trim(),
+              port: String(x.port || '').trim(),
+              ip: String(x.ip || '').trim()
+            }));
+          if (clean.length) {
+            cachedWinPrinterDetails = clean;
+            cachedWinPrinterDetailsTs = Date.now();
+          }
+          return resolve(clean.length ? clean : cachedWinPrinterDetails.slice());
+        } catch (_) {}
+        resolve(cachedWinPrinterDetails.slice());
       }
     );
   });
 }
 
-async function resolveWindowsPrinterName(requested) {
-  const req = String(requested || '').trim();
-  const installed = await getInstalledWindowsPrinters();
-  if (!installed.length) return req;
-  if (req) {
-    const exact = installed.find((p) => p.toLowerCase() === req.toLowerCase());
-    if (exact) return exact;
-    const partial = installed.find((p) => p.toLowerCase().includes(req.toLowerCase()));
-    if (partial) return partial;
-  }
-  const thermal = installed.find((p) => /80mm|pos-80|pos80|antech|xprinter/i.test(p));
-  return thermal || req || installed[0];
+async function findWindowsPrinterByIp(ip) {
+  const cleanIp = String(ip || '').trim();
+  if (!cleanIp) return '';
+  const details = await getWindowsPrinterDetails(false);
+  const hit = details.find((d) => d.ip === cleanIp);
+  return hit ? hit.name : '';
 }
 
-function sendRawToWindowsPrinter(printerName, buffer) {
-  return new Promise((resolve, reject) => {
-    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const tmpBin = path.join(os.tmpdir(), `wukong_raw_${stamp}.bin`);
-    const tmpPs1 = path.join(os.tmpdir(), `wukong_raw_${stamp}.ps1`);
-    fs.writeFileSync(tmpBin, buffer);
-
-    const safeName = String(printerName).replace(/'/g, "''");
-    const safeBin = tmpBin.replace(/'/g, "''");
-    const psScript = `
-$code = @'
+const RAW_WINSPOOL_CS = `
 using System;
 using System.Runtime.InteropServices;
 public class RawWinSpoolV33 {
-  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)]
-  public class DOCINFOA {
-    [MarshalAs(UnmanagedType.LPStr)] public string pDocName;
-    [MarshalAs(UnmanagedType.LPStr)] public string pOutputFile;
-    [MarshalAs(UnmanagedType.LPStr)] public string pDataType;
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public class DOCINFOW {
+    [MarshalAs(UnmanagedType.LPWStr)] public string pDocName;
+    [MarshalAs(UnmanagedType.LPWStr)] public string pOutputFile;
+    [MarshalAs(UnmanagedType.LPWStr)] public string pDataType;
   }
-  [DllImport("winspool.Drv", EntryPoint="OpenPrinterA", SetLastError=true, CharSet=CharSet.Ansi, ExactSpelling=true, CallingConvention=CallingConvention.StdCall)]
+  [DllImport("winspool.Drv", EntryPoint="OpenPrinterW", SetLastError=true, CharSet=CharSet.Unicode, ExactSpelling=true, CallingConvention=CallingConvention.StdCall)]
   public static extern bool OpenPrinter(string szPrinter, out IntPtr hPrinter, IntPtr pd);
   [DllImport("winspool.Drv", SetLastError=true, ExactSpelling=true, CallingConvention=CallingConvention.StdCall)]
   public static extern bool ClosePrinter(IntPtr hPrinter);
-  [DllImport("winspool.Drv", EntryPoint="StartDocPrinterA", SetLastError=true, CharSet=CharSet.Ansi, ExactSpelling=true, CallingConvention=CallingConvention.StdCall)]
-  public static extern bool StartDocPrinter(IntPtr hPrinter, int level, [In, MarshalAs(UnmanagedType.LPStruct)] DOCINFOA di);
+  [DllImport("winspool.Drv", EntryPoint="StartDocPrinterW", SetLastError=true, CharSet=CharSet.Unicode, ExactSpelling=true, CallingConvention=CallingConvention.StdCall)]
+  public static extern bool StartDocPrinter(IntPtr hPrinter, int level, [In, MarshalAs(UnmanagedType.LPStruct)] DOCINFOW di);
   [DllImport("winspool.Drv", SetLastError=true, ExactSpelling=true, CallingConvention=CallingConvention.StdCall)]
   public static extern bool EndDocPrinter(IntPtr hPrinter);
   [DllImport("winspool.Drv", SetLastError=true, ExactSpelling=true, CallingConvention=CallingConvention.StdCall)]
@@ -542,11 +620,11 @@ public class RawWinSpoolV33 {
     IntPtr ptr = IntPtr.Zero;
     try {
       if (!OpenPrinter(name, out h, IntPtr.Zero)) throw new Exception("Cannot open printer: " + name + " (Err " + Marshal.GetLastWin32Error() + ")");
-      DOCINFOA di = new DOCINFOA(); di.pDocName = "WuKong POS"; di.pDataType = "RAW";
+      DOCINFOW di = new DOCINFOW(); di.pDocName = "WuKong POS"; di.pDataType = "RAW";
       if (!StartDocPrinter(h, 1, di)) throw new Exception("StartDocPrinter failed");
       try {
         if (!StartPagePrinter(h)) throw new Exception("StartPagePrinter failed");
-        int chunkSize = 2048;
+        int chunkSize = 4096;
         ptr = Marshal.AllocCoTaskMem(chunkSize);
         int offset = 0;
         while (offset < data.Length) {
@@ -557,7 +635,7 @@ public class RawWinSpoolV33 {
           bool ok = WritePrinter(h, ptr, len, out written);
           if (!ok || written <= 0) throw new Exception("WritePrinter failed at offset " + offset);
           offset += len;
-          if (offset < data.Length) System.Threading.Thread.Sleep(10);
+          if (offset < data.Length) System.Threading.Thread.Sleep(5);
         }
         EndPagePrinter(h);
       } finally { EndDocPrinter(h); }
@@ -567,19 +645,156 @@ public class RawWinSpoolV33 {
     }
   }
 }
+`;
+
+// Persistent USB Print Worker: compiles RawWinSpool ONCE per session -> ~35ms USB print, ZERO repeated csc.exe / Defender throttling!
+let usbWorkerProc = null;
+let usbWorkerReady = false;
+let usbWorkerReadyPromise = null;
+let usbWorkerPending = new Map();
+let usbWorkerBuf = '';
+let usbWorkerScriptPath = '';
+let usbWorkerSeq = 0;
+
+function killUsbPrintWorker() {
+  if (usbWorkerProc) {
+    try { usbWorkerProc.kill(); } catch (_) {}
+  }
+  usbWorkerProc = null;
+  usbWorkerReady = false;
+  usbWorkerReadyPromise = null;
+  usbWorkerBuf = '';
+  for (const [, p] of usbWorkerPending.entries()) {
+    try { p.reject(new Error('USB print worker restarted')); } catch (_) {}
+  }
+  usbWorkerPending.clear();
+}
+
+function ensureUsbPrintWorker() {
+  if (process.platform !== 'win32') return Promise.resolve(false);
+  if (usbWorkerProc && usbWorkerReady && !usbWorkerProc.killed) return Promise.resolve(true);
+  if (usbWorkerReadyPromise) return usbWorkerReadyPromise;
+
+  usbWorkerReadyPromise = new Promise((resolve) => {
+    try {
+      usbWorkerScriptPath = path.join(os.tmpdir(), 'wukong_usb_worker_v394.ps1');
+      const workerPs = `$ErrorActionPreference = 'Stop'
+$code = @'
+${RAW_WINSPOOL_CS}
+'@
+Add-Type -TypeDefinition $code
+[Console]::Out.WriteLine('WUKONG_WORKER_READY')
+[Console]::Out.Flush()
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { break }
+  $line = $line.Trim()
+  if ($line -eq 'QUIT') { break }
+  if (-not $line) { continue }
+  $parts = $line.Split('|')
+  if ($parts.Length -lt 3) { continue }
+  $jid = $parts[0]
+  try {
+    $pName = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($parts[1]))
+    $bPath = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($parts[2]))
+    $bytes = [System.IO.File]::ReadAllBytes($bPath)
+    [RawWinSpoolV33]::Send($pName, $bytes)
+    [Console]::Out.WriteLine("OK|$jid")
+    [Console]::Out.Flush()
+  } catch {
+    $msg = ($_.Exception.Message -replace '[\\r\\n]+', ' ')
+    [Console]::Out.WriteLine("ERR|$jid|$msg")
+    [Console]::Out.Flush()
+  }
+}
+`;
+      fs.writeFileSync(usbWorkerScriptPath, workerPs, 'utf8');
+      const proc = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', usbWorkerScriptPath],
+        { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }
+      );
+      usbWorkerProc = proc;
+      usbWorkerBuf = '';
+      let settled = false;
+      const finishReady = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(readyTimer);
+        usbWorkerReady = ok;
+        usbWorkerReadyPromise = null;
+        if (!ok) killUsbPrintWorker();
+        resolve(ok);
+      };
+      const readyTimer = setTimeout(() => finishReady(false), 12000);
+
+      proc.stdout.on('data', (chunk) => {
+        usbWorkerBuf += chunk.toString('utf8');
+        let nlIdx;
+        while ((nlIdx = usbWorkerBuf.indexOf('\n')) >= 0) {
+          const line = usbWorkerBuf.slice(0, nlIdx).trim();
+          usbWorkerBuf = usbWorkerBuf.slice(nlIdx + 1);
+          if (!line) continue;
+          if (line === 'WUKONG_WORKER_READY') {
+            finishReady(true);
+            continue;
+          }
+          if (line.startsWith('OK|')) {
+            const jid = line.slice(3).trim();
+            const entry = usbWorkerPending.get(jid);
+            if (entry) {
+              usbWorkerPending.delete(jid);
+              clearTimeout(entry.timer);
+              entry.resolve();
+            }
+          } else if (line.startsWith('ERR|')) {
+            const rest = line.slice(4);
+            const sep = rest.indexOf('|');
+            const jid = sep >= 0 ? rest.slice(0, sep).trim() : rest.trim();
+            const msg = sep >= 0 ? rest.slice(sep + 1).trim() : 'USB print failed';
+            const entry = usbWorkerPending.get(jid);
+            if (entry) {
+              usbWorkerPending.delete(jid);
+              clearTimeout(entry.timer);
+              entry.reject(new Error(msg));
+            }
+          }
+        }
+      });
+
+      proc.on('error', () => finishReady(false));
+      proc.on('exit', () => {
+        const wasCurrent = (usbWorkerProc === proc);
+        finishReady(false);
+        if (wasCurrent) killUsbPrintWorker();
+      });
+    } catch (_) {
+      usbWorkerReadyPromise = null;
+      resolve(false);
+    }
+  });
+  return usbWorkerReadyPromise;
+}
+
+function sendRawToWindowsPrinterOneShot(printerName, tmpBin) {
+  return new Promise((resolve, reject) => {
+    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const tmpPs1 = path.join(os.tmpdir(), `wukong_raw_${stamp}.ps1`);
+    const safeName = String(printerName).replace(/'/g, "''");
+    const safeBin = tmpBin.replace(/'/g, "''");
+    const psScript = `$code = @'
+${RAW_WINSPOOL_CS}
 '@
 Add-Type -TypeDefinition $code
 $bytes = [System.IO.File]::ReadAllBytes('${safeBin}')
 [RawWinSpoolV33]::Send('${safeName}', $bytes)
 `;
     fs.writeFileSync(tmpPs1, psScript, 'utf8');
-
     execFile(
       'powershell.exe',
       ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', tmpPs1],
-      { windowsHide: true, timeout: 15000 },
+      { windowsHide: true, timeout: 12000 },
       (err, _stdout, stderr) => {
-        try { fs.unlinkSync(tmpBin); } catch (_) {}
         try { fs.unlinkSync(tmpPs1); } catch (_) {}
         if (err) return reject(new Error((stderr || err.message || 'USB print failed').trim()));
         resolve();
@@ -588,11 +803,45 @@ $bytes = [System.IO.File]::ReadAllBytes('${safeBin}')
   });
 }
 
-function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 5000) {
-  const connectMs = Math.max(2500, Math.min(8000, Number(timeoutMs) || 5000));
+async function sendRawToWindowsPrinter(printerName, buffer) {
+  const stamp = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  const tmpBin = path.join(os.tmpdir(), `wukong_raw_${stamp}.bin`);
+  fs.writeFileSync(tmpBin, buffer);
+  try {
+    const workerOk = await ensureUsbPrintWorker();
+    if (workerOk && usbWorkerProc && usbWorkerProc.stdin && !usbWorkerProc.killed) {
+      try {
+        await new Promise((resolve, reject) => {
+          const jid = String(++usbWorkerSeq);
+          const timer = setTimeout(() => {
+            usbWorkerPending.delete(jid);
+            killUsbPrintWorker();
+            reject(new Error('USB worker timeout (8s)'));
+          }, 8000);
+          usbWorkerPending.set(jid, { resolve, reject, timer });
+          const pB64 = Buffer.from(String(printerName), 'utf8').toString('base64');
+          const bB64 = Buffer.from(tmpBin, 'utf8').toString('base64');
+          usbWorkerProc.stdin.write(`${jid}|${pB64}|${bB64}\n`);
+        });
+        return;
+      } catch (workerErr) {
+        if (/Cannot open printer|StartDocPrinter|WritePrinter/i.test(String(workerErr && workerErr.message || ''))) {
+          throw workerErr;
+        }
+        killUsbPrintWorker();
+      }
+    }
+    await sendRawToWindowsPrinterOneShot(printerName, tmpBin);
+  } finally {
+    try { fs.unlinkSync(tmpBin); } catch (_) {}
+  }
+}
+
+function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
+  const connectMs = Math.max(1800, Math.min(3500, Number(timeoutMs) || 2400));
   const CHUNK_SIZE = 1024; // 1 KB chunks prevent internal Ethernet-to-UART FIFO overflow on POS-80 / Xprinter
-  const CHUNK_DELAY_MS = 16; // ~62 KB/s paced stream matches thermal printhead speed smoothly
-  const estStreamMs = Math.ceil((buffer.length / CHUNK_SIZE) * (CHUNK_DELAY_MS + 10));
+  const CHUNK_DELAY_MS = 12; // ~80 KB/s paced stream matches thermal printhead speed smoothly
+  const estStreamMs = Math.ceil((buffer.length / CHUNK_SIZE) * (CHUNK_DELAY_MS + 8));
 
   const attemptSend = () => new Promise((resolve, reject) => {
     const sock = new net.Socket();
@@ -656,10 +905,10 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 5000) {
     });
   });
 
-  // Up to 3 attempts (handles kitchen printer busy cutting previous ticket or cold ARP wakeup)
+  // Up to 3 fast attempts (handles kitchen printer busy cutting previous ticket; fails fast in ~8s if offline)
   return attemptSend()
-    .catch(() => new Promise((r) => setTimeout(r, 650)).then(attemptSend))
-    .catch(() => new Promise((r) => setTimeout(r, 1300)).then(attemptSend));
+    .catch(() => new Promise((r) => setTimeout(r, 300)).then(attemptSend))
+    .catch(() => new Promise((r) => setTimeout(r, 650)).then(attemptSend));
 }
 
 function getLocalNetworkInfo() {
@@ -678,14 +927,120 @@ function getLocalNetworkInfo() {
   return { ips, subnets: Array.from(subnets) };
 }
 
-function probeTcpPort(ip, port, timeoutMs = 380) {
+// Non-intrusive ICMP Ping: checks if LAN printer is reachable WITHOUT touching TCP Port 9100 (never freezes POS-80/Xprinter boards!)
+function pingHostOnce(ip, timeoutMs = 800) {
+  return new Promise((resolve) => {
+    const cleanIp = String(ip || '').trim();
+    if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(cleanIp)) return resolve(false);
+    const args = process.platform === 'win32'
+      ? ['-n', '1', '-w', String(Math.max(300, Math.min(2000, timeoutMs))), cleanIp]
+      : ['-c', '1', '-W', '1', cleanIp];
+    execFile('ping', args, { windowsHide: true, timeout: Math.max(1500, timeoutMs + 700) }, (err, stdout) => {
+      if (err) return resolve(false);
+      const out = String(stdout || '');
+      resolve(/TTL=\d+|ttl=\d+/i.test(out));
+    });
+  });
+}
+
+function getArpTableIps() {
+  return new Promise((resolve) => {
+    execFile('arp', ['-a'], { windowsHide: true, timeout: 2500 }, (err, stdout) => {
+      if (err || !stdout) return resolve([]);
+      const matches = String(stdout).match(/\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/g) || [];
+      resolve(Array.from(new Set(matches)));
+    });
+  });
+}
+
+function getWindowsWifiAndProfileInfo() {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve({ wifiSsid: '', netProfile: '', gateway: '' });
+    const ps = `$ssid = ''; try { $w = (netsh wlan show interfaces) -join "\`n"; if ($w -match 'SSID\\s*:\\s*([^\\r\\n]+)') { $ssid = $Matches[1].Trim() } } catch {}; $prof = ''; try { $cp = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Select-Object -First 1; if ($cp) { $prof = [string]$cp.NetworkCategory } } catch {}; $gw = ''; try { $rt = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1; if ($rt) { $gw = [string]$rt.NextHop } } catch {}; [PSCustomObject]@{ wifiSsid = $ssid; netProfile = $prof; gateway = $gw } | ConvertTo-Json -Compress`;
+    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { windowsHide: true, timeout: 4000 }, (err, stdout) => {
+      if (err || !stdout) return resolve({ wifiSsid: '', netProfile: '', gateway: '' });
+      try {
+        const j = JSON.parse(stdout.trim());
+        return resolve({
+          wifiSsid: String(j.wifiSsid || '').trim(),
+          netProfile: String(j.netProfile || '').trim(),
+          gateway: String(j.gateway || '').trim()
+        });
+      } catch (_) {}
+      resolve({ wifiSsid: '', netProfile: '', gateway: '' });
+    });
+  });
+}
+
+// 1-Click Commercial POS Auto-Fix: Firewall Allow Rule (App + Port 9100) + Set Network to Private + Flush ARP
+function autoFixWindowsLanAndFirewall() {
+  return new Promise((resolve, reject) => {
+    if (process.platform !== 'win32') {
+      return reject(new Error('មុខងារនេះដំណើរការតែលើ Windows PC ប៉ុណ្ណោះ'));
+    }
+    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const tmpPs1 = path.join(os.tmpdir(), `wukong_autofix_lan_${stamp}.ps1`);
+    const tmpLog = path.join(os.tmpdir(), `wukong_autofix_lan_${stamp}.log`);
+    const exePath = String(process.execPath || '').replace(/'/g, "''");
+    const safeLog = tmpLog.replace(/'/g, "''");
+    const script = `$ErrorActionPreference = 'SilentlyContinue'
+$msgs = @()
+try {
+  Get-NetConnectionProfile | Where-Object { $_.NetworkCategory -eq 'Public' } | ForEach-Object {
+    Set-NetConnectionProfile -InterfaceIndex $_.InterfaceIndex -NetworkCategory Private
+    $msgs += "PROFILE_PRIVATE:" + $_.Name
+  }
+} catch { $msgs += "PROFILE_SKIP" }
+try {
+  netsh advfirewall firewall delete rule name="WuKong POS Print In" | Out-Null
+  netsh advfirewall firewall delete rule name="WuKong POS Print Out" | Out-Null
+  netsh advfirewall firewall delete rule name="WuKong POS Port 9100 Out" | Out-Null
+  if ('${exePath}' -and (Test-Path '${exePath}')) {
+    netsh advfirewall firewall add rule name="WuKong POS Print In" dir=in action=allow program="${exePath}" enable=yes profile=any | Out-Null
+    netsh advfirewall firewall add rule name="WuKong POS Print Out" dir=out action=allow program="${exePath}" enable=yes profile=any | Out-Null
+    $msgs += "FW_APP_OK"
+  }
+  netsh advfirewall firewall add rule name="WuKong POS Port 9100 Out" dir=out action=allow protocol=TCP remoteport=9100 enable=yes profile=any | Out-Null
+  $msgs += "FW_9100_OK"
+} catch { $msgs += "FW_ERR" }
+try {
+  arp -d * | Out-Null
+  $msgs += "ARP_FLUSH_OK"
+} catch {}
+($msgs -join '; ') | Out-File -FilePath '${safeLog}' -Encoding utf8
+`;
+    fs.writeFileSync(tmpPs1, script, 'utf8');
+    const launcher = `Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File "${tmpPs1.replace(/"/g, '""')}"'`;
+    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', launcher], { windowsHide: true, timeout: 45000 }, async (err) => {
+      let raw = '';
+      try { if (fs.existsSync(tmpLog)) raw = fs.readFileSync(tmpLog, 'utf8').trim(); } catch (_) {}
+      try { fs.unlinkSync(tmpPs1); } catch (_) {}
+      try { fs.unlinkSync(tmpLog); } catch (_) {}
+      if (err && !raw) {
+        return reject(new Error('អ្នកបានចុចបោះបង់សិទ្ធិ Administrator (UAC) — សូមចុច Yes ដើម្បីអនុញ្ញាតឱ្យដោះ Firewall!'));
+      }
+      const net = getLocalNetworkInfo();
+      const extra = await getWindowsWifiAndProfileInfo();
+      resolve({ raw: raw || 'OK', network: net, extra });
+    });
+  });
+}
+
+// Graceful TCP probe: uses sock.end() on connect instead of abrupt sock.destroy() RST so cheap thermal printers NEVER lock port 9100!
+function probeTcpPort(ip, port, timeoutMs = 420) {
   return new Promise((resolve) => {
     const sock = new net.Socket();
     let finished = false;
     const end = (ok) => {
       if (finished) return;
       finished = true;
-      try { sock.destroy(); } catch (_) {}
+      try { sock.removeAllListeners(); } catch (_) {}
+      if (ok) {
+        try { sock.end(); } catch (_) {}
+        setTimeout(() => { try { sock.destroy(); } catch (_) {} }, 160);
+      } else {
+        try { sock.destroy(); } catch (_) {}
+      }
       resolve(ok);
     };
     sock.setTimeout(timeoutMs);
@@ -698,7 +1053,6 @@ function probeTcpPort(ip, port, timeoutMs = 380) {
 async function probeTcpPortWithRetry(ip, port, timeoutMs = 1100) {
   const ok1 = await probeTcpPort(ip, port, timeoutMs);
   if (ok1) return true;
-  // Second quick attempt catches printers whose ARP entry just resolved on attempt 1
   return await probeTcpPort(ip, port, Math.min(900, timeoutMs));
 }
 
@@ -720,8 +1074,14 @@ async function scanLanPrinters(extraIps = []) {
     arr.push(ip);
   };
 
-  // Phase 1: Priority IPs (POS configured + saved + common thermal printer defaults) with generous timeout + ARP retry
+  // Phase 1: Priority IPs (POS configured + Windows Printer Ports + ARP active hosts + common thermal printer defaults)
+  const [arpIps, winDetails] = await Promise.all([
+    getArpTableIps().catch(() => []),
+    getWindowsPrinterDetails(false).catch(() => [])
+  ]);
   (Array.isArray(extraIps) ? extraIps : []).forEach((ip) => addTo(priorityCandidates, ip));
+  winDetails.forEach((d) => { if (d && d.ip) addTo(priorityCandidates, d.ip); });
+  arpIps.forEach((ip) => addTo(priorityCandidates, ip));
   ['192.168.1.87', '192.168.1.89', '192.168.1.90', '192.168.1.52', '192.168.1.100', '192.168.1.88', '192.168.1.251', '192.168.0.114', '192.168.0.87', '192.168.123.100'].forEach((ip) => addTo(priorityCandidates, ip));
 
   for (const prefix of subnets) {
@@ -1033,8 +1393,18 @@ function bgraToEscStar24(bgra, srcW, srcH, targetW, enableBeep, isVoid) {
 }
 
 let reusableOffscreenWin = null;
+let offscreenUseCount = 0;
+function destroyReusableOffscreenWin() {
+  try { if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) reusableOffscreenWin.destroy(); } catch (_) {}
+  reusableOffscreenWin = null;
+  offscreenUseCount = 0;
+}
 function getReusableOffscreenWin() {
-  if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) return reusableOffscreenWin;
+  if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed() && offscreenUseCount < 12) {
+    offscreenUseCount++;
+    return reusableOffscreenWin;
+  }
+  destroyReusableOffscreenWin();
   reusableOffscreenWin = new BrowserWindow({
     show: false,
     width: 576,
@@ -1048,7 +1418,10 @@ function getReusableOffscreenWin() {
       contextIsolation: true
     }
   });
-  reusableOffscreenWin.on('closed', () => { reusableOffscreenWin = null; });
+  // Keep Electron offscreen compositor alive so capturePage() NEVER hangs or returns blank!
+  try { reusableOffscreenWin.webContents.on('paint', () => {}); } catch (_) {}
+  reusableOffscreenWin.on('closed', () => { reusableOffscreenWin = null; offscreenUseCount = 0; });
+  offscreenUseCount = 1;
   return reusableOffscreenWin;
 }
 
@@ -1114,7 +1487,7 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen, 
     return await Promise.race([
       runCapture(),
       new Promise((_, reject) => {
-        capTimer = setTimeout(() => reject(new Error('Receipt render timeout (8s)')), 8000);
+        capTimer = setTimeout(() => reject(new Error('Receipt render timeout (4.5s)')), 4500);
       })
     ]);
   } catch (err) {
@@ -1154,14 +1527,31 @@ async function renderHtmlToEscPos(htmlContent, plainText, enableBeep, fontPx, is
   }
 }
 
-async function sendToSingleTarget(target, escBuf, timeoutMs = 5000) {
+async function sendToSingleTarget(target, escBuf, timeoutMs = 2400) {
   const m = target.match(IP_REGEX);
   if (m) {
     const ip = m[1];
     const port = m[2] ? parseInt(m[2], 10) : 9100;
-    await sendRawToLanPrinter(ip, port, escBuf, timeoutMs);
-    await new Promise((r) => setTimeout(r, 450));
-    return `LAN ${ip}:${port}`;
+    try {
+      await sendRawToLanPrinter(ip, port, escBuf, timeoutMs);
+      await new Promise((r) => setTimeout(r, 380));
+      return `LAN ${ip}:${port}`;
+    } catch (lanErr) {
+      // Commercial-POS Dual-Engine Fallback: if Windows already has a TCP/IP Printer Driver for this exact IP, route through Windows Spooler automatically!
+      const winMapped = await findWindowsPrinterByIp(ip).catch(() => '');
+      if (winMapped) {
+        try {
+          await sendRawToWindowsPrinter(winMapped, escBuf);
+          return `WinSpool '${winMapped}' (${ip})`;
+        } catch (_) {}
+      }
+      // Run instant 700ms ICMP ping so the error message tells staff the EXACT cause in plain Khmer!
+      const pingOk = await pingHostOnce(ip, 700).catch(() => false);
+      if (pingOk) {
+        throw new Error(`Ping ${ip} ឆ្លើយ តែ Port ${port} ជាប់សោ — សូមបិទ-បើកម៉ាស៊ីនព្រីន ៥ វិនាទី ឬបិទ System ចាស់!`);
+      }
+      throw new Error(`Ping អត់ឆ្លើយ (${ip}) — ពិនិត្យ Wi-Fi/ខ្សែ LAN ឬចុច «🔧 ជួសជុល LAN & Firewall»!`);
+    }
   } else {
     const resolved = await resolveWindowsPrinterName(target);
     await sendRawToWindowsPrinter(resolved, escBuf);
@@ -1172,7 +1562,8 @@ async function sendToSingleTarget(target, escBuf, timeoutMs = 5000) {
 function enqueueForTarget(target, fn) {
   const key = String(target || 'default').trim().toLowerCase();
   const prev = printerTargetQueues.get(key) || Promise.resolve();
-  const next = prev.then(fn, fn);
+  const wrapped = () => withHardTimeout(Promise.resolve().then(fn), 15000, `Printer queue timeout (${target})`);
+  const next = prev.then(wrapped, wrapped);
   printerTargetQueues.set(key, next.catch(() => {}));
   return next;
 }
@@ -1227,10 +1618,23 @@ async function enqueuePrint(payload, cfg) {
   const targets = collectPrintTargets(payload, cfg);
   if (!targets.length) throw new Error('គ្មានឈ្មោះម៉ាស៊ីនព្រីន ឬ IP ទេ');
 
-  const renderTask = () => renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid, printMode);
+  const startMs = Date.now();
+  const stationLog = String((payload && (payload.station || payload.type)) || 'PRINT');
+  const renderTask = () => withHardTimeout(
+    renderHtmlToEscPos(html, text, enableBeep, fontPx, isVoid, printMode),
+    12000,
+    'Receipt render queue timeout (12s)'
+  );
   const escBufPromise = renderQueue.then(renderTask, renderTask);
   renderQueue = escBufPromise.catch(() => {});
-  const escBuf = await escBufPromise;
+  let escBuf;
+  try {
+    escBuf = await escBufPromise;
+  } catch (renderErr) {
+    destroyReusableOffscreenWin();
+    pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: false, ms: Date.now() - startMs, error: renderErr.message });
+    throw renderErr;
+  }
 
   const okList = [];
   const errList = [];
@@ -1240,13 +1644,18 @@ async function enqueuePrint(payload, cfg) {
       .catch((e) => errList.push(`${target}: ${e.message}`))
   ));
 
+  const elapsedMs = Date.now() - startMs;
   if (!okList.length && errList.length) {
-    throw new Error(errList.join(' | '));
+    const errText = errList.join(' | ');
+    pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: false, ms: elapsedMs, error: errText });
+    throw new Error(errText);
   }
   const warnStr = errList.length ? errList.join('; ') : '';
   const suffix = warnStr ? ` (Warning: ${warnStr})` : '';
+  const infoStr = `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`;
+  pushPrintLog({ station: stationLog, targets: targets.join(', '), ok: !warnStr, ms: elapsedMs, info: infoStr, error: warnStr });
   return {
-    info: `${okList.join(' + ')} [Beep=${enableBeep ? 'ON' : 'OFF'}]${suffix}`,
+    info: infoStr,
     warning: warnStr
   };
 }
@@ -1314,6 +1723,7 @@ function buildPrinterManagerHtml() {
         <label style="cursor:pointer;"><input type="checkbox" id="beepToggle" checked onchange="toggleBeep()"> 🔊 ប៊ីប (ON)</label>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button class="btn-del" onclick="resetQueue()" title="សម្អាតជួរព្រីនបើគាំង">🧹 Reset ព្រីន</button>
         <button class="btn-scan" onclick="scanLan()">🔍 ស្កេន LAN</button>
         <button class="btn-bk" onclick="backupCfg()">⬇️ Backup (.json)</button>
         <label class="btn-lbl btn-rs">⬆️ Restore (.json)<input type="file" accept=".json" style="display:none;" onchange="restoreCfg(event)" /></label>
@@ -1349,6 +1759,13 @@ function buildPrinterManagerHtml() {
     </div>
     <div id="list"></div>
     <div id="log">រួចរាល់ (Ready)</div>
+    <div style="margin-top:12px;background:#14100e;border:1px solid #362d28;border-radius:10px;padding:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <b style="font-size:12px;color:#fbbf24;">📜 ប្រវត្តិព្រីនចុងក្រោយ (Live Diagnostic Log)</b>
+        <button class="btn-bk" style="padding:4px 8px;font-size:11px;" onclick="loadPrintLogs()">🔄 ផ្ទុកឡើងវិញ</button>
+      </div>
+      <div id="printLogBox" style="font-size:11px;font-family:monospace;color:#cbd5e1;max-height:170px;overflow-y:auto;">កំពុងផ្ទុក...</div>
+    </div>
   </div><script>
     let winP=[], listP=[], editingId=null;
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -1369,7 +1786,23 @@ function buildPrinterManagerHtml() {
       document.getElementById('fontSizeSel').value=String(cfg.receiptFontPx||15);
       const pmEl=document.getElementById('printModeSel'); if(pmEl) pmEl.value=cfg.printMode||'raster';
       render();
+      loadPrintLogs();
       }catch(err){document.getElementById('log').textContent='⚠️ Error loading data: '+(err&&err.message||err);}
+    }
+    async function loadPrintLogs(){
+      try{
+        const d=await fetch('/print-log').then(r=>r.json());
+        const box=document.getElementById('printLogBox');
+        if(!box) return;
+        const rows=d.logs||[];
+        if(!rows.length){box.innerHTML='<div style="color:#64748b;">មិនទាន់មានប្រវត្តិព្រីនទេ (USB Worker: '+(d.workerReady?'🟢 Ready':'🟡 Standby')+')</div>';return;}
+        box.innerHTML=rows.map(x=>'<div style="padding:3px 0;border-bottom:1px solid #26201c;color:'+(x.ok?'#86efac':'#fca5a5')+';">['+esc(x.time)+'] '+(x.ok?'✅':'❌')+' '+esc(x.station)+' -> '+esc(x.targets)+' ('+esc(x.ms)+'ms) '+esc(x.error||x.info||'')+'</div>').join('');
+      }catch(_){}
+    }
+    async function resetQueue(){
+      await fetch('/print-queue/reset',{method:'POST'});
+      document.getElementById('log').textContent='🧹 បានសម្អាតជួរព្រីន & ចាប់ផ្ដើម USB Worker ឡើងវិញរួចរាល់!';
+      loadPrintLogs();
     }
     function isIpStr(s){
       const parts=String(s||'').trim().split('.');
@@ -1458,7 +1891,7 @@ function buildPrinterManagerHtml() {
     async function testP(v){
       document.getElementById('log').textContent='⏳ កំពុងបាញ់តេស្តទៅ '+v+'...';
       const d=await fetch('/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printer:v,singleTest:true,beep:document.getElementById('beepToggle').checked,html:'<div style="text-align:center;border:2px solid #000;padding:8px;"><div style="font-size:16px;font-weight:800;">WUKONG POS TEST</div><div style="font-size:13px;">'+esc(v)+'</div><div style="font-size:14px;margin-top:6px;">ព្រីនច្បាស់ + ឮសំឡេងប៊ីប ✓</div></div>',text:'WUKONG TEST '+v})}).then(r=>r.json());
-      document.getElementById('log').textContent=d.ok?('✅ ជោគជ័យ: '+d.info):('❌ បរាជ័យ: '+d.error);
+      document.getElementById('log').textContent=d.ok?('✅ ជោគជ័យ: '+d.info):('❌ បរាជ័យ: '+d.error); loadPrintLogs();
     }
     async function scanLan(){
       document.getElementById('log').textContent='🔍 កំពុងស្កេនរក IP LAN គ្រប់វង់ក្នុងហាង (២–៣ វិនាទី)...';
@@ -1760,7 +2193,10 @@ function createRequestHandler() {
 
     if (req.method === 'GET' && lowerPath === '/printers') {
       const cfg = loadConfig();
-      const winList = await getInstalledWindowsPrinters();
+      const [winList, winDetails] = await Promise.all([
+        getInstalledWindowsPrinters(true),
+        getWindowsPrinterDetails(true)
+      ]);
       const merged = [...winList];
       cfg.printersList.forEach((p) => {
         if (p.target && !merged.includes(p.target)) merged.push(p.target);
@@ -1768,6 +2204,7 @@ function createRequestHandler() {
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         printers: merged,
+        winDetails,
         items: cfg.printersList,
         saved: cfg.savedPrinters
       }));
@@ -1888,33 +2325,61 @@ function createRequestHandler() {
         ...qIps,
         ...(cfg.printersList || []).map((p) => p.target).filter((t) => IP_REGEX.test(t))
       ]));
-      const results = await Promise.all(ips.map((target) => new Promise((resolve) => {
+      // SAFE ICMP PING ONLY: NEVER opens/destroys TCP Port 9100 in background so POS-80 / Xprinter boards NEVER freeze!
+      const results = await Promise.all(ips.map(async (target) => {
         const match = target.match(IP_REGEX);
         const ip = match[1];
-        const port = match[2] ? parseInt(match[2], 10) : 9100;
-        const sock = new net.Socket();
-        let done = false;
-        const finish = (online) => {
-          if (done) return;
-          done = true;
-          try { sock.destroy(); } catch (_) {}
-          resolve({ target, online });
-        };
-        sock.setTimeout(1150);
-        sock.on('timeout', () => finish(false));
-        sock.on('error', () => finish(false));
-        sock.connect(port, ip, () => finish(true));
-      })));
+        const online = await pingHostOnce(ip, 850);
+        return { target, online };
+      }));
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, results }));
     }
 
     if (req.method === 'GET' && lowerPath === '/network-info') {
       const info = getLocalNetworkInfo();
+      const extra = await getWindowsWifiAndProfileInfo().catch(() => ({ wifiSsid: '', netProfile: '', gateway: '' }));
       return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
         ok: true,
         ips: info.ips,
-        subnets: info.subnets
+        subnets: info.subnets,
+        wifiSsid: extra.wifiSsid,
+        netProfile: extra.netProfile,
+        gateway: extra.gateway
       }));
+    }
+
+    if (req.method === 'POST' && lowerPath === '/network/autofix-lan') {
+      const body = await readJsonBody(req);
+      const checkIps = Array.isArray(body.ips)
+        ? body.ips.map((s) => String(s || '').trim()).filter((t) => IP_REGEX.test(t))
+        : [];
+      try {
+        const fixRes = await autoFixWindowsLanAndFirewall();
+        const diag = await Promise.all(checkIps.map(async (target) => {
+          const m = target.match(IP_REGEX);
+          const ip = m[1];
+          const port = m[2] ? parseInt(m[2], 10) : 9100;
+          const pingOk = await pingHostOnce(ip, 900);
+          const portOk = pingOk ? await probeTcpPortWithRetry(ip, port, 1200) : false;
+          const winDriver = await findWindowsPrinterByIp(ip).catch(() => '');
+          return { target, ip, pingOk, portOk, winDriver };
+        }));
+        return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+          ok: true,
+          detail: fixRes.raw,
+          ips: fixRes.network.ips,
+          subnets: fixRes.network.subnets,
+          wifiSsid: fixRes.extra.wifiSsid,
+          netProfile: fixRes.extra.netProfile,
+          gateway: fixRes.extra.gateway,
+          diag
+        }));
+      } catch (err) {
+        return writeResponse(res, 500, 'application/json; charset=utf-8', JSON.stringify({
+          ok: false,
+          error: err.message || 'Auto-fix failed'
+        }));
+      }
     }
 
     if (req.method === 'POST' && lowerPath === '/network/unlock-subnets') {
@@ -1964,6 +2429,23 @@ function createRequestHandler() {
         items: cfg.printersList,
         saved: cfg.savedPrinters
       }));
+    }
+
+    if (req.method === 'GET' && lowerPath === '/print-log') {
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+        ok: true,
+        workerReady: Boolean(usbWorkerReady),
+        logs: recentPrintLogs
+      }));
+    }
+
+    if (req.method === 'POST' && lowerPath === '/print-queue/reset') {
+      renderQueue = Promise.resolve();
+      printerTargetQueues.clear();
+      destroyReusableOffscreenWin();
+      killUsbPrintWorker();
+      ensureUsbPrintWorker().catch(() => {});
+      return writeResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true }));
     }
 
     if (req.method === 'POST' && lowerPath === '/print') {
@@ -2085,7 +2567,7 @@ function buildAppMenu() {
     { label: '🖨️ គ្រប់គ្រងម៉ាស៊ីនព្រីន (ថែម / ថយ / ប៊ីប)', click: () => openPrinterManagerWindow() },
     { label: '🔄 ពិនិត្យ Update App (Auto-Update)', click: () => openUpdaterWindow() },
     { label: '⚡ ទាញកូដ POS ថ្មីពី GitHub ភ្លាម (មិនបាច់ដំឡើង .exe)', click: () => syncPosHtmlFromGitHub(loadConfig()).catch(() => {}) },
-    { label: '🧹 សម្អាតជួរព្រីន (Reset Print Queue)', click: () => { renderQueue = Promise.resolve(); printerTargetQueues.clear(); dialog.showMessageBox(mainWindow, { type: 'info', title: 'WuKong POS', message: 'បានសម្អាតជួរព្រីនឡើងវិញរួចរាល់!' }); } },
+    { label: '🧹 សម្អាតជួរព្រីន (Reset Print Queue)', click: () => { renderQueue = Promise.resolve(); printerTargetQueues.clear(); destroyReusableOffscreenWin(); killUsbPrintWorker(); ensureUsbPrintWorker().catch(() => {}); dialog.showMessageBox((mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined, { type: 'info', title: 'WuKong POS', message: 'បានសម្អាតជួរព្រីន & ចាប់ផ្ដើម USB Worker ឡើងវិញរួចរាល់!' }); } },
     { label: '🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)', accelerator: 'F5', click: () => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.reloadIgnoringCache() }
   ];
   if (detectedWebRoot && detectedEntryFile) {
@@ -2222,8 +2704,8 @@ if (!gotLock) {
   });
 
   app.on('before-quit', () => {
-    try { if (reusableOffscreenWin && !reusableOffscreenWin.isDestroyed()) reusableOffscreenWin.destroy(); } catch (_) {}
-    reusableOffscreenWin = null;
+    destroyReusableOffscreenWin();
+    killUsbPrintWorker();
   });
 
   app.whenReady().then(async () => {
@@ -2232,6 +2714,7 @@ if (!gotLock) {
     detectedEntryFile = found.entry;
     await startEmbeddedServer();
     createMainWindow();
+    setTimeout(() => { ensureUsbPrintWorker().catch(() => {}); }, 2000);
   });
 
   app.on('window-all-closed', () => {
