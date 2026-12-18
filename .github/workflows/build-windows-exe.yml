@@ -37,14 +37,16 @@ jobs:
             if (Test-Path $f) { Copy-Item $f desktop-app/www/ -Force }
           }
 
-      - name: Auto-embed GitHub Repo & Version for Zero-Click Auto-Update
+      - name: Auto-embed GitHub Repo & Keep Real Version for Zero-Click Auto-Update
         shell: pwsh
         run: |
           $pkgPath = "desktop-app/package.json"
           $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-          $pkg.version = "3.8.${{ github.run_number }}"
+          $appVer = if ($pkg.version) { [string]$pkg.version } else { "3.9.${{ github.run_number }}" }
+          $pkg.version = $appVer
           $pkg | Add-Member -NotePropertyName "githubRepo" -NotePropertyValue "${{ github.repository }}" -Force
           $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
+          "APP_VERSION=$appVer" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Install dependencies
         working-directory: desktop-app
@@ -63,6 +65,6 @@ jobs:
       - name: Publish GitHub Release (for Silent App Auto-Update)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.8.${{ github.run_number }}
-          name: WuKong POS v3.8.${{ github.run_number }}
+          tag_name: v${{ env.APP_VERSION }}
+          name: WuKong POS v${{ env.APP_VERSION }}
           files: desktop-app/dist/*.exe
