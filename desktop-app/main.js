@@ -1,5 +1,5 @@
 /**
- * WuKong POS Desktop App - All-in-One main.js (v3.10.0)
+ * WuKong POS Desktop App - All-in-One main.js (v3.10.4)
  * Drop directly into: desktop-app/main.js (Zero extra npm packages required!)
  *
  * Included Features & v3.10.0 Hardening:
@@ -40,7 +40,7 @@ process.on('unhandledRejection', (reason) => {
 // Allow HTTPS pages (GitHub Pages) to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.10.0';
+const APP_ENGINE_VERSION = '3.10.4';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -228,7 +228,10 @@ function saveConfig(cfg) {
       cfg.printersList = cfg.printersList.map(normalizePrinterItem).filter(Boolean);
       cfg.savedPrinters = cfg.printersList.map((p) => p.target);
     }
-    fs.writeFileSync(getConfigPath(), JSON.stringify(cfg, null, 2), 'utf8');
+    const cfgFile = getConfigPath();
+    const tmpFile = `${cfgFile}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(cfg, null, 2), 'utf8');
+    fs.renameSync(tmpFile, cfgFile);
   } catch (_) {}
 }
 
@@ -396,9 +399,13 @@ function notifyPosWindowUpdateBanner(verLabel) {
   ).catch(() => {});
 }
 
+let posHtmlSyncInFlight = false;
 async function syncPosHtmlFromGitHub(cfg, forceImmediateReload = false) {
+  if (posHtmlSyncInFlight) return false;
   const repo = String((cfg && cfg.githubRepo) || '').trim();
   if (!repo || !repo.includes('/')) return false;
+  posHtmlSyncInFlight = true;
+  try {
   const branches = ['main', 'master'];
   const filesToSync = ['pos_2in1_wukong.html', 'wukong_order_sheet_a4.html', 'sw_2in1.js', 'manifest_2in1.json'];
   const cacheDir = getPosCacheDir();
@@ -410,7 +417,7 @@ async function syncPosHtmlFromGitHub(cfg, forceImmediateReload = false) {
     const branchCandidates = activeBranch ? [activeBranch] : branches;
     for (const br of branchCandidates) {
       const url = `https://raw.githubusercontent.com/${repo}/${br}/${fn}?t=${Date.now()}`;
-      const tmpDest = path.join(cacheDir, `${fn}.tmp`);
+      const tmpDest = path.join(cacheDir, `${fn}.${Date.now()}_${Math.random().toString(36).slice(2, 6)}.tmp`);
       try {
         await httpsDownloadFile(url, tmpDest, cfg.githubToken || '');
         const newBuf = fs.readFileSync(tmpDest);
@@ -462,6 +469,9 @@ async function syncPosHtmlFromGitHub(cfg, forceImmediateReload = false) {
     }
   }
   return updatedAny;
+  } finally {
+    posHtmlSyncInFlight = false;
+  }
 }
 
 async function checkForAppUpdate(silent = true) {
@@ -557,7 +567,7 @@ async function downloadAndInstallUpdate() {
     // Run silent NSIS installer AND automatically relaunch WuKong POS once installation completes!
     const curExe = String(process.execPath || '').replace(/'/g, "''");
     const safeInstaller = destExe.replace(/'/g, "''");
-    const psRelaunch = `Start-Sleep -Milliseconds 1200; $p = Start-Process -FilePath '${safeInstaller}' -ArgumentList '/S' -PassThru -Wait; Start-Sleep -Milliseconds 900; if (Test-Path '${curExe}') { Start-Process -FilePath '${curExe}' }`;
+    const psRelaunch = `Start-Sleep -Milliseconds 1200; $p = Start-Process -FilePath '${safeInstaller}' -ArgumentList '/S' -PassThru -Wait; Start-Sleep -Milliseconds 900; $cands = @('${curExe}', "$env:LOCALAPPDATA\\Programs\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe", "$env:ProgramFiles\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe"); foreach ($c in $cands) { if ($c -and (Test-Path $c)) { Start-Process -FilePath $c; break } }`;
     const child = spawn(
       'powershell.exe',
       ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-Command', psRelaunch],
@@ -947,8 +957,8 @@ async function sendRawToWindowsPrinter(printerName, buffer) {
   }
 }
 
-function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
-  const connectMs = Math.max(1800, Math.min(3500, Number(timeoutMs) || 2400));
+function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 4500) {
+  const connectMs = Math.max(1800, Math.min(5000, Number(timeoutMs) || 4500));
   const CHUNK_SIZE = 1024;
   const CHUNK_DELAY_MS = 12;
   const estStreamMs = Math.ceil((buffer.length / CHUNK_SIZE) * (CHUNK_DELAY_MS + 8));
@@ -956,6 +966,8 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
   const attemptSend = () => new Promise((resolve, reject) => {
     const sock = new net.Socket();
     let settled = false;
+    let allDataSent = false;
+    let bytesWritten = 0;
     let hardTimer = null;
     const done = (err) => {
       if (settled) return;
@@ -963,10 +975,15 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
       if (hardTimer) clearTimeout(hardTimer);
       try { sock.removeAllListeners(); } catch (_) {}
       try { sock.destroy(); } catch (_) {}
-      if (err) reject(err);
-      else resolve();
+      if (err) {
+        if (bytesWritten > 0 && !allDataSent) err.partialWrite = true;
+        reject(err);
+      } else {
+        resolve();
+      }
     };
     hardTimer = setTimeout(() => {
+      if (allDataSent) return done(null);
       const e = new Error(`LAN printer offline/timeout at ${ip}:${port}`);
       e.isTimeout = true;
       done(e);
@@ -975,14 +992,20 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
     sock.setTimeout(connectMs);
     sock.setNoDelay(true);
     sock.on('timeout', () => {
+      if (allDataSent) return done(null);
       const e = new Error(`LAN printer offline/timeout at ${ip}:${port}`);
       e.isTimeout = true;
       done(e);
     });
     sock.on('error', (err) => {
+      // Many 80mm LAN printers close/reset TCP right after cutting paper once all bytes arrive -> treat as SUCCESS!
+      if (allDataSent) return done(null);
       const e = new Error(`LAN error ${ip}:${port} (${err.message})`);
       e.code = err && err.code;
       done(e);
+    });
+    sock.on('close', () => {
+      if (allDataSent) done(null);
     });
 
     sock.connect(port, ip, () => {
@@ -991,6 +1014,7 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
       const writeNext = () => {
         if (settled) return;
         if (offset >= buffer.length) {
+          allDataSent = true;
           setTimeout(() => {
             if (settled) return;
             try { sock.end(); } catch (_) {}
@@ -1001,8 +1025,9 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
         const endIdx = Math.min(buffer.length, offset + CHUNK_SIZE);
         const slice = buffer.subarray(offset, endIdx);
         offset = endIdx;
+        bytesWritten = offset;
         const canContinue = sock.write(slice, (wErr) => {
-          if (wErr) { done(wErr); return; }
+          if (wErr && !allDataSent) { done(wErr); return; }
         });
         if (!canContinue) {
           sock.once('drain', () => setTimeout(writeNext, CHUNK_DELAY_MS));
@@ -1014,8 +1039,11 @@ function sendRawToLanPrinter(ip, port, buffer, timeoutMs = 2400) {
     });
   });
 
-  return attemptSend()
-    .catch(() => new Promise((r) => setTimeout(r, 320)).then(attemptSend));
+  // Only retry when zero bytes were transmitted (connection error), NEVER retry mid-receipt to avoid half+full duplicates!
+  return attemptSend().catch((err) => {
+    if (err && err.partialWrite) throw err;
+    return new Promise((r) => setTimeout(r, 320)).then(attemptSend);
+  });
 }
 
 function getLocalNetworkInfo() {
@@ -1609,11 +1637,11 @@ async function captureWindowToEscPos(tmpHtml, enableBeep, isVoid, useOffscreen, 
     await Promise.race([
       win.webContents.executeJavaScript(`(async () => {
         try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) {}
-        const imgs = Array.from(document.querySelectorAll('img')).filter(im => String(im.src || '').startsWith('data:'));
+        const imgs = Array.from(document.querySelectorAll('img')).filter(im => Boolean(im.src));
         await Promise.all(imgs.map(im => im.complete ? (im.decode ? im.decode().catch(() => {}) : Promise.resolve()) : new Promise(r => { im.onload = r; im.onerror = r; })));
         return true;
       })()`).catch(() => {}),
-      new Promise((r) => setTimeout(r, 450))
+      new Promise((r) => setTimeout(r, 1500))
     ]);
     await new Promise((r) => setTimeout(r, 50));
     if (!isAlive()) return null;
@@ -1740,6 +1768,9 @@ async function sendToSingleTarget(target, escBuf, timeoutMs = 2400, isCashierDoc
       await new Promise((r) => setTimeout(r, 380));
       return `LAN ${ip}:${port}`;
     } catch (lanErr) {
+      if (lanErr && lanErr.partialWrite) {
+        throw new Error(`ដាច់ខ្សែ LAN កណ្ដាលទីពេលកំពុងព្រីន (${ip}:${port} • ${lanErr.message}) — សូមពិនិត្យក្រដាសមុនព្រីនឡើងវិញ!`);
+      }
       const winMapped = await findWindowsPrinterByIp(ip).catch(() => '');
       if (winMapped) {
         try {
@@ -1751,7 +1782,7 @@ async function sendToSingleTarget(target, escBuf, timeoutMs = 2400, isCashierDoc
       if (pingOk) {
         throw new Error(`Ping ${ip} ឆ្លើយ តែ Port ${port} ជាប់សោ — សូមបិទ-បើកម៉ាស៊ីនព្រីន ៥ វិនាទី ឬបិទ System ចាស់!`);
       }
-      throw new Error(`Ping អត់ឆ្លើយ (${ip}) — ពិនិត្យ Switch/ខ្សែ LAN ឬចុច «🔧 ជួសជុល LAN & Firewall»!`);
+      throw new Error(`ភ្ជាប់ ${ip}:${port} មិនបាន (${lanErr && lanErr.message ? lanErr.message : 'Offline'}) — ពិនិត្យភ្លើង/ខ្សែ LAN!`);
     }
   } else {
     const resolved = await resolveWindowsPrinterName(target, isCashierDoc);
@@ -1792,11 +1823,15 @@ function collectPrintTargets(payload, cfg) {
     return targets.length ? [targets[0]] : targets;
   }
 
+  const primaryIsLan = targets.some((t) => IP_REGEX.test(t));
   if (!isSingleTest && cfg && Array.isArray(cfg.printersList)) {
     cfg.printersList.forEach((p) => {
       if (!p || p.enabled === false || !p.target) return;
       const st = String(p.station || '').toUpperCase();
       if (st === 'ALL' || (station && st === station)) {
+        // Hard guard: NEVER duplicate a LAN kitchen ticket (e.g. HOTPOT) onto a USB Cashier printer via printersList!
+        const isUsbCashierCandidate = !IP_REGEX.test(p.target) && /80mm|pos-80|pos80|cashier|xprinter|xp-80/i.test(p.target);
+        if (primaryIsLan && isUsbCashierCandidate) return;
         if (!targets.some((x) => x.toLowerCase() === p.target.toLowerCase())) {
           targets.push(p.target);
         }
@@ -1813,7 +1848,7 @@ async function enqueuePrint(payload, cfg) {
   const isVoid = Boolean(payload && payload.isVoid);
   const fontPx = (payload && payload.fontPx) || (cfg && cfg.receiptFontPx) || 15;
   const printMode = (payload && payload.printMode) || (cfg && cfg.printMode) || 'raster';
-  const timeoutMs = Number(payload && payload.timeoutMs) || 2400;
+  const timeoutMs = Number(payload && payload.timeoutMs) || 4500;
   const isCashierDoc = Boolean(
     (payload && payload.lockCashierOnly) ||
     /^(CASHIER_RECEIPT|CHECK_BILL|SHIFT_REPORT)$/i.test(String((payload && payload.type) || '')) ||
@@ -1982,7 +2017,7 @@ function buildPrinterManagerHtml() {
   </div><script>
     let winP=[], listP=[], editingId=null;
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-    function openWebIp(ip){ window.open('http://' + ip, '_blank'); }
+    function openWebIp(ip){ window.open('http://' + String(ip||'').split(':')[0], '_blank'); }
     async function loadData(){
       try{
       const [pr,cfg,net]=await Promise.all([
@@ -2031,7 +2066,8 @@ function buildPrinterManagerHtml() {
       }catch(e){document.getElementById('log').textContent='⚠️ Error: '+(e&&e.message||'Failed');}
     }
     function isIpStr(s){
-      const parts=String(s||'').trim().split('.');
+      const host=String(s||'').trim().split(':')[0];
+      const parts=host.split('.');
       return parts.length===4 && parts.every(x=>x.length>0 && x.length<=3 && Number(x)>=0 && Number(x)<=255 && String(Number(x))===x);
     }
     function render(){
@@ -2214,11 +2250,12 @@ function buildUpdaterHtml() {
       document.getElementById('autoInst').checked = Boolean(cfg.autoInstallExe);
       renderStatus(st);
     }
+    function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     function renderStatus(st){
       document.getElementById('statusBox').innerHTML =
-        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + (st.currentVersion || '3.10.0') + '<br>' +
-        (st.latestVersion ? '<b>កំណែថ្មីលើ GitHub៖</b> ' + st.latestVersion + '<br>' : '') +
-        '<b>ស្ថានភាព៖</b> ' + (st.statusText || 'រួចរាល់');
+        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + esc(st.currentVersion || '3.10.4') + '<br>' +
+        (st.latestVersion ? '<b>កំណែថ្មីលើ GitHub៖</b> ' + esc(st.latestVersion) + '<br>' : '') +
+        '<b>ស្ថានភាព៖</b> ' + esc(st.statusText || 'រួចរាល់');
       document.getElementById('btnInstall').style.display = st.updateAvailable ? 'inline-block' : 'none';
     }
     async function saveCfg(){
@@ -2246,8 +2283,13 @@ function buildUpdaterHtml() {
       fetch('/update/install', { method:'POST' });
       if (pollId) clearInterval(pollId);
       pollId = setInterval(async ()=>{
-        const st = await fetch('/update/status').then(r=>r.json());
-        renderStatus(st);
+        try {
+          const st = await fetch('/update/status').then(r=>r.json());
+          renderStatus(st);
+          if (!st.downloading && !st.checking) { clearInterval(pollId); pollId = null; }
+        } catch (_) {
+          clearInterval(pollId); pollId = null;
+        }
       }, 800);
     }
     load();
@@ -2363,13 +2405,24 @@ function writeResponse(req, res, status, contentType, body, cfg) {
   res.end(buf);
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes = 15 * 1024 * 1024) {
   return new Promise((resolve) => {
     const chunks = [];
-    req.on('data', (c) => chunks.push(c));
+    let total = 0;
+    let settled = false;
+    const finish = (val) => { if (!settled) { settled = true; resolve(val); } };
+    req.on('data', (c) => {
+      total += c.length;
+      if (total > maxBytes) {
+        try { req.destroy(); } catch (_) {}
+        return finish({});
+      }
+      chunks.push(c);
+    });
+    req.on('error', () => finish({}));
     req.on('end', () => {
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
-      catch (_) { resolve({}); }
+      try { finish(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
+      catch (_) { finish({}); }
     });
   });
 }
@@ -2583,8 +2636,10 @@ function createRequestHandler() {
       const results = await Promise.all(ips.map(async (target) => {
         const match = target.match(IP_REGEX);
         const ip = match[1];
-        const online = await pingHostOnce(ip, 850);
-        return { target, online };
+        const port = match[2] ? parseInt(match[2], 10) : 9100;
+        const portOk = await probeTcpPort(ip, port, 900);
+        const online = portOk || (await pingHostOnce(ip, 650));
+        return { target, online, portOk };
       }));
       return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, results }), cfg);
     }
@@ -2613,8 +2668,8 @@ function createRequestHandler() {
           const m = target.match(IP_REGEX);
           const ip = m[1];
           const port = m[2] ? parseInt(m[2], 10) : 9100;
-          const pingOk = await pingHostOnce(ip, 900);
-          const portOk = pingOk ? await probeTcpPortWithRetry(ip, port, 1200) : false;
+          const portOk = await probeTcpPortWithRetry(ip, port, 1200);
+          const pingOk = await pingHostOnce(ip, 700);
           const winDriver = await findWindowsPrinterByIp(ip).catch(() => '');
           return { target, ip, pingOk, portOk, winDriver };
         }));
@@ -2738,7 +2793,7 @@ function createRequestHandler() {
           };
           const cVer = readVer(cacheCandidate);
           const bVer = readVer(bundledCandidate);
-          chosenPath = (cVer > bVer) ? cacheCandidate : bundledCandidate;
+          chosenPath = (cVer > bVer || (cVer === bVer && fs.statSync(cacheCandidate).mtimeMs > fs.statSync(bundledCandidate).mtimeMs)) ? cacheCandidate : bundledCandidate;
         } catch (_) {
           chosenPath = bundledCandidate;
         }
@@ -2748,8 +2803,12 @@ function createRequestHandler() {
         chosenPath = bundledCandidate;
       }
       if (chosenPath) {
-        const ext = path.extname(chosenPath).toLowerCase();
-        return writeResponse(req, res, 200, MIME_TYPES[ext] || 'application/octet-stream', fs.readFileSync(chosenPath), cfg);
+        try {
+          const ext = path.extname(chosenPath).toLowerCase();
+          return writeResponse(req, res, 200, MIME_TYPES[ext] || 'application/octet-stream', fs.readFileSync(chosenPath), cfg);
+        } catch (readErr) {
+          return writeResponse(req, res, 500, 'text/plain; charset=utf-8', 'File read error', cfg);
+        }
       }
     }
 
@@ -2885,6 +2944,23 @@ function createMainWindow() {
 
   const winRef = mainWindow;
   winRef.maximize();
+
+  winRef.webContents.setWindowOpenHandler(({ url }) => {
+    const cleanUrl = String(url || '').trim();
+    if (/^https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/i.test(cleanUrl)) {
+      shell.openExternal(cleanUrl).catch(() => {});
+      return { action: 'deny' };
+    }
+    return {
+      action: 'allow',
+      overrideBrowserWindowOptions: {
+        autoHideMenuBar: true,
+        icon: findAppIcon(),
+        backgroundColor: '#181412',
+        webPreferences: { contextIsolation: true, nodeIntegration: false }
+      }
+    };
+  });
 
   winRef.on('closed', () => {
     if (mainWindow === winRef) mainWindow = null;

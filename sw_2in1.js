@@ -1,5 +1,5 @@
-const CACHE_PREFIX = 'wukong-pos-2in1-';
-const CACHE_NAME = 'wukong-pos-2in1-v85';
+const CACHE_NAME = 'wukong-pos-2in1-v89';
+const CDN_CACHE_NAME = 'wukong-pos-cdn-v89';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
   './wukong_order_sheet_a4.html',
@@ -7,27 +7,30 @@ const CORE_ASSETS = [
   './icon-192.png',
   './icon-512.png'
 ];
-
-const OPTIONAL_CDN_ASSETS = [
-  'https://cdn.tailwindcss.com',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
-];
+const TRUSTED_CDN_HOSTS = new Set([
+  'cdn.tailwindcss.com',
+  'cdn.jsdelivr.net',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+]);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.allSettled(CORE_ASSETS.map((u) => cache.add(u)));
-      await Promise.all(
-        OPTIONAL_CDN_ASSETS.map(async (url) => {
-          try {
-            const res = await fetch(new Request(url, { mode: 'no-cors' }));
-            if (res) await cache.put(url, res);
-          } catch (_) {}
-        })
-      );
-    })
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
   );
-  // Controlled activation: wait for SKIP_WAITING message from the In-App Update Banner
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((k) => (k.startsWith('wukong-pos-2in1-') && k !== CACHE_NAME) || (k.startsWith('wukong-pos-cdn-') && k !== CDN_CACHE_NAME))
+          .map((k) => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('message', (event) => {
@@ -36,78 +39,52 @@ self.addEventListener('message', (event) => {
   }
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys
-        .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
-        .map((k) => caches.delete(k))
-    )).then(() => self.clients.claim())
-  );
-});
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Never cache live Supabase API calls, Telegram API, dynamic KHQR images, Local Print Bridge, or version probes
-  if (
-    url.hostname.includes('supabase.co') ||
-    url.hostname.includes('telegram.org') ||
-    url.hostname.includes('qrserver.com') ||
-    url.hostname === 'localhost' ||
-    url.hostname === '127.0.0.1' ||
-    url.pathname.endsWith('/sw_2in1.js')
-  ) {
+  // Cache trusted static CDN libraries (Tailwind, Supabase JS, Google Fonts) for true offline PWA resilience
+  if (url.origin !== self.location.origin) {
+    if (TRUSTED_CDN_HOSTS.has(url.hostname)) {
+      event.respondWith(
+        caches.open(CDN_CACHE_NAME).then((cache) =>
+          cache.match(req).then((cached) => {
+            const net = fetch(req).then((res) => {
+              if (res && (res.ok || res.type === 'opaque')) {
+                cache.put(req, res.clone()).catch(() => {});
+              }
+              return res;
+            }).catch(() => cached);
+            return cached || net;
+          })
+        )
+      );
+    }
     return;
   }
 
-  // 1. Network-First strictly for pos_2in1_wukong.html ONLY (NEVER hijack / or /index.html ERP!)
-  if (url.pathname.endsWith('.html') || req.mode === 'navigate') {
-    const isWuKongPage = url.pathname.endsWith('/pos_2in1_wukong.html')
-      || url.pathname === '/pos_2in1_wukong.html';
-    if (!isWuKongPage) return;
+  if (url.pathname.endsWith('/sw_2in1.js')) return;
+
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.status === 200) {
+          if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./pos_2in1_wukong.html', copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match('./pos_2in1_wukong.html'))
+        .catch(() => caches.match(req).then((m) => m || caches.match('./pos_2in1_wukong.html')))
     );
     return;
   }
-
-  const isSameOrigin = url.origin === self.location.origin;
-
-  // 1b. Network-First for A4 (2x A5) Staff Order Sheet
-  if (url.pathname.endsWith('/wukong_order_sheet_a4.html') || url.pathname === '/wukong_order_sheet_a4.html') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./wukong_order_sheet_a4.html', copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match('./wukong_order_sheet_a4.html'))
-    );
-    return;
-  }
-
-  // 2. Stale-while-revalidate for WuKong static icons/manifest & external CDN scripts/fonts
-  const isWuKongStatic = /\/(manifest_2in1\.json|icon-192\.png|icon-512\.png)$/i.test(url.pathname);
-  if (isSameOrigin && !isWuKongStatic) return;
 
   event.respondWith(
     caches.match(req).then((cached) => {
       const net = fetch(req).then((res) => {
-        if (res && (res.status === 200 || res.type === 'opaque')) {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
         }

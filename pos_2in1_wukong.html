@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v85</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v89</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -522,11 +522,11 @@
             <!-- Inline Floor & Table Strip (Cloud-Synced across Devices!) -->
             <div id="inline-table-strip" class="bg-bgCard rounded-2xl p-2.5 border border-white/10 flex flex-col gap-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 overflow-x-auto text-[11px] font-bold">
-                  <button onclick="setTableZone('ALL')" data-tz="ALL" class="tz-btn px-2.5 py-1 rounded-lg bg-goldBright text-bgMain whitespace-nowrap">ទាំងអស់</button>
-                  <button onclick="setTableZone('FLOOR1')" data-tz="FLOOR1" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🌶️ មីហឹរ (1–33)</button>
-                  <button onclick="setTableZone('FLOOR2')" data-tz="FLOOR2" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🍲 Hot Pot / ក្រៅ (34–50)</button>
-                  <button onclick="setTableZone('TAKEAWAY')" data-tz="TAKEAWAY" class="tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 whitespace-nowrap">🛍️ ខ្ចប់ (MV1–20)</button>
+                <div class="flex items-center gap-2 overflow-x-auto pb-0.5 text-sm sm:text-base font-extrabold">
+                  <button onclick="setTableZone('ALL')" data-tz="ALL" class="tz-btn px-4 py-2 rounded-xl bg-goldBright text-bgMain font-extrabold text-sm sm:text-base whitespace-nowrap shadow">ទាំងអស់</button>
+                  <button onclick="setTableZone('FLOOR1')" data-tz="FLOOR1" class="tz-btn px-4 py-2 rounded-xl bg-bgPanel text-cream/90 border border-white/15 hover:border-gold/50 font-extrabold text-sm sm:text-base whitespace-nowrap">🌶️ មីហឹរ (1–33)</button>
+                  <button onclick="setTableZone('FLOOR2')" data-tz="FLOOR2" class="tz-btn px-4 py-2 rounded-xl bg-bgPanel text-cream/90 border border-white/15 hover:border-gold/50 font-extrabold text-sm sm:text-base whitespace-nowrap">🍲 Hot Pot / ក្រៅ (34–50)</button>
+                  <button onclick="setTableZone('TAKEAWAY')" data-tz="TAKEAWAY" class="tz-btn px-4 py-2 rounded-xl bg-bgPanel text-cream/90 border border-white/15 hover:border-gold/50 font-extrabold text-sm sm:text-base whitespace-nowrap">🛍️ ខ្ចប់ (MV1–20)</button>
                 </div>
                 <div class="flex items-center gap-2 text-[11px] flex-wrap">
                   <div id="lan-health-strip" onclick="pollLanPrintersStatus(true)" title="ស្ថានភាពម៉ាស៊ីនព្រីន LAN ផ្ទះបាយ (ចុចដើម្បីឆែកភ្លាម)" class="hidden items-center gap-1 px-2 py-1 rounded-lg bg-bgPanel border border-white/10 cursor-pointer hover:border-gold/50 transition"></div>
@@ -1109,11 +1109,11 @@
                 <input id="set-rate" type="number" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
               </div>
               <div>
-                <label class="block text-xs text-goldBright font-bold mb-1">👑 PIN ម្ចាស់ហាង (Admin • ដើម 1234)</label>
+                <label class="block text-xs text-goldBright font-bold mb-1">👑 PIN ម្ចាស់ហាង (Admin PIN)</label>
                 <input id="set-pin" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សាចាស់" class="w-full bg-bgPanel border border-gold/30 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
               </div>
               <div>
-                <label class="block text-xs text-red-300 font-bold mb-1">❌ PIN លុបមី/ម្ហូប (Void • ដើម 0000)</label>
+                <label class="block text-xs text-red-300 font-bold mb-1">❌ PIN លុបមី/ម្ហូប (Void PIN)</label>
                 <input id="set-void-pin" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សាចាស់" class="w-full bg-bgPanel border border-red-400/35 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
               </div>
             </div>
@@ -1709,8 +1709,8 @@
 
       <label class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/25 mb-3 cursor-pointer">
         <div class="min-w-0">
-          <div class="text-xs font-bold text-sky-200">📱 បង្ហាញ QR ទូទាត់លើបុងភ្ញៀវ</div>
-          <div class="text-[10px] text-cream/55">បិទដើម្បីលាក់ QR លើបុងពិនិត្យតម្លៃ / បុងភ្ញៀវ</div>
+          <div class="text-xs font-bold text-sky-200">📱 បង្ហាញ QR ទូទាត់លើបុងពិនិត្យតម្លៃ (Check Bill)</div>
+          <div class="text-[10px] text-cream/55">បិទដើម្បីលាក់ QR លើបុងពិនិត្យតម្លៃ (បុងគិតលុយរួចមិនបង្ហាញ QR ដើម្បីកុំឱ្យភ្ញៀវស្កេនបង់ម្ដងទៀត)</div>
         </div>
         <input id="co-show-qr-toggle" type="checkbox" checked onchange="setReceiptQrQuick(this.checked, false)" class="w-5 h-5 accent-sky-400 shrink-0" />
       </label>
@@ -2266,7 +2266,7 @@
       showReceiptLogo: true,
       showReceiptQr: true,
       lockCashierReceiptOnly: true,
-      autoFallbackCashierOnLanFail: true,
+      autoFallbackCashierOnLanFail: false,
       mergeSamePrinter: true,
       mergeCashierWithKitchen: true,
       receiptLogo: '', 
@@ -2636,7 +2636,18 @@
         return { ok: false, message: `លេខកូដលុបមី (Void PIN) មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
       }
 
-      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, touchActivity, lock, verifyAndUnlock, verifyPinOnly, verifyVoidPinOnly });
+      async function matchesAdminPinSilent(pin) {
+        const adminHash = await ensureMigrated();
+        return await matchesHash(pin, adminHash);
+      }
+
+      async function matchesVoidPinSilent(pin) {
+        await ensureMigrated();
+        const voidHash = String((state.settings && state.settings.voidPinHash) || '');
+        return await matchesHash(pin, voidHash);
+      }
+
+      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, touchActivity, lock, verifyAndUnlock, verifyPinOnly, verifyVoidPinOnly, matchesAdminPinSilent, matchesVoidPinSilent });
     })();
 
 
@@ -2707,7 +2718,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 85;
+    const APP_VERSION_NUM = 89;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2867,7 +2878,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=85', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=89', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3178,7 +3189,7 @@
 
     function resolveEmoji(cat, unit) {
       const c = String(cat || '').toLowerCase();
-      if (/hotpot|ហតផត/i.test(c) || unit === 'HOTPOT') return '🍲';
+      if (/hot\s*pot|ហតផត/i.test(c) || unit === 'HOTPOT') return '🍲';
       if (/ភេសជ្ជៈ|drink|tea|តែ|កូកា|ស្ទីង/i.test(c)) return '🥤';
       if (/គ្រឿងថែម|addon|topping/i.test(c)) return '🥢';
       if (/នំ|snack|cake/i.test(c)) return '🥟';
@@ -3371,8 +3382,8 @@
       document.querySelectorAll('.tz-btn').forEach(b => {
         const act = b.dataset.tz === ui.tableZone;
         b.className = act
-          ? 'tz-btn px-2.5 py-1 rounded-lg bg-goldBright text-bgMain font-bold'
-          : 'tz-btn px-2.5 py-1 rounded-lg bg-bgPanel text-cream/70 hover:text-cream';
+          ? 'tz-btn px-4 py-2 rounded-xl bg-goldBright text-bgMain font-extrabold text-sm sm:text-base whitespace-nowrap shadow'
+          : 'tz-btn px-4 py-2 rounded-xl bg-bgPanel text-cream/90 border border-white/15 hover:border-gold/50 hover:text-cream font-extrabold text-sm sm:text-base whitespace-nowrap';
       });
       const grid = document.getElementById('inline-tables-mini-grid');
       if (!grid) return;
@@ -3857,16 +3868,30 @@
     function getHotPotNoodlePricesKhr(it) {
       if (!it) return null;
       const id = String(it.id || '');
-      if (HOTPOT_NOODLE_PRICE_TABLE[id]) return HOTPOT_NOODLE_PRICE_TABLE[id];
       const nm = String(it.name || '');
-      // Only match base Sichuan Hot Pot bowls (not items that already baked the noodle type into name)
-      if (/(ស៊ីឈ័ន|សុីឈន័|ស៊ុបល័រ)/.test(nm) && !/(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/.test(nm)) {
-        if (/ពិសេស/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SPECIAL;
-        if (/គ្រឿងសមុទ្រ|សមុទ្យ/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SEAFOOD;
-        if (/មាន់ខ្មៅ/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_CHICKEN;
-        if (/សាច់គោ/.test(nm)) return HOTPOT_NOODLE_PRICE_TABLE.WK_HP_BEEF;
+      let preset = HOTPOT_NOODLE_PRICE_TABLE[id] || null;
+      if (!preset && /(ស៊ីឈ័ន|សុីឈន័|ស៊ុបល័រ)/.test(nm) && !/(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/.test(nm)) {
+        if (/ពិសេស/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SPECIAL;
+        else if (/គ្រឿងសមុទ្រ|សមុទ្យ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SEAFOOD;
+        else if (/មាន់ខ្មៅ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_CHICKEN;
+        else if (/សាច់គោ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_BEEF;
       }
-      return null;
+      if (!preset) return null;
+      // Always respect live Menu Admin base price while preserving handmade noodle surcharge!
+      const menuRef = (typeof state !== 'undefined' && Array.isArray(state.menu))
+        ? state.menu.find(m => String(m.id) === id || (nm && String(m.name || '').trim() === nm.trim()))
+        : null;
+      const rate = (typeof state !== 'undefined' && state.settings && state.settings.exchangeRate) || 4000;
+      if (menuRef && Number(menuRef.price) > 0) {
+        const liveBaseKhr = Math.round((Number(menuRef.price) * rate) / 100) * 100;
+        const handmadeExtra = Math.max(0, (preset['មីធ្វើដោយដៃ'] || 0) - (preset['មីកញ្ចប់'] || 0));
+        return {
+          'មីកញ្ចប់': liveBaseKhr,
+          'មីសួរ': liveBaseKhr,
+          'មីធ្វើដោយដៃ': liveBaseKhr + handmadeExtra
+        };
+      }
+      return preset;
     }
 
     function getSelectedHotPotNoodleType(it) {
@@ -4017,15 +4042,32 @@
     }
 
     let auditMirrorTimer = null;
-    function scheduleMirrorAuditLogsToBranchStore(immediate = false) {
+    function prioritizeAuditLogsForCloud(rawList) {
+      const sorted = (Array.isArray(rawList) ? rawList : [])
+        .filter(a => a && a.id)
+        .sort((a, b) => (Number(b.timestamp) || new Date(b.date).getTime() || 0) - (Number(a.timestamp) || new Date(a.date).getTime() || 0));
+      const voids = [];
+      const others = [];
+      for (const a of sorted) {
+        if (String(a.category || '').toUpperCase() === 'VOID') {
+          if (voids.length < 100) voids.push(a);
+        } else {
+          if (others.length < 50) others.push(a);
+        }
+        if (voids.length >= 100 && others.length >= 50) break;
+      }
+      return [...voids, ...others].sort((a, b) => (Number(b.timestamp) || new Date(b.date).getTime() || 0) - (Number(a.timestamp) || new Date(a.date).getTime() || 0));
+    }
+
+    function scheduleMirrorAuditLogsToBranchStore(immediate = false, isVoidPriority = false) {
       if (!sb || !navigator.onLine || typeof enqueueBranchStoreSysUpdate !== 'function') return Promise.resolve(false);
-      if (state.settings && state.settings.singlePcUltraSaver && !immediate) return Promise.resolve(false);
+      if (state.settings && state.settings.singlePcUltraSaver && !immediate && !isVoidPriority) return Promise.resolve(false);
       clearTimeout(auditMirrorTimer);
       const runPush = () => {
-        const compact = (Array.isArray(state.auditLogs) ? state.auditLogs : []).slice(0, 30).map(a => ({
+        const compact = prioritizeAuditLogsForCloud(state.auditLogs).map(a => ({
           id: a.id,
           date: a.date,
-          timestamp: a.timestamp,
+          timestamp: a.timestamp || new Date(a.date).getTime() || Date.now(),
           category: a.category,
           action: a.action,
           title: a.title,
@@ -4044,22 +4086,21 @@
             const byId = new Map();
             existing.forEach(x => { if (x && x.id) byId.set(String(x.id), x); });
             compact.forEach(x => { if (x && x.id) byId.set(String(x.id), x); });
-            curSys.auditLogs2in1 = Array.from(byId.values())
-              .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
-              .slice(0, 30);
+            curSys.auditLogs2in1 = prioritizeAuditLogsForCloud(Array.from(byId.values()));
             return true;
           }
         }).then((res) => Boolean(res && res.ok));
       };
       if (immediate) return runPush();
-      auditMirrorTimer = setTimeout(runPush, 4000);
+      auditMirrorTimer = setTimeout(runPush, isVoidPriority ? 1200 : 4000);
       return Promise.resolve(true);
     }
 
     function pushSingleAuditLogCloud(entry) {
       if (!entry || !entry.id) return;
+      const isVoidEv = String(entry.category || '').toUpperCase() === 'VOID';
       if (sb && navigator.onLine) {
-        scheduleMirrorAuditLogsToBranchStore(false);
+        scheduleMirrorAuditLogsToBranchStore(false, isVoidEv);
       } else {
         if (typeof ensurePendingSyncShape === 'function') ensurePendingSyncShape();
         if (state.pendingSync && Array.isArray(state.pendingSync.auditLogs)) {
@@ -4417,6 +4458,13 @@
             curItem.qty = curItem.qty + delta;
             if (curItem.qty <= 0) table.items.splice(idx, 1);
             else if (curItem.sentQty > curItem.qty) curItem.sentQty = curItem.qty;
+            if (!table.items.length) {
+              table.discountVal = 0;
+              table.discountType = 'USD';
+              table.billPrinted = false;
+              const dInp = document.getElementById('cart-discount-val');
+              if (dInp) dInp.value = '0';
+            }
             recordVoidAuditLog({
               tableName: table.name,
               itemsSummary: `${snapshotItem.name} ×${removedQty}${snapshotItem.note ? ' (' + snapshotItem.note + ')' : ''}`,
@@ -4499,9 +4547,9 @@
         sentQty: splitSent,
         isSplitBowl: true,
         splitKey: 'S' + Date.now() + Math.random().toString(36).slice(2, 5),
-        noodleType: '',
-        note: '',
-        addons: []
+        noodleType: splitSent > 0 ? (it.noodleType || '') : '',
+        note: splitSent > 0 ? (it.note || '') : '',
+        addons: splitSent > 0 && Array.isArray(it.addons) ? JSON.parse(JSON.stringify(it.addons)) : []
       });
       saveState(true, table.id, false);
       renderCart();
@@ -4556,7 +4604,7 @@
       if (/^នំ|snack|គីមប៉ាប់|តាកូយ៉ាគី|cake/i.test(cat) || /^នំ|គីមប៉ាប់|តាកូយ៉ាគី|takoyaki|kimbap/i.test(name)) return 'SNACK';
       if (idStr.startsWith('WK_ADD_') || /គ្រឿងថែម|addon|topping|ថែម/i.test(cat + ' ' + name)) return 'ADDON';
       if (st === 'SNACKS') return 'SNACK';
-      if (bUnit === 'HOTPOT' || /hotpot|ហតផត|ស៊ុប/i.test(cat)) return 'HOTPOT';
+      if (bUnit === 'HOTPOT' || /hot\s*pot|ហតផត|ស៊ុប/i.test(cat)) return 'HOTPOT';
       return 'NOODLE';
     }
 
@@ -6038,10 +6086,13 @@
         table.billPrinted = false;
         const dInp = document.getElementById('cart-discount-val');
         if (dInp) dInp.value = '0';
-      } else if ((table.discountType || 'USD') === 'USD' && (parseFloat(table.discountVal) || 0) > 0) {
-        const remRaw = table.items.reduce((s, x) => s + getItemLineTotal(x), 0);
-        if (table.discountVal > remRaw) {
-          table.discountVal = Number(remRaw.toFixed(2));
+      } else {
+        table.billPrinted = false;
+        if ((table.discountType || 'USD') === 'USD' && (parseFloat(table.discountVal) || 0) > 0) {
+          const remRaw = table.items.reduce((s, x) => s + getItemLineTotal(x), 0);
+          if (table.discountVal > remRaw) {
+            table.discountVal = Number(remRaw.toFixed(2));
+          }
         }
       }
       if ((Number(invoice.discount) || 0) > 0) {
@@ -6309,7 +6360,12 @@
       // PC Cashier Keyboard Shortcuts: F1 (Search), F2 (Checkout), Enter (Confirm Checkout), Escape (Close Modal)
       document.addEventListener('keydown', (e) => {
         const openModals = Array.from(document.querySelectorAll('[id^="modal-"]')).filter(el => !el.classList.contains('hidden'));
+        const proOverlay = document.getElementById('wk-v50-overlay');
         if (e.key === 'Escape') {
+          if (proOverlay) {
+            proOverlay.remove();
+            return;
+          }
           if (openModals.length) {
             closeModal(openModals[openModals.length - 1].id);
           }
@@ -6373,7 +6429,12 @@
           + (state.pendingSync && state.pendingSync.expenses ? state.pendingSync.expenses.length : 0)
           + (state.pendingSync && state.pendingSync.products ? state.pendingSync.products.length : 0)
           + (state.pendingSync && state.pendingSync.stockDeltas ? state.pendingSync.stockDeltas.length : 0)
+          + (state.pendingSync && state.pendingSync.auditLogs ? state.pendingSync.auditLogs.length : 0)
+          + (state.pendingSync && state.pendingSync.deletedOrderIds ? state.pendingSync.deletedOrderIds.length : 0)
+          + (state.pendingSync && state.pendingSync.deletedExpenseIds ? state.pendingSync.deletedExpenseIds.length : 0)
+          + (state.pendingSync && state.pendingSync.deletedProductIds ? state.pendingSync.deletedProductIds.length : 0)
           + (state.pendingSync && state.pendingSync.settings ? 1 : 0)
+          + (typeof tableLayoutDirty !== 'undefined' && tableLayoutDirty ? 1 : 0)
           + (typeof dirtyTableIds !== 'undefined' ? dirtyTableIds.size : 0);
         if (unsynced > 0) {
           e.preventDefault();
@@ -6383,7 +6444,8 @@
       window.addEventListener('storage', (e) => {
         if (e.key === STORAGE_KEY && e.newValue) {
           try {
-            const hasOpenModal = Array.from(document.querySelectorAll('[id^="modal-"]')).some(el => !el.classList.contains('hidden'));
+            if (ui.isCheckingOut || (typeof dirtyTableIds !== 'undefined' && dirtyTableIds.size > 0)) return;
+            const hasOpenModal = Array.from(document.querySelectorAll('[id^="modal-"]')).some(el => !el.classList.contains('hidden')) || Boolean(document.getElementById('wk-v50-overlay'));
             const activeTag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toUpperCase() : '';
             const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
             loadState();
@@ -6583,15 +6645,22 @@ function slimCartItemsForCloud(items) {
       printerStation: it.printerStation || 'NOODLES'
     };
     if (parseFloat(it.cost) > 0) slim.cost = Number(it.cost);
+    if (Number(it.sentAt) > 0) slim.sentAt = Number(it.sentAt);
     if (it.note) slim.note = String(it.note);
     if (it.noodleType) slim.noodleType = String(it.noodleType);
+    if (it.isSplitBowl) slim.isSplitBowl = true;
+    if (it.splitKey) slim.splitKey = String(it.splitKey);
     if (Array.isArray(it.addons) && it.addons.length) {
-      slim.addons = it.addons.map(a => ({
-        id: a.id,
-        name: a.name,
-        price: Number(a.price) || 0,
-        qty: Number(a.qty) || 1
-      }));
+      slim.addons = it.addons.map(a => {
+        const sa = {
+          id: a.id,
+          name: a.name,
+          price: Number(a.price) || 0,
+          qty: Number(a.qty) || 1
+        };
+        if (parseFloat(a.cost) > 0) sa.cost = Number(a.cost);
+        return sa;
+      });
     }
     return slim;
   });
@@ -6714,6 +6783,7 @@ function applyRemoteTableLayout(remoteLayout) {
     items: Array.isArray(t.items) ? t.items : [],
     discountVal: parseFloat(t.discountVal) || 0,
     discountType: t.discountType || 'USD',
+    billPrinted: Boolean(t.billPrinted),
     updatedAt: t.updatedAt || 0
   }]));
   const nextTables = remoteLayout.map(rt => {
@@ -6725,6 +6795,7 @@ function applyRemoteTableLayout(remoteLayout) {
       items: prev ? prev.items : [],
       discountVal: prev ? prev.discountVal : 0,
       discountType: prev ? prev.discountType : 'USD',
+      billPrinted: prev ? prev.billPrinted : false,
       updatedAt: prev ? prev.updatedAt : 0
     };
   });
@@ -6754,6 +6825,25 @@ function applyRemoteTablesSnapshot(sysObj) {
       state.settings.soldOutIds = nextSold;
       changed = true;
     }
+  }
+  if (Array.isArray(sysObj.deletedOrderIds2in1) && sysObj.deletedOrderIds2in1.length) {
+    const delSet = new Set(sysObj.deletedOrderIds2in1.map(String));
+    delSet.forEach(id => deletedOrderIds.add(id));
+    const beforeLen = state.invoices.length;
+    state.invoices = state.invoices.filter(inv => !delSet.has(String(inv.id)));
+    if (state.invoices.length !== beforeLen) changed = true;
+  }
+  if (Array.isArray(sysObj.deletedExpenseIds2in1) && sysObj.deletedExpenseIds2in1.length) {
+    const delExpSet = new Set(sysObj.deletedExpenseIds2in1.map(String));
+    delExpSet.forEach(id => deletedExpenseIds.add(id));
+    const beforeExpLen = state.expenses.length;
+    state.expenses = state.expenses.filter(exp => !delExpSet.has(String(exp.id)));
+    if (state.expenses.length !== beforeExpLen) changed = true;
+  }
+  if (sysObj.menuUpdatedAt2in1 && Number(sysObj.menuUpdatedAt2in1) > (Number(state.settings.lastMenuSyncTs) || 0)) {
+    state.settings.lastMenuSyncTs = 0;
+    changed = true;
+    if (typeof scheduleRefreshMenuFromCloud === 'function') scheduleRefreshMenuFromCloud();
   }
   if (Array.isArray(sysObj.auditLogs2in1) && sysObj.auditLogs2in1.length) {
     if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
@@ -6856,49 +6946,75 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
     delete state.settings.adminPin;
     changed = true;
   }
-  if (typeof sSet.bakongId === 'string') state.settings.bakongId = sSet.bakongId;
-  else if (typeof sInfo.bakongId === 'string') state.settings.bakongId = sInfo.bakongId;
-  if (typeof sSet.bakongName === 'string') state.settings.bakongName = sSet.bakongName;
-  else if (typeof sInfo.bakongName === 'string') state.settings.bakongName = sInfo.bakongName;
-  if (typeof sSet.telegramBotToken === 'string') state.settings.telegramToken = sSet.telegramBotToken;
-  if (typeof sSet.telegramChatId === 'string') state.settings.telegramChatId = sSet.telegramChatId;
-  if (typeof sSet.autoCloseTelegramEnabled === 'boolean') state.settings.autoCloseTelegramEnabled = sSet.autoCloseTelegramEnabled;
+  const setIfDiff = (key, val) => {
+    if (state.settings[key] !== val) { state.settings[key] = val; changed = true; }
+  };
+  if (typeof sSet.bakongId === 'string') setIfDiff('bakongId', sSet.bakongId);
+  else if (typeof sInfo.bakongId === 'string') setIfDiff('bakongId', sInfo.bakongId);
+  if (typeof sSet.bakongName === 'string') setIfDiff('bakongName', sSet.bakongName);
+  else if (typeof sInfo.bakongName === 'string') setIfDiff('bakongName', sInfo.bakongName);
+  if (typeof sSet.telegramBotToken === 'string') setIfDiff('telegramToken', sSet.telegramBotToken);
+  if (typeof sSet.telegramChatId === 'string') setIfDiff('telegramChatId', sSet.telegramChatId);
+  if (typeof sSet.autoCloseTelegramEnabled === 'boolean') setIfDiff('autoCloseTelegramEnabled', sSet.autoCloseTelegramEnabled);
   if (typeof sSet.autoCloseTelegramTime === 'string' && /^\d{2}:\d{2}$/.test(sSet.autoCloseTelegramTime.trim())) {
-    state.settings.autoCloseTelegramTime = sSet.autoCloseTelegramTime.trim();
+    setIfDiff('autoCloseTelegramTime', sSet.autoCloseTelegramTime.trim());
   }
   if (typeof sSet.lastAutoCloseSentDate === 'string' && sSet.lastAutoCloseSentDate) {
-    state.settings.lastAutoCloseSentDate = sSet.lastAutoCloseSentDate;
+    setIfDiff('lastAutoCloseSentDate', sSet.lastAutoCloseSentDate);
     try { localStorage.setItem('WUKONG_AUTOCLOSE_SENT_' + BRANCH_ID, sSet.lastAutoCloseSentDate); } catch (_) {}
   }
-  if (typeof sSet.lastAutoCloseSentAt === 'string') state.settings.lastAutoCloseSentAt = sSet.lastAutoCloseSentAt;
+  if (typeof sSet.lastAutoCloseSentAt === 'string') setIfDiff('lastAutoCloseSentAt', sSet.lastAutoCloseSentAt);
   if (sSet.quickNotePresets && typeof sSet.quickNotePresets === 'object') {
-    state.settings.quickNotePresets = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, sSet.quickNotePresets);
+    const nextNp = Object.assign({}, DEFAULT_SETTINGS.quickNotePresets, sSet.quickNotePresets);
+    if (JSON.stringify(state.settings.quickNotePresets) !== JSON.stringify(nextNp)) {
+      state.settings.quickNotePresets = nextNp; changed = true;
+    }
   }
-  if (Array.isArray(sSet.soldOutIds2in1)) state.settings.soldOutIds = sSet.soldOutIds2in1.map(String);
-  if (typeof sSet.enableKhrQuickNotes === 'boolean') state.settings.enableKhrQuickNotes = sSet.enableKhrQuickNotes;
-  if (typeof sSet.enableKitchenDisplay === 'boolean') state.settings.enableKitchenDisplay = sSet.enableKitchenDisplay;
-  if (typeof sSet.enableKitchenTimer === 'boolean') state.settings.enableKitchenTimer = sSet.enableKitchenTimer;
-  if (typeof sSet.mutePcSound === 'boolean') state.settings.mutePcSound = sSet.mutePcSound;
-  if (typeof sSet.lowEgressMode === 'boolean') state.settings.lowEgressMode = sSet.lowEgressMode;
-  if (typeof sSet.singlePcUltraSaver === 'boolean') state.settings.singlePcUltraSaver = sSet.singlePcUltraSaver;
-  if (typeof sSet.enableOnlineQrOrders === 'boolean') state.settings.enableOnlineQrOrders = sSet.enableOnlineQrOrders;
-  if (typeof sSet.enableItemSplitBill === 'boolean') state.settings.enableItemSplitBill = sSet.enableItemSplitBill;
-  if (typeof sSet.browserPrintKotFallback === 'boolean') state.settings.browserPrintKotFallback = sSet.browserPrintKotFallback;
-  if (typeof sSet.showReceiptLogo === 'boolean') state.settings.showReceiptLogo = sSet.showReceiptLogo;
-  if (typeof sSet.showReceiptQr === 'boolean') state.settings.showReceiptQr = sSet.showReceiptQr;
-  if (typeof sSet.lockCashierReceiptOnly === 'boolean') state.settings.lockCashierReceiptOnly = sSet.lockCashierReceiptOnly;
-  if (typeof sSet.autoFallbackCashierOnLanFail === 'boolean') state.settings.autoFallbackCashierOnLanFail = sSet.autoFallbackCashierOnLanFail;
-  if (typeof sSet.mergeSamePrinter === 'boolean') state.settings.mergeSamePrinter = sSet.mergeSamePrinter;
-  if (typeof sSet.mergeCashierWithKitchen === 'boolean') state.settings.mergeCashierWithKitchen = sSet.mergeCashierWithKitchen;
-  if (typeof sSet.receiptLogo2in1 === 'string') state.settings.receiptLogo = sSet.receiptLogo2in1;
-  if (sSet.bridgeUrl2in1) state.settings.bridgeUrl = String(sSet.bridgeUrl2in1);
+  if (Array.isArray(sSet.soldOutIds2in1)) {
+    const nextSo = sSet.soldOutIds2in1.map(String);
+    if (JSON.stringify(state.settings.soldOutIds || []) !== JSON.stringify(nextSo)) {
+      state.settings.soldOutIds = nextSo; changed = true;
+    }
+  }
+  if (typeof sSet.enableKhrQuickNotes === 'boolean') setIfDiff('enableKhrQuickNotes', sSet.enableKhrQuickNotes);
+  if (typeof sSet.enableKitchenDisplay === 'boolean') setIfDiff('enableKitchenDisplay', sSet.enableKitchenDisplay);
+  if (typeof sSet.enableKitchenTimer === 'boolean') setIfDiff('enableKitchenTimer', sSet.enableKitchenTimer);
+  if (typeof sSet.mutePcSound === 'boolean') setIfDiff('mutePcSound', sSet.mutePcSound);
+  if (typeof sSet.lowEgressMode === 'boolean') setIfDiff('lowEgressMode', sSet.lowEgressMode);
+  if (typeof sSet.singlePcUltraSaver === 'boolean') setIfDiff('singlePcUltraSaver', sSet.singlePcUltraSaver);
+  if (typeof sSet.enableOnlineQrOrders === 'boolean') setIfDiff('enableOnlineQrOrders', sSet.enableOnlineQrOrders);
+  if (typeof sSet.enableItemSplitBill === 'boolean') setIfDiff('enableItemSplitBill', sSet.enableItemSplitBill);
+  if (typeof sSet.browserPrintKotFallback === 'boolean') setIfDiff('browserPrintKotFallback', sSet.browserPrintKotFallback);
+  if (typeof sSet.showReceiptLogo === 'boolean') setIfDiff('showReceiptLogo', sSet.showReceiptLogo);
+  if (typeof sSet.showReceiptQr === 'boolean') setIfDiff('showReceiptQr', sSet.showReceiptQr);
+  if (typeof sSet.lockCashierReceiptOnly === 'boolean') setIfDiff('lockCashierReceiptOnly', sSet.lockCashierReceiptOnly);
+  if (typeof sSet.autoFallbackCashierOnLanFail === 'boolean') setIfDiff('autoFallbackCashierOnLanFail', sSet.autoFallbackCashierOnLanFail);
+  if (typeof sSet.mergeSamePrinter === 'boolean') setIfDiff('mergeSamePrinter', sSet.mergeSamePrinter);
+  if (typeof sSet.mergeCashierWithKitchen === 'boolean') setIfDiff('mergeCashierWithKitchen', sSet.mergeCashierWithKitchen);
+  if (typeof sSet.receiptLogo2in1 === 'string') setIfDiff('receiptLogo', sSet.receiptLogo2in1);
+  if (sSet.bridgeUrl2in1) setIfDiff('bridgeUrl', String(sSet.bridgeUrl2in1));
   if (sSet.printers2in1 && typeof sSet.printers2in1 === 'object') {
-    state.settings.printers = Object.assign({}, state.settings.printers, sSet.printers2in1);
+    const nextPr = Object.assign({}, state.settings.printers, sSet.printers2in1);
+    if (JSON.stringify(state.settings.printers) !== JSON.stringify(nextPr)) {
+      state.settings.printers = nextPr; changed = true;
+    }
+  }
+  if (sSet.payrollV50 && typeof sSet.payrollV50 === 'object' && Array.isArray(sSet.payrollV50.rows)) {
+    try {
+      const localPr = JSON.parse(localStorage.getItem('wukong_payroll_v50') || 'null');
+      const remTs = Number(sSet.payrollV50.updatedAt) || 0;
+      const locTs = Number(localPr && localPr.updatedAt) || 0;
+      if (!localPr || remTs > locTs) {
+        localStorage.setItem('wukong_payroll_v50', JSON.stringify(sSet.payrollV50));
+      }
+    } catch (_) {}
   }
   if (reRender && changed) {
     saveState(false);
     updateShopBranding();
-    if (ui.activeTab === 'pos') renderCart();
+    if (typeof applyFeatureVisibility === 'function') applyFeatureVisibility();
+    if (typeof syncReceiptQrToggleUI === 'function') syncReceiptQrToggleUI();
+    if (ui.activeTab === 'pos') { renderPosMenu(); renderCart(); }
     if (ui.activeTab === 'settings' && typeof renderSettings === 'function') renderSettings();
   }
 }
@@ -6977,7 +7093,7 @@ function startAdaptiveCloudPolling() {
     adaptivePollTimer = setInterval(() => {
       if (document.hidden || !navigator.onLine) return;
       ensurePendingSyncShape();
-      const hasPending = state.pendingSync.orders.length || state.pendingSync.expenses.length || state.pendingSync.products.length || state.pendingSync.stockDeltas.length || state.pendingSync.settings;
+      const hasPending = state.pendingSync.orders.length || state.pendingSync.expenses.length || state.pendingSync.products.length || state.pendingSync.stockDeltas.length || state.pendingSync.auditLogs.length || state.pendingSync.deletedOrderIds.length || state.pendingSync.deletedExpenseIds.length || state.pendingSync.deletedProductIds.length || state.pendingSync.settings || tableLayoutDirty;
       if (hasPending) flushOfflineSyncQueue(false);
       if (ui.activeTab === 'kitchen') renderKitchen();
     }, 300000);
@@ -7299,7 +7415,7 @@ function generateDynamicKHQR(bakongId, merchantName, amountUsd) {
       if (!has53) { payload += tlv('53', targetCurr); if (amtStr) payload += tlv('54', amtStr); }
       if (amtStr) {
         const nowMs = Date.now();
-        payload += tlv('99', tlv('00', String(nowMs)) + tlv('01', String(nowMs + 15 * 60 * 1000)));
+        payload += tlv('99', tlv('00', String(nowMs)) + tlv('01', String(nowMs + 120 * 60 * 1000)));
       }
       payload += '6304';
       return payload + crc16(payload);
@@ -7312,7 +7428,7 @@ function generateDynamicKHQR(bakongId, merchantName, amountUsd) {
   payload += tlv('58', 'KH') + tlv('59', safeName) + tlv('60', 'Phnom Penh');
   if (amtStr) {
     const nowMs = Date.now();
-    payload += tlv('99', tlv('00', String(nowMs)) + tlv('01', String(nowMs + 15 * 60 * 1000)));
+    payload += tlv('99', tlv('00', String(nowMs)) + tlv('01', String(nowMs + 120 * 60 * 1000)));
   }
   payload += '6304';
   return payload + crc16(payload);
@@ -7352,107 +7468,186 @@ async function deleteCloudOrderSafe(orderId) {
   return !voidErr;
 }
 
+let flushOfflineQueuePromise = null;
 async function flushOfflineSyncQueue(notify = false) {
-  ensurePendingSyncShape();
-  if (!sb || !navigator.onLine) return 0;
-  let syncedCount = 0;
+  if (flushOfflineQueuePromise) return flushOfflineQueuePromise;
+  flushOfflineQueuePromise = (async () => {
+    ensurePendingSyncShape();
+    if (!sb || !navigator.onLine) return 0;
+    let syncedCount = 0;
 
-  const remainOrders = [];
-  for (const ordPayload of state.pendingSync.orders) {
-    const { error } = await sbSafe(sb.from('pos_orders').upsert(ordPayload, { onConflict: 'id' }));
-    if (error) remainOrders.push(ordPayload);
-    else syncedCount++;
-  }
-  state.pendingSync.orders = remainOrders;
+    // Drain each queue by removing ONLY successfully synced snapshot items so new items added mid-flight are NEVER lost!
+    const snapOrders = state.pendingSync.orders.slice();
+    const okOrderIds = new Set();
+    for (const ordPayload of snapOrders) {
+      const { error } = await sbSafe(sb.from('pos_orders').upsert(ordPayload, { onConflict: 'id' }));
+      if (!error) { okOrderIds.add(String(ordPayload.id)); syncedCount++; }
+    }
+    if (okOrderIds.size) {
+      state.pendingSync.orders = state.pendingSync.orders.filter(o => !okOrderIds.has(String(o && o.id)));
+    }
 
-  const remainExps = [];
-  for (const expPayload of state.pendingSync.expenses) {
-    const { error } = await sbSafe(sb.from('pos_expenses').upsert(expPayload, { onConflict: 'id' }));
-    if (error) remainExps.push(expPayload);
-    else syncedCount++;
-  }
-  state.pendingSync.expenses = remainExps;
+    const snapExps = state.pendingSync.expenses.slice();
+    const okExpIds = new Set();
+    for (const expPayload of snapExps) {
+      const { error } = await sbSafe(sb.from('pos_expenses').upsert(expPayload, { onConflict: 'id' }));
+      if (!error) { okExpIds.add(String(expPayload.id)); syncedCount++; }
+    }
+    if (okExpIds.size) {
+      state.pendingSync.expenses = state.pendingSync.expenses.filter(e => !okExpIds.has(String(e && e.id)));
+    }
 
-  const remainDelOrd = [];
-  for (const oid of state.pendingSync.deletedOrderIds) {
-    const ok = await deleteCloudOrderSafe(String(oid));
-    if (!ok) remainDelOrd.push(oid);
-    else syncedCount++;
-  }
-  state.pendingSync.deletedOrderIds = remainDelOrd;
+    const snapDelOrd = state.pendingSync.deletedOrderIds.slice();
+    const okDelOrdIds = new Set();
+    for (const oid of snapDelOrd) {
+      const ok = await deleteCloudOrderSafe(String(oid));
+      if (ok) { okDelOrdIds.add(String(oid)); syncedCount++; }
+    }
+    if (okDelOrdIds.size) {
+      state.pendingSync.deletedOrderIds = state.pendingSync.deletedOrderIds.filter(id => !okDelOrdIds.has(String(id)));
+    }
 
-  const remainDelExp = [];
-  for (const eid of state.pendingSync.deletedExpenseIds) {
-    const { error } = await sbSafe(sb.from('pos_expenses').delete().eq('id', String(eid)).eq('branch_id', BRANCH_ID));
-    if (error) remainDelExp.push(eid);
-    else syncedCount++;
-  }
-  state.pendingSync.deletedExpenseIds = remainDelExp;
+    const snapDelExp = state.pendingSync.deletedExpenseIds.slice();
+    const okDelExpIds = new Set();
+    for (const eid of snapDelExp) {
+      const { error } = await sbSafe(sb.from('pos_expenses').delete().eq('id', String(eid)).eq('branch_id', BRANCH_ID));
+      if (!error) { okDelExpIds.add(String(eid)); syncedCount++; }
+    }
+    if (okDelExpIds.size) {
+      state.pendingSync.deletedExpenseIds = state.pendingSync.deletedExpenseIds.filter(id => !okDelExpIds.has(String(id)));
+    }
 
-  // Flush offline-edited/created menu items & deleted products BEFORE Cloud menu pull overwrites them!
-  const remainProducts = [];
-  for (const prodPayload of state.pendingSync.products) {
-    const { error } = await sbSafe(sb.from('pos_products').upsert(prodPayload, { onConflict: 'id' }));
-    if (error) remainProducts.push(prodPayload);
-    else syncedCount++;
-  }
-  state.pendingSync.products = remainProducts;
+    const snapProds = state.pendingSync.products.slice();
+    const okProdIds = new Set();
+    for (const prodPayload of snapProds) {
+      const { error } = await sbSafe(sb.from('pos_products').upsert(prodPayload, { onConflict: 'id' }));
+      if (!error) { okProdIds.add(String(prodPayload.id)); syncedCount++; }
+    }
+    if (okProdIds.size) {
+      state.pendingSync.products = state.pendingSync.products.filter(p => !okProdIds.has(String(p && p.id)));
+    }
 
-  const remainDelProd = [];
-  for (const pid of state.pendingSync.deletedProductIds) {
-    const { error } = await sbSafe(sb.from('pos_products').delete().eq('id', String(pid)).eq('branch_id', BRANCH_ID));
-    if (error) remainDelProd.push(pid);
-    else syncedCount++;
-  }
-  state.pendingSync.deletedProductIds = remainDelProd;
+    const snapDelProd = state.pendingSync.deletedProductIds.slice();
+    const okDelProdIds = new Set();
+    for (const pid of snapDelProd) {
+      const { error } = await sbSafe(sb.from('pos_products').delete().eq('id', String(pid)).eq('branch_id', BRANCH_ID));
+      if (!error) { okDelProdIds.add(String(pid)); syncedCount++; }
+    }
+    if (okDelProdIds.size) {
+      state.pendingSync.deletedProductIds = state.pendingSync.deletedProductIds.filter(id => !okDelProdIds.has(String(id)));
+    }
 
-  const remainStock = [];
-  for (const sd of state.pendingSync.stockDeltas) {
-    if (!sd || !sd.delta) continue;
-    const ok = await adjustDrinkStockCloud(sd.prodId, sd.delta, sd.fallbackQty, true);
-    if (!ok) remainStock.push(sd);
-    else syncedCount++;
-  }
-  state.pendingSync.stockDeltas = remainStock;
-
-  if (state.pendingSync.settings && typeof state.pendingSync.settings === 'object') {
-    const ps = state.pendingSync.settings;
-    const sRes = await enqueueBranchStoreSysUpdate({
-      rpcParams: { settingsPatch: ps.settingsPatch, shopInfoPatch: ps.shopInfoPatch, adminPinHash: ps.authHash || '' },
-      fallbackMutate: (curSys, curInfo) => {
-        Object.assign(curInfo, ps.shopInfoPatch || {});
-        Object.assign(curSys, ps.settingsPatch || {});
-        delete curSys.storePin;
-        return true;
+    // Drain stock deltas atomically: subtract the exact flushed delta so concurrent checkouts never lose stock deltas!
+    const snapStock = state.pendingSync.stockDeltas.map(sd => ({ ...sd }));
+    for (const sd of snapStock) {
+      if (!sd || !sd.delta) continue;
+      const ok = await adjustDrinkStockCloud(sd.prodId, sd.delta, sd.fallbackQty, true);
+      if (ok) {
+        syncedCount++;
+        const live = state.pendingSync.stockDeltas.find(x => String(x.prodId) === String(sd.prodId));
+        if (live) {
+          live.delta -= sd.delta;
+        }
       }
-    });
-    const sErrMsg = String((sRes && sRes.error && (sRes.error.message || sRes.error.details)) || '');
-    if (sRes && sRes.ok) {
-      state.pendingSync.settings = null;
-      syncedCount++;
-    } else if (/Admin PIN verification failed/i.test(sErrMsg)) {
-      state.pendingSync.settings = null;
     }
-  }
+    state.pendingSync.stockDeltas = state.pendingSync.stockDeltas.filter(x => x && x.delta !== 0);
 
-  if (state.pendingSync.auditLogs.length && typeof scheduleMirrorAuditLogsToBranchStore === 'function') {
-    const okAud = await scheduleMirrorAuditLogsToBranchStore(true);
-    if (okAud) {
-      syncedCount += state.pendingSync.auditLogs.length;
-      state.pendingSync.auditLogs = [];
+    if (state.pendingSync.settings && typeof state.pendingSync.settings === 'object') {
+      const ps = state.pendingSync.settings;
+      const sRes = await enqueueBranchStoreSysUpdate({
+        rpcParams: { settingsPatch: ps.settingsPatch, shopInfoPatch: ps.shopInfoPatch, adminPinHash: ps.authHash || '' },
+        fallbackMutate: (curSys, curInfo) => {
+          Object.assign(curInfo, ps.shopInfoPatch || {});
+          Object.assign(curSys, ps.settingsPatch || {});
+          delete curSys.storePin;
+          return true;
+        }
+      });
+      const sErrMsg = String((sRes && sRes.error && (sRes.error.message || sRes.error.details)) || '');
+      if (sRes && sRes.ok) {
+        if (state.pendingSync.settings === ps) state.pendingSync.settings = null;
+        syncedCount++;
+      } else if (/Admin PIN verification failed/i.test(sErrMsg)) {
+        if (state.pendingSync.settings === ps) state.pendingSync.settings = null;
+      }
     }
-  }
 
-  if (dirtyTableIds.size > 0 || tableLayoutDirty) {
-    const pushedTables = await flushDirtyOpenTablesNow();
-    if (pushedTables) syncedCount++;
-  }
+    if (state.pendingSync.auditLogs.length && typeof scheduleMirrorAuditLogsToBranchStore === 'function') {
+      const snapAudIds = new Set(state.pendingSync.auditLogs.map(a => String(a && a.id)));
+      const okAud = await scheduleMirrorAuditLogsToBranchStore(true, true);
+      if (okAud) {
+        syncedCount += snapAudIds.size;
+        state.pendingSync.auditLogs = state.pendingSync.auditLogs.filter(a => !snapAudIds.has(String(a && a.id)));
+      }
+    }
 
-  if (syncedCount > 0) {
-    saveState(false);
-    if (notify) showToast(`☁️ បានបញ្ជូនទិន្នន័យ Offline (${syncedCount}) ឡើង Cloud ជោគជ័យ!`, 'success');
-  }
-  return syncedCount;
+    if (dirtyTableIds.size > 0 || tableLayoutDirty) {
+      const pushedTables = await flushDirtyOpenTablesNow();
+      if (pushedTables) syncedCount++;
+    }
+
+    if (syncedCount > 0) {
+      saveState(false);
+      if (notify) showToast(`☁️ បានបញ្ជូនទិន្នន័យ Offline (${syncedCount}) ឡើង Cloud ជោគជ័យ!`, 'success');
+    }
+    return syncedCount;
+  })().finally(() => {
+    flushOfflineQueuePromise = null;
+  });
+  return flushOfflineQueuePromise;
+}
+
+let menuRefreshTimer = null;
+function scheduleRefreshMenuFromCloud() {
+  if (!sb || !navigator.onLine) return;
+  clearTimeout(menuRefreshTimer);
+  menuRefreshTimer = setTimeout(async () => {
+    if (!sb || !navigator.onLine) return;
+    ensurePendingSyncShape();
+    if (state.pendingSync.products.length > 0 || state.pendingSync.deletedProductIds.length > 0) return;
+    const { data, error } = await sbSafe(
+      sb.from('pos_products')
+        .select('id, custom_id, name, category, cost, price, riel, qty, unit, image, description, business_unit, printer_station')
+        .eq('branch_id', BRANCH_ID)
+    );
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const rate = state.settings.exchangeRate || 4000;
+      const hasPendingStock = state.pendingSync.stockDeltas.length > 0;
+      state.menu = data.map((p, i) => {
+        const cat = String(p.category || 'មីហឹរ').trim() || 'មីហឹរ';
+        const isHp = /hot\s*pot|ហតផត/i.test(cat) || p.business_unit === 'HOTPOT';
+        const bUnit = p.business_unit || (isHp ? 'HOTPOT' : 'NOODLES');
+        const pStation = typeof resolvePrinterStation === 'function'
+          ? resolvePrinterStation(cat, p.name, bUnit, p.printer_station, p.id)
+          : (p.printer_station || (isHp ? 'HOTPOT' : 'NOODLES'));
+        let priceUsd = parseFloat(p.price) || 0;
+        const priceRiel = parseFloat(p.riel) || 0;
+        if (priceUsd >= 500 && priceRiel <= 0) priceUsd = priceUsd / rate;
+        else if (priceUsd <= 0 && priceRiel > 0) priceUsd = priceRiel / rate;
+        const cloudQty = parseInt(p.qty, 10) || 0;
+        const pend = hasPendingStock ? state.pendingSync.stockDeltas.find(d => String(d.prodId) === String(p.id || ('wk_' + i))) : null;
+        return {
+          id: String(p.id || ('wk_' + i)),
+          customId: String(p.custom_id || p.id || ''),
+          name: String(p.name || ''),
+          price: Number(priceUsd.toFixed(2)),
+          cost: parseFloat(p.cost) || 0,
+          unit: String(p.unit || ''),
+          description: String(p.description || ''),
+          category: cat,
+          businessUnit: bUnit,
+          printerStation: pStation,
+          stock: pend ? Math.max(0, cloudQty + (Math.trunc(pend.delta) || 0)) : cloudQty,
+          image: String(p.image || '').trim(),
+          emoji: resolveEmoji(cat, bUnit)
+        };
+      });
+      state.settings.lastMenuSyncTs = Date.now();
+      if (typeof normalizeStatePrinterStations === 'function') normalizeStatePrinterStations();
+      saveState(false);
+      renderAll();
+    }
+  }, 1500);
 }
 
 function parseOrderDataArray(raw) {
@@ -7577,8 +7772,9 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
     // True Incremental Delta Sync: if we already synced today & not asking for full history, ONLY fetch NEW rows since last sync!
     const lastOrdTs = Number(state.settings.lastOrderSyncTs) || 0;
     const lastExpTs = Number(state.settings.lastExpenseSyncTs) || 0;
-    const useDeltaOrders = !isFullHistory && lowEg && lastOrdTs >= todayStartMs && Array.isArray(state.invoices) && state.invoices.length > 0;
-    const useDeltaExps = !isFullHistory && lowEg && lastExpTs >= todayStartMs && Array.isArray(state.expenses);
+    const forceTodayFull = Boolean(notify) || syncScope === 'today_full';
+    const useDeltaOrders = !isFullHistory && !forceTodayFull && lowEg && lastOrdTs >= todayStartMs && Array.isArray(state.invoices) && state.invoices.length > 0;
+    const useDeltaExps = !isFullHistory && !forceTodayFull && lowEg && lastExpTs >= todayStartMs && Array.isArray(state.expenses);
 
     const orderSinceMs = isFullHistory
       ? Math.min(monthStartMs, nowMs - 35 * 24 * 60 * 60 * 1000)
@@ -7587,12 +7783,12 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
       ? Math.min(monthStartMs, nowMs - 35 * 24 * 60 * 60 * 1000)
       : (useDeltaExps ? Math.max(todayStartMs, lastExpTs - 60000) : todayStartMs);
     const syncWindowStartMs = orderSinceMs;
-    const orderLimit = isFullHistory ? 2000 : (useDeltaOrders ? 100 : 200);
-    const expLimit = isFullHistory ? 1000 : (useDeltaExps ? 50 : 100);
+    const orderLimit = isFullHistory ? 2000 : (useDeltaOrders ? 100 : 250);
+    const expLimit = isFullHistory ? 1000 : (useDeltaExps ? 50 : 120);
 
-    // 24-hour Menu Cache in Low-Egress mode (only re-fetches if >24h old, empty, or manual Sync on Menu tab)
+    // Fetch products on manual Sync from ANY tab, when menuUpdatedAt changed, empty, or >24h old
     const menuAgeMs = nowMs - (Number(state.settings.lastMenuSyncTs) || 0);
-    const shouldFetchProducts = (Boolean(notify) && (ui.activeTab === 'menu' || ui.activeTab === 'settings')) || !Array.isArray(state.menu) || state.menu.length === 0 || menuAgeMs > (24 * 60 * 60 * 1000);
+    const shouldFetchProducts = Boolean(notify) || !Array.isArray(state.menu) || state.menu.length === 0 || menuAgeMs > (24 * 60 * 60 * 1000);
 
     // 60-byte updated_at gate on branch_store unless manual Sync or first load
     let skipBranchStore = false;
@@ -7662,7 +7858,7 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
       const legacyAddonFixes = [];
       state.menu = prodRes.data.map((p, i) => {
         const cat = String(p.category || 'មីហឹរ').trim() || 'មីហឹរ';
-        const isHp = /hotpot|ហតផត/i.test(cat) || p.business_unit === 'HOTPOT';
+        const isHp = /hot\s*pot|ហតផត/i.test(cat) || p.business_unit === 'HOTPOT';
         const bUnit = p.business_unit || (isHp ? 'HOTPOT' : 'NOODLES');
         const pStation = typeof resolvePrinterStation === 'function'
           ? resolvePrinterStation(cat, p.name, bUnit, p.printer_station, p.id)
@@ -7745,11 +7941,12 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
                 ? it.addons.reduce((s, a) => s + ((Number(a.price) || 0) * (Number(a.qty) || 1)), 0)
                 : 0;
               const sub = (base + addonSum) * qty;
-              const isHp = it.businessUnit === 'HOTPOT' || /hotpot|ហតផត/i.test(String(it.category || it.name || ''));
+              const isHp = it.businessUnit === 'HOTPOT' || /hot\s*pot|ហតផត/i.test(String(it.category || it.name || ''));
               if (isHp) hSub += sub; else nSub += sub;
             });
           }
-          const tot = Number(row.total_amount) || (nSub + hSub);
+          const rawRowTot = (row.total_amount !== null && row.total_amount !== undefined && row.total_amount !== '') ? Number(row.total_amount) : NaN;
+          const tot = !isNaN(rawRowTot) ? Math.max(0, rawRowTot) : (nSub + hSub);
           if (nSub + hSub === 0 && tot > 0) nSub = tot;
           const seqMatch = noteStr.match(/Seq:(#\d+)/i);
           const discMatch = noteStr.match(/Disc:([\d.]+)/i);
@@ -7804,7 +8001,7 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
         if (!expById.has(eid)) {
           const noteStr = String(row.note || '');
           let unit = String(row.category || 'SHARED').toUpperCase();
-          if (/\[HOTPOT(?:\|(?:CASH|ABA))?\]|hotpot|ហតផត/i.test(noteStr)) unit = 'HOTPOT';
+          if (/\[HOTPOT(?:\|(?:CASH|ABA))?\]|hot\s*pot|ហតផត/i.test(noteStr)) unit = 'HOTPOT';
           else if (/\[NOODLES(?:\|(?:CASH|ABA))?\]|មីហឹរ/i.test(noteStr)) unit = 'NOODLES';
           else if (unit !== 'NOODLES' && unit !== 'HOTPOT') unit = 'SHARED';
           const payMethod = /\|ABA\]|\[ABA\]/i.test(noteStr) ? 'ABA' : 'CASH';
@@ -7984,15 +8181,27 @@ async function acceptOnlineOrder(idx) {
   const orderMetaNote = [ord.customer_phone ? `Tel:${ord.customer_phone}` : '', ord.note ? String(ord.note).trim() : ''].filter(Boolean).join(' • ');
   items.forEach((it, itemIdx) => {
     const matched = state.menu.find(m => String(m.id) === String(it.id) || m.name === it.name);
-    const isHp = matched ? matched.businessUnit === 'HOTPOT' : /hotpot|ហតផត/i.test(String(it.category || it.name || ''));
+    const isHp = matched ? matched.businessUnit === 'HOTPOT' : /hot\s*pot|ហតផត/i.test(String(it.category || it.name || ''));
     const baseItemNote = String(it.note || '').trim();
     const combinedNote = (itemIdx === 0 && orderMetaNote)
       ? (baseItemNote ? `${baseItemNote}, ${orderMetaNote}` : orderMetaNote)
       : baseItemNote;
+    const safeAddons = Array.isArray(it.addons)
+      ? it.addons.map(a => {
+          const adMatch = state.menu.find(m => String(m.id) === String(a.id) || (a.name && m.name === a.name));
+          return {
+            id: adMatch ? adMatch.id : String(a.id || 'ad_' + Date.now()),
+            name: adMatch ? adMatch.name : String(a.name || ''),
+            price: adMatch ? (Number(adMatch.price) || 0) : (parseFloat(a.price) || 0),
+            cost: adMatch ? (parseFloat(adMatch.cost) || 0) : 0,
+            qty: Math.max(1, parseInt(a.qty || 1, 10) || 1)
+          };
+        }).filter(a => a.name)
+      : [];
     tbl.items.push({
       id: matched ? matched.id : String(it.id || 'onl_' + Date.now()),
-      name: it.name,
-      price: parseFloat(it.price) || (matched ? matched.price : 0),
+      name: matched ? matched.name : it.name,
+      price: (matched && Number(matched.price) > 0) ? Number(matched.price) : (parseFloat(it.price) || 0),
       cost: matched ? (parseFloat(matched.cost) || 0) : 0,
       category: matched ? matched.category : (it.category || 'មីហឹរ'),
       businessUnit: matched ? matched.businessUnit : (isHp ? 'HOTPOT' : 'NOODLES'),
@@ -8000,10 +8209,11 @@ async function acceptOnlineOrder(idx) {
       qty: parseInt(it.qty || it.cartQty || 1, 10) || 1,
       sentQty: 0,
       note: combinedNote,
-      addons: []
+      addons: safeAddons
     });
   });
 
+  tbl.billPrinted = false;
   mergeDuplicateCartRows(tbl);
   ui.onlineOrders = ui.onlineOrders.filter(o => String(o.id) !== oid);
   const cnt = ui.onlineOrders.length;
@@ -8348,7 +8558,16 @@ async function dispatchVoidTicketsToPrinters(tableName, deletedItems, reason = '
   } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
     groups.forEach(grp => {
       const html = buildGroupedVoidTicketHtml(tableName, grp, reason);
-      relayHtmlToCashierHost({ type: 'KITCHEN_VOID', station: grp.stations.join('+'), tableName: tableName + ' [VOID]', html, silentToast: true });
+      relayHtmlToCashierHost({
+        type: 'KITCHEN_VOID',
+        station: grp.stations.join('+'),
+        printer: grp.printerName,
+        isVoid: true,
+        beep: true,
+        tableName: tableName + ' [VOID]',
+        html,
+        silentToast: true
+      });
     });
     showToast(`☁️ បានបញ្ជូនបុងឈូតចោល (VOID) ទៅម៉ាស៊ីន Cashier (${stations.join(', ')})!`, 'info');
   } else if (state.settings.browserPrintKotFallback) {
@@ -8533,7 +8752,7 @@ function resolvePrinterStation(cat, name, unit, savedStation, id) {
   const c = String(cat || '').trim();
   const st = String(savedStation || '').trim().toUpperCase();
   const validStations = ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'];
-  const isHp = /hotpot|ហតផត/i.test(c) || unit === 'HOTPOT';
+  const isHp = /hot\s*pot|ហតផត/i.test(c) || unit === 'HOTPOT';
   const isDr = /ភេសជ្ជៈ|drink|beverage/i.test(c);
   const isSnack = isSnackItem(c, name);
   const isAddon = isAddonItem(c, name, id);
@@ -8609,7 +8828,7 @@ function isMobileOrApkDevice() {
   return env.isCapacitor || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 }
 
-function relayHtmlToCashierHost({ type, station = 'CASHIER', tableName = '', html: ticketHtml = '', silentToast = false }) {
+function relayHtmlToCashierHost({ type, station = 'CASHIER', printer = '', isVoid = false, beep = undefined, tableName = '', html: ticketHtml = '', silentToast = false }) {
   if (!ticketHtml || !sb || !navigator.onLine) return false;
   const nowTs = Date.now();
   const jobId = 'JOB-' + nowTs + '-' + Math.random().toString(36).slice(2, 6);
@@ -8619,6 +8838,9 @@ function relayHtmlToCashierHost({ type, station = 'CASHIER', tableName = '', htm
     createdAt: nowTs,
     type: type || 'CASHIER_RECEIPT',
     station,
+    printer: String(printer || '').trim(),
+    isVoid: Boolean(isVoid),
+    beep,
     tableName,
     html: compressHtmlForCloudRelay(ticketHtml)
   });
@@ -8719,7 +8941,8 @@ async function handleIncomingCloudPrintJobs(sysObj) {
     const hasHtml = Boolean(job.html);
     const hasTickets = Array.isArray(job.tickets) && job.tickets.length > 0;
     const groups = hasTickets ? groupKitchenTicketsByPrinter(job.tickets) : [];
-    const mainPrinter = getNormalizedPrinterName(job.station || 'CASHIER');
+    const primaryStation = String(job.station || 'CASHIER').split('+')[0].trim() || 'CASHIER';
+    const mainPrinter = String(job.printer || '').trim() || getNormalizedPrinterName(primaryStation);
     const mainKey = getPrinterMatchKey(mainPrinter);
     let combinedMainHtml = expandHtmlFromCloudRelay(job.html || '');
     const remainingGroups = [];
@@ -8734,6 +8957,10 @@ async function handleIncomingCloudPrintJobs(sysObj) {
       });
       await sendToLocalPrintBridge({
         type: job.type || 'CASHIER_RECEIPT',
+        station: job.station || primaryStation,
+        tableName: job.tableName || '',
+        isVoid: Boolean(job.isVoid || job.type === 'KITCHEN_VOID'),
+        beep: job.beep !== undefined ? Boolean(job.beep) : Boolean(job.isVoid || job.type === 'KITCHEN_VOID'),
         printer: mainPrinter,
         html: combinedMainHtml
       });
@@ -8744,6 +8971,7 @@ async function handleIncomingCloudPrintJobs(sysObj) {
     for (const grp of remainingGroups) {
       await sendToLocalPrintBridge({
         type: 'KITCHEN_TICKET',
+        tableName: job.tableName || (grp.tickets[0] && grp.tickets[0].tableName) || '',
         printer: grp.printerName,
         station: grp.stations.join('+'),
         ticket: grp.tickets[0],
@@ -8839,6 +9067,12 @@ function setReceiptQrQuick(enabled, refreshCheckBill = false) {
   state.settings.showReceiptQr = Boolean(enabled);
   saveState(false);
   syncReceiptQrToggleUI();
+  if (typeof enqueueBranchStoreSysUpdate === 'function') {
+    enqueueBranchStoreSysUpdate({
+      rpcParams: null,
+      fallbackMutate: (curSys) => { curSys.showReceiptQr = Boolean(enabled); return true; }
+    });
+  }
   if (refreshCheckBill && typeof renderCheckBillPreviewModal === 'function') {
     renderCheckBillPreviewModal();
   }
@@ -8887,9 +9121,7 @@ function buildCashierTicketHtml(inv, isDuplicateCopy = false, isCheckBill = fals
   const isDefaultWuKongLogo = !customLogo;
   const shopNameStr = String(state.settings.shopName || '').trim();
   const hideDupWuKongName = showLogo && isDefaultWuKongLogo && /wukong|វូកុង|អ៊ូខុង/i.test(shopNameStr);
-  const logoFallbackAttr = customLogo
-    ? `onerror="this.onerror=null;this.src='${DEFAULT_RECEIPT_LOGO}'"`
-    : `onerror="this.style.display='none'"`;
+  const logoFallbackAttr = `onerror="this.style.display='none'"`;
   const logoBlockHtml = (showLogo && logoSrc)
     ? `<img src="${escHtml(logoSrc)}" alt="WuKong Logo" ${logoFallbackAttr} style="display:block; width:${PRINT_CONFIG.logoWidthPx}px; max-width:68%; height:auto; margin:0 auto 4px auto; object-fit:contain;" />`
     : '';
@@ -9018,29 +9250,34 @@ async function printCheckBillDirect() {
     if (ui.activeTab === 'tables') renderTables();
 
     const tblNameSnap = tbl.name;
-    setTimeout(() => { ui.isPrintingCheckBill = false; }, 350);
+    const safetyUnlockTid = setTimeout(() => { ui.isPrintingCheckBill = false; }, 8000);
 
     (async () => {
-      if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
-        await checkPrintBridge(false);
-      }
-      if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
-        showToast(`🧾 កំពុងព្រីនបុងភ្ញៀវ (${tblNameSnap})...`, 'info');
-        const r = await sendToLocalPrintBridge({
-          type: 'CHECK_BILL',
-          tableName: tblNameSnap,
-          station: 'CASHIER',
-          printer: state.settings.printers.CASHIER,
-          html: htmlStr
-        });
-        if (r && r.ok) {
-          showToast(`🧾 បានចេញបុងភ្ញៀវ (${tblNameSnap}) រួចរាល់ — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'success');
+      try {
+        if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
+          await checkPrintBridge(false);
         }
-      } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
-        relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tblNameSnap, html: htmlStr });
-      } else {
-        printHtmlViaRoot(htmlStr);
-        showToast(`🧾 កំពុងចេញបុងភ្ញៀវ (${tblNameSnap}) — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'info');
+        if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
+          showToast(`🧾 កំពុងព្រីនបុងភ្ញៀវ (${tblNameSnap})...`, 'info');
+          const r = await sendToLocalPrintBridge({
+            type: 'CHECK_BILL',
+            tableName: tblNameSnap,
+            station: 'CASHIER',
+            printer: state.settings.printers.CASHIER,
+            html: htmlStr
+          });
+          if (r && r.ok) {
+            showToast(`🧾 បានចេញបុងភ្ញៀវ (${tblNameSnap}) រួចរាល់ — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'success');
+          }
+        } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
+          relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tblNameSnap, html: htmlStr });
+        } else {
+          printHtmlViaRoot(htmlStr);
+          showToast(`🧾 កំពុងចេញបុងភ្ញៀវ (${tblNameSnap}) — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'info');
+        }
+      } finally {
+        clearTimeout(safetyUnlockTid);
+        setTimeout(() => { ui.isPrintingCheckBill = false; }, 450);
       }
     })();
   } catch (_) {
@@ -9498,6 +9735,8 @@ async function printAllStationsOneClick() {
     let okCount = 0;
     const r1 = await sendToLocalPrintBridge({
       type: 'CASHIER_RECEIPT',
+      tableName: inv.tableName || '',
+      station: 'CASHIER',
       printer: cashierPrinter,
       invoice: inv,
       html: mainHtml
@@ -9506,6 +9745,7 @@ async function printAllStationsOneClick() {
     for (const grp of separateGroups) {
       const rk = await sendToLocalPrintBridge({
         type: 'KITCHEN_TICKET',
+        tableName: inv.tableName || '',
         station: grp.stations.join('+'),
         printer: grp.printerName,
         invoice: inv,
@@ -9704,10 +9944,12 @@ function getBridgeBaseUrl() {
 
 async function loadInstalledPrinters(notify = false) {
   const base = getBridgeBaseUrl();
+  let lpTimer = null;
   try {
     const ctrl = new AbortController();
-    setTimeout(() => ctrl.abort(), 1800);
+    lpTimer = setTimeout(() => ctrl.abort(), 1800);
     const res = await fetch(`${base}/printers`, { signal: ctrl.signal });
+    clearTimeout(lpTimer);
     if (!res.ok) throw new Error('Unavailable');
     const data = await res.json();
     const printers = Array.isArray(data.printers) ? data.printers : [];
@@ -9730,6 +9972,7 @@ async function loadInstalledPrinters(notify = false) {
     }
     if (notify) showToast(`🖨️ រកឃើញម៉ាស៊ីនព្រីន ${printers.length} គ្រឿង — អាចចុចរើសក្នុងប្រអប់ខាងក្រោមបាន!`, 'success');
   } catch (_) {
+    clearTimeout(lpTimer);
     if (notify) showToast('ℹ️ មុខងារស្កេនម៉ាស៊ីនព្រីនអូតូ ដំណើរការក្នុង Desktop App (.exe) ឬពេលបើក Print Bridge', 'info');
   }
 }
@@ -9977,7 +10220,7 @@ async function autoFixEasyLanAndFirewall() {
       const diag = Array.isArray(res.diag) ? res.diag : [];
       const onlineCnt = diag.filter(d => d.portOk).length;
       const lockedList = diag.filter(d => d.pingOk && !d.portOk).map(d => d.ip);
-      const deadList = diag.filter(d => !d.pingOk).map(d => d.ip);
+      const deadList = diag.filter(d => !d.pingOk && !d.portOk).map(d => d.ip);
       let summary = '✅ បានដោះ Firewall & ជួសជុល LAN រួចរាល់! ';
       if (onlineCnt > 0 && !lockedList.length && !deadList.length) {
         summary += `🟢 ម៉ាស៊ីន LAN ទាំង ${onlineCnt} ភ្ជាប់ជោគជ័យ 100%!`;
@@ -10071,12 +10314,15 @@ async function checkPrintBridge(notify = false) {
     }
     return;
   }
+  let cbTimer = null;
   try {
     const ctrl = new AbortController();
-    setTimeout(() => ctrl.abort(), 3000);
+    cbTimer = setTimeout(() => ctrl.abort(), 3000);
     const res = await fetch(url, { method: 'OPTIONS', signal: ctrl.signal });
+    clearTimeout(cbTimer);
     ui.bridgeConnected = res.ok || res.status === 204 || res.status === 405;
   } catch (e) {
+    clearTimeout(cbTimer);
     ui.bridgeConnected = false;
   }
   const dot = document.getElementById('bridge-status-dot');
@@ -10130,7 +10376,7 @@ async function sendToLocalPrintBridge(payload) {
     printer: safePrinterTarget || (payload && payload.printer) || '',
     station: isCashierDocType ? 'CASHIER' : ((payload && payload.station) || ''),
     lockCashierOnly,
-    timeoutMs: 2400,
+    timeoutMs: 4500,
     paperWidthMm: wMm,
     html: rawHtml
       ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
@@ -10236,8 +10482,10 @@ async function handleFailedPrintRecovery(payload, errMsg) {
 
   if (!Array.isArray(ui.failedPrintJobs)) ui.failedPrintJobs = [];
   const nowFailTs = Date.now();
+  const htmlSig = String(payload.html || '');
   const dupExisting = ui.failedPrintJobs.find(j =>
     j && j.tableName === tableName && j.station === station && j.printer === targetPrinter &&
+    String((j.payload && j.payload.html) || '') === htmlSig &&
     j._ts && (nowFailTs - j._ts) < 15000
   );
   if (dupExisting) {
@@ -10251,7 +10499,7 @@ async function handleFailedPrintRecovery(payload, errMsg) {
   if (ui.failedPrintJobs.length > 15) ui.failedPrintJobs = ui.failedPrintJobs.slice(0, 15);
   renderFailedPrintBanner();
 
-  const fallbackOn = !(state.settings && state.settings.autoFallbackCashierOnLanFail === false);
+  const fallbackOn = Boolean(state.settings && state.settings.autoFallbackCashierOnLanFail === true);
   const cashierPrinter = (typeof getNormalizedPrinterName === 'function') ? getNormalizedPrinterName('CASHIER') : String((state.settings.printers && state.settings.printers.CASHIER) || '').trim();
   const isKitchenJob = payload.type === 'KITCHEN_TICKET' || payload.type === 'KITCHEN_VOID';
   if (fallbackOn && isKitchenJob && targetPrinter && cashierPrinter && cashierPrinter.toLowerCase() !== targetPrinter.toLowerCase() && (ui.bridgeConnected || isDesktopLocalBridgeHost())) {
@@ -10264,6 +10512,8 @@ async function handleFailedPrintRecovery(payload, errMsg) {
       ...payload,
       _isFallback: true,
       _skipQueue: true,
+      station: 'CASHIER',
+      lockCashierOnly: true,
       printer: cashierPrinter,
       beep: true,
       html: warnBanner + String(payload.html || '')
@@ -10285,54 +10535,67 @@ async function resetBridgeAndRetryFailedPrints() {
   await retryAllFailedPrints();
 }
 
+let isRecoveringFailedPrints = false;
 async function retryAllFailedPrints() {
+  if (isRecoveringFailedPrints) return;
   const jobs = Array.isArray(ui.failedPrintJobs) ? ui.failedPrintJobs.slice() : [];
   if (!jobs.length) return;
-  showToast(`🔄 កំពុងព្រីនឡើងវិញ ${jobs.length} បុង...`, 'info');
-  const stillFailed = [];
-  let okCount = 0;
-  for (const j of jobs) {
-    const res = await sendToLocalPrintBridge({ ...j.payload, _skipQueue: true });
-    if (res && res.ok) okCount++;
-    else stillFailed.push(j);
-  }
-  ui.failedPrintJobs = stillFailed;
-  renderFailedPrintBanner();
-  if (okCount > 0 && !stillFailed.length) {
-    showToast(`✅ ព្រីនឡើងវិញជោគជ័យទាំង ${okCount} បុង!`, 'success');
-  } else if (okCount > 0) {
-    showToast(`✅ ជោគជ័យ ${okCount} បុង • នៅសល់ ${stillFailed.length} បុងមិនទាន់ចេញ`, 'info');
-  } else {
-    showToast(`⚠️ ម៉ាស៊ីន LAN នៅតែមិនឆ្លើយតប — សាកចុច «🖨️ ព្រីនលើ Cashier»!`, 'error');
+  isRecoveringFailedPrints = true;
+  try {
+    showToast(`🔄 កំពុងព្រីនឡើងវិញ ${jobs.length} បុង...`, 'info');
+    const okIds = new Set();
+    let okCount = 0;
+    for (const j of jobs) {
+      const res = await sendToLocalPrintBridge({ ...j.payload, _skipQueue: true });
+      if (res && res.ok) { okCount++; okIds.add(j.id); }
+    }
+    ui.failedPrintJobs = (ui.failedPrintJobs || []).filter(j => !okIds.has(j.id));
+    renderFailedPrintBanner();
+    if (okCount > 0 && !ui.failedPrintJobs.length) {
+      showToast(`✅ ព្រីនឡើងវិញជោគជ័យទាំង ${okCount} បុង!`, 'success');
+    } else if (okCount > 0) {
+      showToast(`✅ ជោគជ័យ ${okCount} បុង • នៅសល់ ${ui.failedPrintJobs.length} បុងមិនទាន់ចេញ`, 'info');
+    } else {
+      showToast(`⚠️ ម៉ាស៊ីន LAN នៅតែមិនឆ្លើយតប — សាកចុច «🖨️ ព្រីនលើ Cashier»!`, 'error');
+    }
+  } finally {
+    isRecoveringFailedPrints = false;
   }
 }
 
 async function printAllFailedOnCashier() {
+  if (isRecoveringFailedPrints) return;
   const jobs = Array.isArray(ui.failedPrintJobs) ? ui.failedPrintJobs.slice() : [];
   if (!jobs.length) return;
   const cashierPrinter = (typeof getNormalizedPrinterName === 'function') ? getNormalizedPrinterName('CASHIER') : String((state.settings.printers && state.settings.printers.CASHIER) || '').trim();
   if (!cashierPrinter) return showToast('⚠️ មិនទាន់មានឈ្មោះម៉ាស៊ីន Cashier ទេ!', 'error');
-  let okCount = 0;
-  const stillFailed = [];
-  for (const j of jobs) {
-    const warnBanner = `
-      <div class="print-dark-banner" style="background:#000;color:#fff;text-align:center;padding:5px 4px;margin-bottom:6px;">
-        <div style="font-size:14px;font-weight:900;">🖨️ ព្រីនបម្រុង — ${escHtml(j.station || 'KITCHEN')} (${escHtml(j.printer || '')})</div>
-      </div>`;
-    const res = await sendToLocalPrintBridge({
-      ...j.payload,
-      _isFallback: true,
-      _skipQueue: true,
-      printer: cashierPrinter,
-      beep: true,
-      html: warnBanner + String((j.payload && j.payload.html) || '')
-    });
-    if (res && res.ok) okCount++;
-    else stillFailed.push(j);
+  isRecoveringFailedPrints = true;
+  try {
+    let okCount = 0;
+    const okIds = new Set();
+    for (const j of jobs) {
+      const warnBanner = `
+        <div class="print-dark-banner" style="background:#000;color:#fff;text-align:center;padding:5px 4px;margin-bottom:6px;">
+          <div style="font-size:14px;font-weight:900;">🖨️ ព្រីនបម្រុង — ${escHtml(j.station || 'KITCHEN')} (${escHtml(j.printer || '')})</div>
+        </div>`;
+      const res = await sendToLocalPrintBridge({
+        ...j.payload,
+        _isFallback: true,
+        _skipQueue: true,
+        station: 'CASHIER',
+        lockCashierOnly: true,
+        printer: cashierPrinter,
+        beep: true,
+        html: warnBanner + String((j.payload && j.payload.html) || '')
+      });
+      if (res && res.ok) { okCount++; okIds.add(j.id); }
+    }
+    ui.failedPrintJobs = (ui.failedPrintJobs || []).filter(j => !okIds.has(j.id));
+    renderFailedPrintBanner();
+    if (okCount > 0) showToast(`✅ បានព្រីនបម្រុង ${okCount} បុងចេញលើ Cashier រួចរាល់!`, 'success');
+  } finally {
+    isRecoveringFailedPrints = false;
   }
-  ui.failedPrintJobs = stillFailed;
-  renderFailedPrintBanner();
-  if (okCount > 0) showToast(`✅ បានព្រីនបម្រុង ${okCount} បុងចេញលើ Cashier រួចរាល់!`, 'success');
 }
 
 function clearFailedPrintJobs() {
@@ -10476,7 +10739,7 @@ async function testAll5Printers() {
         <div style="font-size:12px; margin-top:4px;">ម៉ាស៊ីនព្រីន៖ <b>${escHtml(target.printer)}</b></div>
         <div style="font-size:11px; margin-top:4px;">អក្សរខ្មែរ Unicode 80mm ✓ • ${new Date().toLocaleTimeString('en-GB')}</div>
       </div>`;
-    const r = await sendToLocalPrintBridge({ type: 'TEST_PRINT', station: target.stations[0], printer: target.printer, html: testHtml });
+    const r = await sendToLocalPrintBridge({ type: 'TEST_PRINT', singleTest: true, station: target.stations[0], printer: target.printer, html: testHtml });
     if (r && r.ok) okCount++;
     else failed.push(`${target.printer} (${stLabel})`);
   }
@@ -10704,11 +10967,24 @@ function renderDashboard() {
     s.invs.forEach(inv => {
       (inv.items || []).forEach(it => {
         const key = String(it.name || '').trim();
-        if (!key) return;
-        const prev = itemMap.get(key) || { name: key, qty: 0, rev: 0, unit: it.businessUnit || 'NOODLES' };
-        prev.qty += Number(it.qty) || 1;
-        prev.rev += getItemLineTotal(it);
-        itemMap.set(key, prev);
+        const q = Number(it.qty) || 1;
+        if (key) {
+          const prev = itemMap.get(key) || { name: key, qty: 0, rev: 0, unit: it.businessUnit || 'NOODLES' };
+          prev.qty += q;
+          prev.rev += (Number(it.price) || 0) * q;
+          itemMap.set(key, prev);
+        }
+        if (Array.isArray(it.addons)) {
+          it.addons.forEach(ad => {
+            const adKey = String(ad && ad.name || '').trim();
+            if (!adKey) return;
+            const adQty = (Number(ad.qty) || 1) * q;
+            const prevAd = itemMap.get(adKey) || { name: adKey, qty: 0, rev: 0, unit: it.businessUnit || 'NOODLES' };
+            prevAd.qty += adQty;
+            prevAd.rev += (Number(ad.price) || 0) * adQty;
+            itemMap.set(adKey, prevAd);
+          });
+        }
       });
     });
     const top5 = Array.from(itemMap.values()).sort((a, b) => b.qty - a.qty || b.rev - a.rev).slice(0, 5);
@@ -10759,19 +11035,30 @@ function renderDashboard() {
   renderDashboardVoidLogs();
 }
 
+function isTestAuditEntry(a) {
+  if (!a) return false;
+  return /តេស្ត|\btest\b/i.test(String(a.reason || '') + ' ' + String(a.target || ''));
+}
+
 function computeTodayAuditSummary() {
   const todayIso = getLocalIsoDate();
   const list = (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(a => a && getLocalIsoDate(a.date) === todayIso);
   let voidCount = 0, voidAmount = 0, afterKitchenCount = 0;
+  let testVoidCount = 0, testVoidAmount = 0;
   let voidInvCount = 0, voidInvAmount = 0;
   let discountCount = 0, discountAmount = 0;
   let checkBillCount = 0, editCount = 0;
   list.forEach(a => {
     const amt = Number(a.amount) || 0;
     if (a.action === 'VOID_ITEM' || a.action === 'VOID_ADDON' || a.action === 'VOID_TABLE') {
-      voidCount++;
-      voidAmount += amt;
-      if (a.afterKitchen) afterKitchenCount++;
+      if (isTestAuditEntry(a)) {
+        testVoidCount++;
+        testVoidAmount += amt;
+      } else {
+        voidCount++;
+        voidAmount += amt;
+        if (a.afterKitchen) afterKitchenCount++;
+      }
     } else if (a.action === 'VOID_INVOICE') {
       voidInvCount++;
       voidInvAmount += amt;
@@ -10787,6 +11074,7 @@ function computeTodayAuditSummary() {
   return {
     totalEvents: list.length,
     voidCount, voidAmount: Number(voidAmount.toFixed(2)), afterKitchenCount,
+    testVoidCount, testVoidAmount: Number(testVoidAmount.toFixed(2)),
     voidInvCount, voidInvAmount: Number(voidInvAmount.toFixed(2)),
     discountCount, discountAmount: Number(discountAmount.toFixed(2)),
     checkBillCount, editCount
@@ -10805,7 +11093,7 @@ function renderDashboardVoidLogs() {
     return;
   }
   tbody.innerHTML = logs.slice(0, 15).map(v => {
-    const dtStr = new Date(v.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const dtStr = new Date(v.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const roleBadge = v.actor === 'ADMIN_PIN'
       ? '<span class="px-2 py-0.5 rounded bg-gold/20 text-goldBright text-[10px] font-bold">👑 Admin PIN</span>'
       : '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">❌ Void PIN</span>';
@@ -10944,11 +11232,14 @@ function renderAuditLogView() {
   };
 
   tbody.innerHTML = shown.map(a => {
-    const dtStr = new Date(a.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const dtStr = new Date(a.date).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const badgeCls = catStyle[a.category] || 'bg-bgPanel text-cream/80 border-white/15';
-    const billPrintBadge = a.afterBillPrinted
-      ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-amber-500/30 border border-amber-300/60 text-amber-200 text-[10px] font-extrabold">🧾 ក្រោយព្រីន Check Bill</span>'
+    const testBadge = isTestAuditEntry(a)
+      ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-sky-500/25 border border-sky-400/50 text-sky-200 text-[10px] font-extrabold">🧪 Test</span>'
       : '';
+    const billPrintBadge = (a.afterBillPrinted
+      ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-amber-500/30 border border-amber-300/60 text-amber-200 text-[10px] font-extrabold">🧾 ក្រោយព្រីន Check Bill</span>'
+      : '') + testBadge;
     const akBadge = (a.afterKitchen
       ? '<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-red-600/35 border border-red-400/60 text-red-200 text-[10px] font-extrabold">⚠️ ក្រោយផ្ញើផ្ទះបាយ</span>'
       : (a.action === 'VOID_ITEM' || a.action === 'VOID_ADDON' || a.action === 'VOID_TABLE'
@@ -10992,7 +11283,12 @@ function exportAuditLogsCSV() {
     (Number(a.amount) || 0).toFixed(2),
     a.actor || ''
   ]);
-  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const safeCell = (v) => {
+    const s = String(v == null ? '' : v);
+    const guarded = /^[=+\-@\t\r]/.test(s) ? ("'" + s) : s;
+    return `"${guarded.replace(/"/g, '""')}"`;
+  };
+  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(safeCell).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const aEl = document.createElement('a');
   aEl.href = url;
@@ -11008,13 +11304,13 @@ function reprintInvoice(id) {
 }
 
 function exportSalesReportCSV() {
+  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បី Export របាយការណ៍លក់!', 'error');
   const s = computeDashboardStats();
   if (!s.invs.length) {
     showToast('មិនមានទិន្នន័យវិក្កយបត្រសម្រាប់ Export ទេ!', 'info');
     return;
   }
   const header = ['លេខរៀង', 'លេខបុង', 'ថ្ងៃខែម៉ោង', 'តុ', 'ចំណែកមីហឹរ($)', 'ចំណែកHotPot($)', 'បញ្ចុះតម្លៃ($)', 'សរុប($)', 'សរុប(៛)', 'វិធីទូទាត់', 'មុខម្ហូប'];
-  const rate = state.settings.exchangeRate || 4000;
   const rows = s.invs.map(inv => {
     const itemsStr = (inv.items || []).map(i => {
       const addStr = Array.isArray(i.addons) && i.addons.length
@@ -11031,12 +11327,17 @@ function exportSalesReportCSV() {
       (Number(inv.hotpotTotal) || 0).toFixed(2),
       (Number(inv.discount) || 0).toFixed(2),
       (Number(inv.total) || 0).toFixed(2),
-      Math.round((Number(inv.total) || 0) * rate),
+      calcRoundedKHR(Number(inv.total) || 0),
       inv.paymentMethod || 'CASH',
       itemsStr
     ];
   });
-  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const safeCell = (v) => {
+    const str = String(v == null ? '' : v);
+    const guarded = /^[=+\-@\t\r]/.test(str) ? ("'" + str) : str;
+    return `"${guarded.replace(/"/g, '""')}"`;
+  };
+  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(safeCell).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
   a.href = url;
@@ -11081,6 +11382,16 @@ function voidInvoice(id) {
           ensurePendingSyncShape();
           if (!state.pendingSync.deletedOrderIds.includes(String(id))) state.pendingSync.deletedOrderIds.push(String(id));
           saveState(false);
+        } else if (typeof enqueueBranchStoreSysUpdate === 'function') {
+          enqueueBranchStoreSysUpdate({
+            rpcParams: null,
+            fallbackMutate: (curSys) => {
+              const arr = Array.isArray(curSys.deletedOrderIds2in1) ? curSys.deletedOrderIds2in1.map(String) : [];
+              if (!arr.includes(String(id))) arr.unshift(String(id));
+              curSys.deletedOrderIds2in1 = arr.slice(0, 60);
+              return true;
+            }
+          });
         }
       } else {
         ensurePendingSyncShape();
@@ -11219,7 +11530,8 @@ function rebuildShiftReportText() {
       const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
       if (!aud) return '';
       const parts = [];
-      if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើផ្ទះបាយ]` : ''}`);
+      if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុពិតថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើផ្ទះបាយ]` : ''}`);
+      if (aud.testVoidCount > 0) parts.push(`  • 🧪 លុបតេស្តប្រព័ន្ធ (Test): ${aud.testVoidCount} ដង (${fmtUSD(aud.testVoidAmount)})`);
       if (aud.voidInvCount > 0) parts.push(`  • 🗑️ លុបវិក្កយបត្រ: ${aud.voidInvCount} បុង (${fmtUSD(aud.voidInvAmount)})`);
       if (aud.discountAmount > 0) parts.push(`  • 🏷️ បញ្ចុះតម្លៃសរុប: ${fmtUSD(aud.discountAmount)} (${aud.discountCount} បុង)`);
       return parts.length ? (`────────────────────\n📜 សង្ខេបប្រវត្តិត្រួតពិនិត្យ:\n` + parts.join('\n')) : '';
@@ -11238,8 +11550,8 @@ function openShiftCloseModal() {
   if (fu && fu.value === '' && state.settings.shiftFloatUsd) fu.value = state.settings.shiftFloatUsd;
   if (fk && fk.value === '' && state.settings.shiftFloatKhr) fk.value = state.settings.shiftFloatKhr;
 
-  if (sb && navigator.onLine && (Date.now() - (ui.lastCloudSyncTs || 0)) > 90000) {
-    syncWuKongCloudData(false, 'auto').then(() => {
+  if (sb && navigator.onLine && (Date.now() - (ui.lastCloudSyncTs || 0)) > 30000) {
+    syncWuKongCloudData(false, 'today_full').then(() => {
       rebuildShiftReportText();
     });
   }
@@ -11423,7 +11735,8 @@ function buildAutoCloseDailyReportText(scheduledHHMM) {
       const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
       if (!aud) return '';
       const parts = [];
-      if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើចុងភៅ]` : ''}`);
+      if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុពិតថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើចុងភៅ]` : ''}`);
+      if (aud.testVoidCount > 0) parts.push(`  • 🧪 លុបតេស្តប្រព័ន្ធ (Test): ${aud.testVoidCount} ដង (${fmtUSD(aud.testVoidAmount)})`);
       if (aud.voidInvCount > 0) parts.push(`  • 🗑️ លុបវិក្កយបត្រ: ${aud.voidInvCount} បុង (${fmtUSD(aud.voidInvAmount)})`);
       if (aud.discountAmount > 0) parts.push(`  • 🏷️ បញ្ចុះតម្លៃសរុប: ${fmtUSD(aud.discountAmount)} (${aud.discountCount} បុង)`);
       return parts.length ? (`────────────────────\n📜 សង្ខេបប្រវត្តិត្រួតពិនិត្យ:\n` + parts.join('\n')) : '';
@@ -11444,11 +11757,10 @@ async function checkScheduledAutoCloseTelegram() {
   const chatId = String(state.settings.telegramChatId || '').trim();
   if (!token || !chatId) return;
 
-  // Run automatically on Cashier PC / Print Host only (prevents multiple staff phones from sending duplicates!)
+  // Run automatically on Cashier PC (Electron or Print Host) ONLY to prevent duplicate Telegram reports from Owner laptops!
   const env = (typeof isRunningInNativeApp === 'function') ? isRunningInNativeApp() : { isElectron: false };
   const devPrefs = (typeof getLocalDevicePrefs === 'function') ? getLocalDevicePrefs() : {};
-  const isMobile = (typeof isMobileOrApkDevice === 'function') ? isMobileOrApkDevice() : false;
-  const isEligibleHost = Boolean(env.isElectron || devPrefs.isPrintHost || !isMobile);
+  const isEligibleHost = Boolean(env.isElectron || devPrefs.isPrintHost);
   if (!isEligibleHost) return;
 
   const todayIso = getLocalIsoDate();
@@ -11465,15 +11777,23 @@ async function checkScheduledAutoCloseTelegram() {
 
   autoCloseSendInFlight = true;
   try {
-    // Pull latest Cloud orders/expenses + check if another PC already sent today's auto-close report
-    if (sb && typeof syncWuKongCloudData === 'function' && (Date.now() - (ui.lastCloudSyncTs || 0)) > 25000) {
-      await syncWuKongCloudData(false, 'auto').catch(() => {});
+    // Pull FULL today Cloud orders/expenses (prunes voided items!) + verify another PC hasn't sent today's report
+    if (sb && typeof syncWuKongCloudData === 'function') {
+      await syncWuKongCloudData(false, 'today_full').catch(() => {});
       if (state.settings.lastAutoCloseSentDate === todayIso) {
         try { localStorage.setItem(localKey, todayIso); } catch (_) {}
         updateAutoCloseStatusUI();
         return;
       }
     }
+
+    // Claim lock locally & in Cloud BEFORE firing Telegram to eliminate race duplicates
+    const sentAtStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    state.settings.lastAutoCloseSentDate = todayIso;
+    state.settings.lastAutoCloseSentAt = sentAtStr;
+    try { localStorage.setItem(localKey, todayIso); } catch (_) {}
+    saveState(false);
+    if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
 
     const reportText = buildAutoCloseDailyReportText(targetHHMM);
     const ctrl = new AbortController();
@@ -11486,13 +11806,12 @@ async function checkScheduledAutoCloseTelegram() {
         signal: ctrl.signal
       });
       clearTimeout(timer);
-      if (res && res.ok) {
-        const sentAtStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        state.settings.lastAutoCloseSentDate = todayIso;
-        state.settings.lastAutoCloseSentAt = sentAtStr;
-        try { localStorage.setItem(localKey, todayIso); } catch (_) {}
+      if (!res || !res.ok) {
+        // Release lock if Telegram failed so next cycle can retry
+        state.settings.lastAutoCloseSentDate = '';
+        try { localStorage.removeItem(localKey); } catch (_) {}
         saveState(false);
-        if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+      } else {
         if (typeof recordAuditLog === 'function') {
           const st = computeTodayShiftStats();
           recordAuditLog({
@@ -11577,7 +11896,7 @@ function renderExpenses() {
       <td class="p-3 text-xs">${labels[e.unit] || escHtml(e.unit)} ${pmBadge}</td>
       <td class="p-3 font-bold text-red-400">${fmtUSD(e.amount)}</td>
       <td class="p-3 text-right">
-        ${(AdminAuth.isUnlocked() || getLocalIsoDate(e.date) >= getLocalIsoDate())
+        ${AdminAuth.isUnlocked()
           ? `<button onclick="deleteExpense('${escJs(e.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>`
           : `<span class="text-[11px] text-cream/35" title="ត្រូវការ PIN ម្ចាស់ហាង">🔒</span>`}
       </td>
@@ -11610,6 +11929,16 @@ function deleteExpense(id) {
           saveState(false);
         } else if (Array.isArray(delRows) && delRows.length === 0) {
           showToast('⚠️ Cloud RLS អាចកំពុងប្លុកការលុប pos_expenses (បានលុបតែក្នុងម៉ាស៊ីន)', 'info');
+        } else if (typeof enqueueBranchStoreSysUpdate === 'function') {
+          enqueueBranchStoreSysUpdate({
+            rpcParams: null,
+            fallbackMutate: (curSys) => {
+              const arr = Array.isArray(curSys.deletedExpenseIds2in1) ? curSys.deletedExpenseIds2in1.map(String) : [];
+              if (!arr.includes(String(id))) arr.unshift(String(id));
+              curSys.deletedExpenseIds2in1 = arr.slice(0, 60);
+              return true;
+            }
+          });
         }
       } else {
         ensurePendingSyncShape();
@@ -11920,7 +12249,6 @@ async function handleQuickRowImageSelect(ev) {
     const compressed = await compressImageSourceToWebp(file, 280, 0.75);
     const up = await uploadCompressedImageToCloud(compressed);
     item.image = up.url;
-    if (prevImg && prevImg !== up.url) deleteOrphanStorageImage(prevImg, item.id);
     saveState(false);
     renderMenuAdmin();
     if (ui.activeTab === 'pos') renderPosMenu();
@@ -11955,6 +12283,7 @@ async function handleQuickRowImageSelect(ev) {
         updated_at: new Date().toISOString()
       }).eq('id', String(item.id)).eq('branch_id', BRANCH_ID));
       if (imgUpErr) queueQuickImgProd();
+      else if (prevImg && prevImg !== item.image) deleteOrphanStorageImage(prevImg, item.id);
     } else {
       queueQuickImgProd();
     }
@@ -12004,11 +12333,32 @@ async function optimizeAllBase64MenuImages() {
 
   if (updatedRows.length) {
     saveState(false);
+    const rate = state.settings.exchangeRate || 4000;
     for (const m of updatedRows) {
-      await sbSafe(sb.from('pos_products').update({
+      const { error: optErr } = await sbSafe(sb.from('pos_products').update({
         image: m.image,
         updated_at: new Date().toISOString()
       }).eq('id', String(m.id)).eq('branch_id', BRANCH_ID));
+      if (optErr) {
+        ensurePendingSyncShape();
+        const rowP = {
+          id: String(m.id), branch_id: BRANCH_ID, custom_id: m.customId || String(m.id),
+          name: m.name, category: m.category || 'មីហឹរ', cost: parseFloat(m.cost) || 0,
+          price: parseFloat(m.price) || 0, riel: Math.round((parseFloat(m.price) || 0) * rate),
+          qty: parseInt(m.stock, 10) || 0, unit: m.unit || '', image: m.image || '',
+          description: m.description || '', business_unit: m.businessUnit || 'NOODLES',
+          printer_station: m.printerStation || 'NOODLES', updated_at: new Date().toISOString()
+        };
+        state.pendingSync.products = state.pendingSync.products.filter(x => String(x.id) !== String(m.id));
+        state.pendingSync.products.push(rowP);
+        saveState(false);
+      }
+    }
+    if (typeof enqueueBranchStoreSysUpdate === 'function') {
+      enqueueBranchStoreSysUpdate({
+        rpcParams: null,
+        fallbackMutate: (curSys) => { curSys.menuUpdatedAt2in1 = Date.now(); return true; }
+      });
     }
   }
   if (btn) btn.disabled = false;
@@ -12032,7 +12382,7 @@ function openMenuModal(id = null) {
   document.getElementById('mi-stock').value = m ? m.stock : 30;
   const catDl = document.getElementById('mi-category-list');
   if (catDl) {
-    const baseCats = ['មីហឹរ', 'Hotpot', 'ហតផត', 'គ្រឿងថែម', 'ភេសជ្ជៈ', 'នំ'];
+    const baseCats = ['មីហឹរ', 'Hot Pot (ស៊ីឈ័ន)', 'គ្រឿងថែម មីហឹរ', 'គ្រឿងថែម Hot Pot', 'នំ / គាវ', 'ភេសជ្ជៈ មីហឹរ', 'ភេសជ្ជៈ Hot Pot'];
     const allCats = [...new Set([...baseCats, ...state.menu.map(x => String(x.category || '').trim()).filter(Boolean)])];
     catDl.innerHTML = allCats.map(c => `<option value="${escHtml(c)}"></option>`).join('');
   }
@@ -12082,11 +12432,12 @@ let bpSelectedIds = new Set();
 
 function isNoodleBowlItem(m) {
   if (!m) return false;
+  if (String(m.businessUnit || '').toUpperCase() === 'HOTPOT' || String(m.printerStation || '').toUpperCase() === 'HOTPOT') return false;
   const cat = String(m.category || '').trim();
   const name = String(m.name || '').trim();
-  if (/គ្រឿងថែម|addon|topping|hotpot|ហតផត|ភេសជ្ជ|drink|នំ|snack/i.test(cat)) return false;
-  if (/មីហឹរ|សាច់គោ|មាន់ខ្មៅ|គ្រឿងសមុទ្រ|ពិសេស/i.test(cat)) return true;
-  return /មី|ស៊ីឈ័ន/i.test(name);
+  if (/គ្រឿងថែម|addon|topping|hot\s*pot|ហតផត|ស៊ីឈ័ន|សុីឈន័|ភេសជ្ជ|drink|នំ|snack|គាវ/i.test(cat + ' ' + name)) return false;
+  if (/មីហឹរ/i.test(cat)) return true;
+  return /^មីហឹរ/i.test(name);
 }
 
 function getBulkPriceFilteredItems() {
@@ -12270,6 +12621,12 @@ async function applyBulkPriceChange() {
     saveState(false);
   }
   const updatedRows = batchUpserts;
+  if (sb && navigator.onLine && typeof enqueueBranchStoreSysUpdate === 'function') {
+    enqueueBranchStoreSysUpdate({
+      rpcParams: null,
+      fallbackMutate: (curSys) => { curSys.menuUpdatedAt2in1 = Date.now(); return true; }
+    });
+  }
 
   if (btn) { btn.disabled = false; btn.textContent = '💾 អនុវត្តតម្លៃថ្មី & Sync'; }
   closeModal('modal-bulk-price');
@@ -12341,7 +12698,6 @@ async function saveMenuItem(e) {
   } else {
     state.menu.push(data);
   }
-  if (prevImg && prevImg !== data.image) deleteOrphanStorageImage(prevImg, data.id);
   recordAuditLog({
     category: 'EDIT',
     action: id ? 'EDIT_MENU' : 'ADD_MENU',
@@ -12385,6 +12741,13 @@ async function saveMenuItem(e) {
       saveState(false);
       showToast('⚠️ រក្សាទុកក្នុងម៉ាស៊ីនរួច ហើយនឹង Sync ឡើង Cloud អូតូពេលក្រោយ', 'info');
       return;
+    }
+    if (prevImg && prevImg !== data.image) deleteOrphanStorageImage(prevImg, data.id);
+    if (typeof enqueueBranchStoreSysUpdate === 'function') {
+      enqueueBranchStoreSysUpdate({
+        rpcParams: null,
+        fallbackMutate: (curSys) => { curSys.menuUpdatedAt2in1 = Date.now(); return true; }
+      });
     }
   } else {
     ensurePendingSyncShape();
@@ -12432,6 +12795,11 @@ function deleteMenuItem(id) {
           saveState(false);
         } else if (Array.isArray(delRows) && delRows.length === 0) {
           showToast('⚠️ Cloud RLS អាចកំពុងប្លុកការលុប pos_products (សូមពិនិត្យ Policy លើ Supabase)', 'info');
+        } else if (typeof enqueueBranchStoreSysUpdate === 'function') {
+          enqueueBranchStoreSysUpdate({
+            rpcParams: null,
+            fallbackMutate: (curSys) => { curSys.menuUpdatedAt2in1 = Date.now(); return true; }
+          });
         }
       });
     } else {
@@ -12531,7 +12899,7 @@ function importMenuCSV(ev) {
         finalImg = state.menu[idx].image;
       }
 
-      const isHp = /hotpot|ហតផត/i.test(cat);
+      const isHp = /hot\s*pot|ហតផត/i.test(cat);
       const bUnit = isHp ? 'HOTPOT' : 'NOODLES';
       const pStation = resolvePrinterStation(cat, name, bUnit, '', code);
 
@@ -12615,7 +12983,12 @@ function exportMenuCSV() {
     m.image || '',
     m.description || ''
   ]);
-  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const safeCell = (v) => {
+    const str = String(v == null ? '' : v);
+    const guarded = /^[=+\-@\t\r]/.test(str) ? ("'" + str) : str;
+    return `"${guarded.replace(/"/g, '""')}"`;
+  };
+  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(safeCell).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
   a.href = url;
@@ -12661,7 +13034,7 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     showReceiptLogo: state.settings.showReceiptLogo !== false,
     showReceiptQr: state.settings.showReceiptQr !== false,
     lockCashierReceiptOnly: state.settings.lockCashierReceiptOnly !== false,
-    autoFallbackCashierOnLanFail: state.settings.autoFallbackCashierOnLanFail !== false,
+    autoFallbackCashierOnLanFail: Boolean(state.settings.autoFallbackCashierOnLanFail),
     mergeSamePrinter: state.settings.mergeSamePrinter !== false,
     mergeCashierWithKitchen: state.settings.mergeCashierWithKitchen !== false,
     receiptLogo2in1: String(state.settings.receiptLogo || ''),
@@ -12771,7 +13144,7 @@ function renderSettings() {
   const lcTog = document.getElementById('tog-lock-cashier-only');
   if (lcTog) lcTog.checked = s.lockCashierReceiptOnly !== false;
   const fbTog = document.getElementById('tog-lan-fallback-cashier');
-  if (fbTog) fbTog.checked = s.autoFallbackCashierOnLanFail !== false;
+  if (fbTog) fbTog.checked = Boolean(s.autoFallbackCashierOnLanFail);
   const mspTog = document.getElementById('tog-merge-same-printer');
   if (mspTog) mspTog.checked = s.mergeSamePrinter !== false;
   const mckTog = document.getElementById('tog-merge-cashier-kitchen');
@@ -12793,9 +13166,10 @@ function resetQuickNotePresets() {
   if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
   state.settings.quickNotePresets = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.quickNotePresets));
   saveState(false);
+  pushAllSettingsToCloud();
   renderSettings();
   if (ui.activeTab === 'pos') renderCart();
-  showToast('🔄 បានកំណត់បញ្ជីកំណត់សម្គាល់រហ័សឡើងវិញ!', 'info');
+  showToast('🔄 បានកំណត់បញ្ជីកំណត់សម្គាល់រហ័សឡើងវិញ & Sync Cloud!', 'info');
 }
 
 function applySinglePrinterToAllStations() {
@@ -12842,6 +13216,8 @@ async function saveSettings(silent = false) {
   const prevPinHash = state.settings.adminPinHash || '';
   const newPinRaw = (document.getElementById('set-pin')?.value || '').trim();
   const newVoidPinRaw = (document.getElementById('set-void-pin')?.value || '').trim();
+
+  // Validate ALL fields BEFORE mutating state.settings (atomic save, zero lockout penalty!)
   if (newPinRaw && newVoidPinRaw && newPinRaw === newVoidPinRaw) {
     showToast('⚠️ សូមដាក់លេខកូដ Admin PIN និងលេខកូដលុបមី (Void PIN) ឱ្យខុសគ្នា ដើម្បីកុំឱ្យបុគ្គលិកចូល Admin បាន!', 'error');
     return;
@@ -12851,26 +13227,21 @@ async function saveSettings(silent = false) {
       showToast('⚠️ លេខកូដ Admin PIN ត្រូវមានយ៉ាងតិច ៤ ខ្ទង់!', 'error');
       return;
     }
-    state.settings.adminPinHash = await AdminAuth.hashPin(newPinRaw);
-    delete state.settings.adminPin;
-    document.getElementById('set-pin').value = '';
+    if (!newVoidPinRaw && await AdminAuth.matchesVoidPinSilent(newPinRaw)) {
+      showToast('⚠️ Admin PIN ថ្មីជាន់ជាមួយ Void PIN ចាស់ — សូមដាក់លេខផ្សេង ឬប្តូរ Void PIN ព្រមគ្នា!', 'error');
+      return;
+    }
   }
   if (newVoidPinRaw) {
     if (newVoidPinRaw.length < 4) {
       showToast('⚠️ លេខកូដលុបមី (Void PIN) ត្រូវមានយ៉ាងតិច ៤ ខ្ទង់!', 'error');
       return;
     }
-    const checkSameAsAdmin = await AdminAuth.verifyPinOnly(newVoidPinRaw);
-    if (checkSameAsAdmin && checkSameAsAdmin.ok) {
+    if (!newPinRaw && await AdminAuth.matchesAdminPinSilent(newVoidPinRaw)) {
       showToast('⚠️ លេខកូដលុបមី (Void PIN) មិនគួរដូច Admin PIN ទេ — សូមដាក់លេខផ្សេង!', 'error');
       return;
     }
-    state.settings.voidPinHash = await AdminAuth.hashPin(newVoidPinRaw);
-    delete state.settings.voidPin;
-    const vInp = document.getElementById('set-void-pin');
-    if (vInp) vInp.value = '';
   }
-  state.settings.bridgeUrl = document.getElementById('set-bridge-url').value.trim();
   const nextPr = {};
   ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
     nextPr[st] = (document.getElementById('set-pr-' + st)?.value || '').trim();
@@ -12883,6 +13254,20 @@ async function saveSettings(silent = false) {
     showToast(`🔒 បានចាក់សោ! "${nextCashier}" ជាម៉ាស៊ីនផ្ទះបាយ — សូមដាក់ម៉ាស៊ីន USB លើប្រអប់ 1. Cashier!`, 'error');
     return;
   }
+
+  // All validations passed -> now safely apply PIN hashes & bridge URL
+  if (newPinRaw) {
+    state.settings.adminPinHash = await AdminAuth.hashPin(newPinRaw);
+    delete state.settings.adminPin;
+    document.getElementById('set-pin').value = '';
+  }
+  if (newVoidPinRaw) {
+    state.settings.voidPinHash = await AdminAuth.hashPin(newVoidPinRaw);
+    delete state.settings.voidPin;
+    const vInp = document.getElementById('set-void-pin');
+    if (vInp) vInp.value = '';
+  }
+  state.settings.bridgeUrl = document.getElementById('set-bridge-url').value.trim();
   ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].forEach(st => {
     state.settings.printers[st] = nextPr[st];
   });
@@ -12954,14 +13339,20 @@ async function testTelegram() {
 }
 
 function exportBackupJSON() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  if (!AdminAuth.isUnlocked()) {
+    return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង (Admin) ដើម្បីទាញយកឯកសារ Backup!', 'error');
+  }
+  let payrollData = null;
+  try { payrollData = JSON.parse(localStorage.getItem('wukong_payroll_v50') || 'null'); } catch (_) {}
+  const fullBackup = { ...state, payrollV50: payrollData };
+  const blob = new Blob([JSON.stringify(fullBackup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = `SKM_POS_2in1_${BRANCH_ID}_${getLocalIsoDate()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('⬇️ បានទាញយកឯកសារ Backup (.json) រួចរាល់!', 'success');
+  showToast('⬇️ បានទាញយកឯកសារ Backup (.json + បញ្ជីប្រាក់ខែ) រួចរាល់!', 'success');
 }
 
 function importBackupJSON(e) {
@@ -12989,7 +13380,8 @@ function importBackupJSON(e) {
           zone: String(t.zone || 'FLOOR1'),
           items: Array.isArray(t.items) ? t.items : [],
           discountVal: parseFloat(t.discountVal) || 0,
-          discountType: t.discountType || 'USD'
+          discountType: t.discountType || 'USD',
+          billPrinted: Boolean(t.billPrinted)
         })),
         invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
@@ -13002,6 +13394,7 @@ function importBackupJSON(e) {
           expenses: Array.isArray(ps.expenses) ? ps.expenses : [],
           products: Array.isArray(ps.products) ? ps.products : [],
           stockDeltas: Array.isArray(ps.stockDeltas) ? ps.stockDeltas : [],
+          auditLogs: Array.isArray(ps.auditLogs) ? ps.auditLogs : [],
           settings: (ps.settings && typeof ps.settings === 'object') ? ps.settings : null,
           deletedOrderIds: Array.isArray(ps.deletedOrderIds) ? ps.deletedOrderIds : [],
           deletedExpenseIds: Array.isArray(ps.deletedExpenseIds) ? ps.deletedExpenseIds : [],
@@ -13050,7 +13443,37 @@ function importBackupJSON(e) {
           for (let k = 0; k < menuRows.length; k += 50) {
             await sbSafe(sb.from('pos_products').upsert(menuRows.slice(k, k + 50), { onConflict: 'id' }));
           }
+          const ordRows = (state.invoices || []).slice(0, 500).map(inv => ({
+            id: String(inv.id),
+            branch_id: BRANCH_ID,
+            customer_name: inv.tableName || 'តុអាហារ',
+            total_amount: Number(inv.total) || 0,
+            paid_amount: Number(inv.total) || 0,
+            status: 'paid',
+            seller: 'SKM POS 2-in-1',
+            order_data: typeof slimCartItemsForCloud === 'function' ? slimCartItemsForCloud(inv.items) : (inv.items || []),
+            note: `[2-in-1 ${inv.paymentMethod || 'CASH'} Seq:${inv.dailyNo || ''} Disc:${(Number(inv.discount) || 0).toFixed(2)} Noodles:${(Number(inv.noodlesTotal) || 0).toFixed(2)} | HotPot:${(Number(inv.hotpotTotal) || 0).toFixed(2)}]`,
+            timestamp: new Date(inv.date).getTime() || Date.now()
+          }));
+          for (let k = 0; k < ordRows.length; k += 50) {
+            await sbSafe(sb.from('pos_orders').upsert(ordRows.slice(k, k + 50), { onConflict: 'id' }));
+          }
+          const expRows = (state.expenses || []).slice(0, 300).map(exp => ({
+            id: String(exp.id),
+            branch_id: BRANCH_ID,
+            category: exp.unit || 'SHARED',
+            amount: Number(exp.amount) || 0,
+            note: `${exp.desc || 'ចំណាយ'} [${exp.unit || 'SHARED'}|${exp.payMethod || 'CASH'}]`,
+            timestamp: new Date((exp.date || getLocalIsoDate()) + 'T00:00:00').getTime() || Date.now(),
+            date: exp.date || getLocalIsoDate()
+          }));
+          for (let k = 0; k < expRows.length; k += 50) {
+            await sbSafe(sb.from('pos_expenses').upsert(expRows.slice(k, k + 50), { onConflict: 'id' }));
+          }
         })();
+      }
+      if (parsed.payrollV50 && typeof parsed.payrollV50 === 'object' && Array.isArray(parsed.payrollV50.rows)) {
+        try { localStorage.setItem('wukong_payroll_v50', JSON.stringify(parsed.payrollV50)); } catch (_) {}
       }
       updateShopBranding();
       renderAll();
@@ -13273,16 +13696,39 @@ function importBackupJSON(e) {
       note: '',
       addons: []
     }, itemObj));
+    if (ref.container) {
+      ref.container.billPrinted = false;
+      if (typeof mergeDuplicateCartRows === 'function') mergeDuplicateCartRows(ref.container);
+    }
     saveStateSafely();
     const cartListEl = document.getElementById('cart-items-list');
     if (cartListEl) cartListEl.scrollTop = 0;
     return true;
   }
 
+  function getLiveHotPotCatalog(rate) {
+    const st = getState();
+    const menuList = (st && Array.isArray(st.menu)) ? st.menu : [];
+    const idMap = { hp_beef: 'WK_HP_BEEF', hp_black_chicken: 'WK_HP_CHICKEN', hp_seafood: 'WK_HP_SEAFOOD', hp_special: 'WK_HP_SPECIAL' };
+    return HOTPOT_CATALOG.map(function (m) {
+      const mId = idMap[m.id] || '';
+      const found = menuList.find(function (x) {
+        return (mId && String(x.id) === mId) || String(x.name || '').replace(/\s+/g, '') === m.name.replace(/\s+/g, '');
+      });
+      if (found && Number(found.price) > 0) {
+        const baseKhr = Math.round((Number(found.price) * rate) / 100) * 100;
+        const extra = Math.max(0, (m.pricesKhr.handmade || 0) - (m.pricesKhr.instant || 0));
+        return { ...m, pricesKhr: { instant: baseKhr, glass: baseKhr, handmade: baseKhr + extra } };
+      }
+      return m;
+    });
+  }
+
   function openHotPotModal() {
     closeOverlayModal();
     const rate = getRate();
-    let selMeat = HOTPOT_CATALOG[0];
+    const liveCatalog = getLiveHotPotCatalog(rate);
+    let selMeat = liveCatalog[0];
     let selNoodle = null; // MANDATORY! Cannot confirm until picked
     let selAddons = [];
     let selNotes = [];
@@ -13300,7 +13746,7 @@ function importBackupJSON(e) {
           <div>
             <div class="font-extrabold text-amber-300 mb-2 text-base">១. ជ្រើសរើសប្រភេទសាច់ (ចុច ១ មុខ)</div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              ${HOTPOT_CATALOG.map(function (m) {
+              ${liveCatalog.map(function (m) {
                 const active = selMeat.id === m.id;
                 return `<button type="button" data-hp-meat="${m.id}" class="p-3 rounded-xl border text-left transition ${active ? 'bg-amber-500 text-black border-amber-300 font-extrabold' : 'bg-black/40 text-white border-white/15 hover:border-amber-400/50'}">
                   <div class="text-lg">${m.emoji}</div>
@@ -13369,7 +13815,7 @@ function importBackupJSON(e) {
 
       modal.body.querySelectorAll('[data-hp-meat]').forEach(function (btn) {
         btn.onclick = function () {
-          selMeat = HOTPOT_CATALOG.find(function (m) { return m.id === btn.getAttribute('data-hp-meat'); }) || HOTPOT_CATALOG[0];
+          selMeat = liveCatalog.find(function (m) { return m.id === btn.getAttribute('data-hp-meat'); }) || liveCatalog[0];
           render();
         };
       });
@@ -13404,34 +13850,64 @@ function importBackupJSON(e) {
           toast('⚠️ ចាំបាច់ត្រូវជ្រើសប្រភេទមី (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) ជាមុនសិន!', 'error');
           return;
         }
-        const customNote = (modal.body.querySelector('#wk-hp-custom-note').value || '').trim();
-        const baseOnlyKhr = selMeat.pricesKhr[selNoodle.key];
-        const baseOnlyUsd = Number((baseOnlyKhr / rate).toFixed(4));
-        const nestedAddons = selAddons.map(function (a, i) {
-          const adKhr = Number(a.khr) || 0;
-          return {
-            id: 'HP_AD_' + i + '_' + String(a.name || '').replace(/\s+/g, '_'),
-            name: a.name,
-            price: Number((adKhr / rate).toFixed(4)),
-            qty: 1
-          };
+        const stObj = getState();
+        const menuList = (stObj && Array.isArray(stObj.menu)) ? stObj.menu : [];
+        const idMap = { hp_beef: 'WK_HP_BEEF', hp_black_chicken: 'WK_HP_CHICKEN', hp_seafood: 'WK_HP_SEAFOOD', hp_special: 'WK_HP_SPECIAL' };
+        const realMeatId = idMap[selMeat.id] || selMeat.id;
+        const matchedMeat = menuList.find(function (m) {
+          return String(m.id) === realMeatId || String(m.name || '').replace(/\s+/g, '') === selMeat.name.replace(/\s+/g, '');
         });
+        const finalId = matchedMeat ? String(matchedMeat.id) : realMeatId;
+        const finalName = matchedMeat ? matchedMeat.name : selMeat.name.replace(/\s+/g, '');
+        if (typeof isItemSoldOut === 'function' && isItemSoldOut(finalId)) {
+          toast('🔴 "' + finalName + '" អស់ហើយ (Sold Out)!', 'error');
+          return;
+        }
+
+        const rawCustomNote = (modal.body.querySelector('#wk-hp-custom-note').value || '').trim();
+        const noteParts = rawCustomNote ? rawCustomNote.split(',').map(function (s) { return s.trim(); }).filter(function (p) { return p && !/^(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)$/.test(p); }) : [];
+        noteParts.unshift(selNoodle.label);
+        const finalNote = noteParts.join(', ');
+
+        const baseOnlyKhr = selMeat.pricesKhr[selNoodle.key];
+        const baseOnlyUsd = Number((baseOnlyKhr / rate).toFixed(2));
+        const nestedAddons = [];
+        for (let i = 0; i < selAddons.length; i++) {
+          const a = selAddons[i];
+          const matchedAd = menuList.find(function (m) {
+            return String(m.name || '').trim().toLowerCase() === String(a.name || '').trim().toLowerCase();
+          });
+          if (matchedAd && typeof isItemSoldOut === 'function' && isItemSoldOut(matchedAd.id)) {
+            toast('🔴 គ្រឿងថែម "' + matchedAd.name + '" អស់ហើយ (Sold Out)!', 'error');
+            return;
+          }
+          const adKhr = Number(a.khr) || 0;
+          const adPriceUsd = (matchedAd && Number(matchedAd.price) > 0) ? Number(matchedAd.price) : Number((adKhr / rate).toFixed(2));
+          nestedAddons.push({
+            id: matchedAd ? String(matchedAd.id) : ('HP_AD_' + i + '_' + String(a.name || '').replace(/\s+/g, '_')),
+            name: matchedAd ? matchedAd.name : a.name,
+            price: adPriceUsd,
+            cost: matchedAd ? (parseFloat(matchedAd.cost) || 0) : 0,
+            qty: 1
+          });
+        }
 
         const ok = addItemToActiveCart({
-          id: selMeat.id + '_' + selNoodle.key,
-          name: selMeat.name + ' (' + selNoodle.label + ')',
+          id: finalId,
+          name: finalName,
           price: baseOnlyUsd,
+          cost: matchedMeat ? (parseFloat(matchedMeat.cost) || 0) : 0,
           riel: baseOnlyKhr,
           qty: qty,
           noodleType: selNoodle.label,
-          note: customNote,
+          note: finalNote,
           addons: nestedAddons,
-          category: 'Hot Pot (ស៊ីឈ័ន)',
+          category: (matchedMeat && matchedMeat.category) || 'Hot Pot (ស៊ីឈ័ន)',
           businessUnit: 'HOTPOT',
           printerStation: 'HOTPOT'
         });
         if (ok) {
-          toast('✅ បានបន្ថែម ' + selMeat.name + ' (' + selNoodle.label + ')', 'success');
+          toast('✅ បានបន្ថែម ' + finalName + ' (' + selNoodle.label + ')', 'success');
           closeOverlayModal();
         }
       };
@@ -13981,21 +14457,46 @@ function importBackupJSON(e) {
     if (st.settings && Array.isArray(st.settings.soldOutIds)) st.settings.soldOutIds = [];
     saveStateSafely();
 
-    // Clean old non-existent items on Supabase & upsert the 57 official items
+    // Safe Cloud Sync: upsert ALL new items FIRST, then delete only obsolete old IDs (never wipe menu on network drop!)
     const sbClient = getSb();
+    const newIdSet = new Set(cloudRows.map(function (r) { return String(r.id); }));
+    const queueAllForSync = function () {
+      if (typeof ensurePendingSyncShape === 'function') ensurePendingSyncShape();
+      if (st.pendingSync && Array.isArray(st.pendingSync.products)) {
+        st.pendingSync.products = cloudRows.slice();
+        saveStateSafely();
+      }
+    };
     if (sbClient && navigator.onLine) {
-      toast('⏳ កំពុងលុបម៉ឺនុយចាស់ និង Sync ម៉ឺនុយផ្លូវការ ៥២ មុខឡើង Cloud...', 'info');
+      toast('⏳ កំពុងបញ្ចូលម៉ឺនុយផ្លូវការ ៥២ មុខ និងសម្អាតមុខចាស់លើ Cloud...', 'info');
       try {
-        await sbClient.from('pos_products').delete().eq('branch_id', branchId);
         for (let i = 0; i < cloudRows.length; i += 25) {
-          await sbClient.from('pos_products').upsert(cloudRows.slice(i, i + 25), { onConflict: 'id' });
+          const upRes = await sbClient.from('pos_products').upsert(cloudRows.slice(i, i + 25), { onConflict: 'id' });
+          if (upRes && upRes.error) throw upRes.error;
+        }
+        const existingRes = await sbClient.from('pos_products').select('id').eq('branch_id', branchId);
+        if (existingRes && Array.isArray(existingRes.data)) {
+          const obsoleteIds = existingRes.data.map(function (r) { return String(r.id); }).filter(function (oid) { return !newIdSet.has(oid); });
+          for (let j = 0; j < obsoleteIds.length; j += 40) {
+            await sbClient.from('pos_products').delete().eq('branch_id', branchId).in('id', obsoleteIds.slice(j, j + 40));
+          }
+        }
+        if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+        if (typeof enqueueBranchStoreSysUpdate === 'function') {
+          enqueueBranchStoreSysUpdate({
+            rpcParams: null,
+            fallbackMutate: function (curSys) { curSys.menuUpdatedAt2in1 = Date.now(); curSys.soldOutIds2in1 = []; return true; }
+          });
         }
         toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខ និង Sync ឡើង Cloud ជោគជ័យ!', 'success');
       } catch (err) {
-        toast('⚠️ បានរៀបចំក្នុងម៉ាស៊ីនហើយ តែ Cloud Sync មានបញ្ហា: ' + (err && err.message || ''), 'error');
+        queueAllForSync();
+        toast('⚠️ បានរៀបចំក្នុងម៉ាស៊ីនហើយ (នឹង Sync ឡើង Cloud អូតូពេលក្រោយ): ' + (err && err.message || ''), 'error');
       }
     } else {
-      toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខរួចរាល់ (Offline)!', 'success');
+      queueAllForSync();
+      if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+      toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខរួចរាល់ (Offline — នឹង Sync ពេលភ្ជាប់អ៊ីនធឺណិត)!', 'success');
     }
   }
 
@@ -14217,6 +14718,13 @@ function importBackupJSON(e) {
           }
         });
         if (!removedItems.length) { closeOverlayModal(); return; }
+        if (ref.container && ref.items.length === 0) {
+          ref.container.discountVal = 0;
+          ref.container.discountType = 'USD';
+          ref.container.billPrinted = false;
+          const dInp = document.getElementById('cart-discount-val');
+          if (dInp) dInp.value = '0';
+        }
 
         const totalAmt = removedItems.reduce((s, it) => s + (typeof getItemLineTotal === 'function' ? getItemLineTotal(it) : ((Number(it.price) || 0) * (Number(it.qty) || 1))), 0);
         const combinedSummary = removedItems.map(it => `${it.name} ×${it.qty || 1}${it.note ? ' (' + it.note + ')' : ''}`).join(', ');
@@ -14336,7 +14844,7 @@ function importBackupJSON(e) {
               ${activeItems.map(function (it, idx) {
                 return `<label class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/35 border border-white/10 cursor-pointer text-xs">
                   <span><input type="checkbox" class="wk-sp-chk mr-2" value="${idx}"> ${esc(it.qty || 1)} x ${esc(it.name)}</span>
-                  <span class="text-amber-300">${fmtUsd((Number(it.price) || 0) * (Number(it.qty) || 1))}</span>
+                  <span class="text-amber-300">${fmtUsd(typeof getItemLineTotal === 'function' ? getItemLineTotal(it) : ((Number(it.price) || 0) * (Number(it.qty) || 1)))}</span>
                 </label>`;
               }).join('')}
             </div>
@@ -14369,7 +14877,23 @@ function importBackupJSON(e) {
       if (!Array.isArray(toTb.items)) toTb.items = [];
       const movedCnt = (fromTb.items || []).length;
       toTb.items = toTb.items.concat(fromTb.items || []);
+      if (typeof mergeDuplicateCartRows === 'function') mergeDuplicateCartRows(toTb);
+      const fromDisc = parseFloat(fromTb.discountVal) || 0;
+      const toDisc = parseFloat(toTb.discountVal) || 0;
+      if (fromDisc > 0 && toDisc === 0) {
+        toTb.discountVal = fromDisc;
+        toTb.discountType = fromTb.discountType || 'USD';
+      } else if (fromDisc > 0 && toDisc > 0 && (fromTb.discountType || 'USD') === 'USD' && (toTb.discountType || 'USD') === 'USD') {
+        toTb.discountVal = Number((toDisc + fromDisc).toFixed(2));
+      }
+      if (Array.isArray(st.kitchenQueue)) {
+        st.kitchenQueue.forEach(function (tk) {
+          if (tk && !tk.done && tk.tableName === fromTb.name) tk.tableName = toTb.name;
+        });
+      }
       fromTb.items = [];
+      fromTb.discountVal = 0;
+      fromTb.discountType = 'USD';
       fromTb.billPrinted = false;
       toTb.billPrinted = false;
       if (typeof markTableDirty === 'function') { markTableDirty(fromTb.id, false); markTableDirty(toTb.id, false); }
@@ -14434,11 +14958,11 @@ function importBackupJSON(e) {
     const rate = getRate();
 
     let noodleRev = 0, hotpotRev = 0, cashUsd = 0, abaUsd = 0;
-    let noodleExp = 0, hotpotExp = 0, totalExpUsd = 0;
+    let noodleExp = 0, hotpotExp = 0, totalExpUsd = 0, cashExpUsd = 0;
 
     orders.forEach(function (o) {
       const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(o.date || o.createdAt || o.time) : String(o.date || o.createdAt || o.time || '').slice(0, 10);
-      if (d && d !== todayStr) return;
+      if (!d || d !== todayStr) return;
       const tot = Number(o.total || o.grandTotal || 0);
       if (/aba|qr|khqr|bank/i.test(String(o.paymentMethod || o.payment || ''))) abaUsd += tot;
       else cashUsd += tot;
@@ -14463,9 +14987,10 @@ function importBackupJSON(e) {
 
     expenses.forEach(function (ex) {
       const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(ex.date || ex.createdAt) : String(ex.date || ex.createdAt || '').slice(0, 10);
-      if (d && d !== todayStr) return;
+      if (!d || d !== todayStr) return;
       const amt = Number(ex.amount || 0);
       totalExpUsd += amt;
+      if (String(ex.payMethod || 'CASH').toUpperCase() !== 'ABA') cashExpUsd += amt;
       const u = String(ex.businessUnit || ex.unit || '').toUpperCase();
       if (u === 'HOTPOT') hotpotExp += amt;
       else if (u === 'NOODLES') noodleExp += amt;
@@ -14483,14 +15008,16 @@ function importBackupJSON(e) {
       noodleExp,
       hotpotExp,
       totalExpUsd,
-      totalExpKhr: Math.round(totalExpUsd * rate)
+      cashExpUsd,
+      totalExpKhr: Math.round(totalExpUsd * rate),
+      cashExpKhr: Math.round(cashExpUsd * rate)
     };
   }
 
   function openExcelClosingModal() {
     closeOverlayModal();
     const st = computeTodayStats();
-    const stObj = getState(); const shopName = (stObj && stObj.settings && stObj.settings.shopName) || 'មីហឹរ សាខាបឹងឡាង';
+    const stObj = getState(); const shopName = (stObj && stObj.settings && stObj.settings.shopName) || ('WuKong POS (' + getBranchId() + ')');
     const modal = createOverlayModal('📋 បិទបញ្ជីប្រចាំថ្ងៃ (ទម្រង់ Excel + បំបែក មីហឹរ / Hot Pot + ផ្ញើ Telegram)');
 
     modal.body.innerHTML = `
@@ -14534,8 +15061,8 @@ function importBackupJSON(e) {
             <label class="block text-xs">• ABA KHMER (៛)
               <input id="cl-aba-khr" type="number" value="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-white font-bold" />
             </label>
-            <label class="block text-xs">• លុយចំណាយ (៛)
-              <input id="cl-exp-khr" type="number" value="${st.totalExpKhr}" class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-red-300 font-bold" />
+            <label class="block text-xs">• លុយចំណាយសាច់ប្រាក់ពីថត (៛)
+              <input id="cl-exp-khr" type="number" value="${st.cashExpKhr}" class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-red-300 font-bold" />
             </label>
             <label class="block text-xs">• កំណត់ចំណាំពេលបិទបញ្ជី (Note)
               <input id="cl-note" placeholder="ឧ. វេនព្រឹក/ល្ងាច ឬសម្គាល់ផ្សេងៗ..." class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-white" />
@@ -14609,25 +15136,28 @@ function importBackupJSON(e) {
       const sCfg = (getState() && getState().settings) || {};
       const token = sCfg.telegramToken || sCfg.tgToken || '';
       const chatId = sCfg.telegramChatId || sCfg.tgChatId || '';
+      const cleanToken = String(token || '').trim();
+      const cleanChatId = String(chatId || '').trim();
       const msg = [
-        '📊 *បិទបញ្ជីប្រចាំថ្ងៃ ' + st.todayStr + '*',
+        '📊 បិទបញ្ជីប្រចាំថ្ងៃ ' + st.todayStr,
         '🏪 ' + shopName,
         '──────────────',
         '• លុយខ្មែរ៖ ' + fmtKhr(v.khr),
         '• លុយដុល្លារ៖ ' + fmtUsd(v.usd),
         '• ABA ($)៖ ' + fmtUsd(v.abaUsd),
         '• ABA KHMER៖ ' + fmtKhr(v.abaKhr),
-        '✅ *Total៖ ' + fmtUsd(v.totalUsd) + '*',
+        '✅ Total៖ ' + fmtUsd(v.totalUsd),
         '• លុយចំណាយ៖ ' + fmtKhr(v.expKhr),
-        '• *លុយខ្មែរសល់៖ ' + fmtKhr(v.khrLeft) + '*',
+        '• លុយខ្មែរសល់៖ ' + fmtKhr(v.khrLeft),
         '──────────────',
         '🌶️ មីហឹរ៖ ' + fmtUsd(st.noodleRev) + ' | ចំណាយ៖ ' + fmtUsd(st.noodleExp),
         '🍲 Hot Pot៖ ' + fmtUsd(st.hotpotRev) + ' | ចំណាយ៖ ' + fmtUsd(st.hotpotExp),
         (function () {
           const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
-          if (!aud || (aud.voidCount === 0 && aud.voidInvCount === 0 && aud.discountAmount === 0)) return '';
+          if (!aud || (aud.voidCount === 0 && aud.testVoidCount === 0 && aud.voidInvCount === 0 && aud.discountAmount === 0)) return '';
           const p = [];
-          if (aud.voidCount > 0) p.push('❌ លុបម្ហូប/តុ៖ ' + aud.voidCount + ' ដង (' + fmtUsd(aud.voidAmount) + ')' + (aud.afterKitchenCount ? ' [⚠️ ' + aud.afterKitchenCount + ' ក្រោយផ្ញើផ្ទះបាយ]' : ''));
+          if (aud.voidCount > 0) p.push('❌ លុបម្ហូប/តុពិត៖ ' + aud.voidCount + ' ដង (' + fmtUsd(aud.voidAmount) + ')' + (aud.afterKitchenCount ? ' [⚠️ ' + aud.afterKitchenCount + ' ក្រោយផ្ញើផ្ទះបាយ]' : ''));
+          if (aud.testVoidCount > 0) p.push('🧪 លុបតេស្ត (Test)៖ ' + aud.testVoidCount + ' ដង (' + fmtUsd(aud.testVoidAmount) + ')');
           if (aud.voidInvCount > 0) p.push('🗑️ លុបវិក្កយបត្រ៖ ' + aud.voidInvCount + ' បុង (' + fmtUsd(aud.voidInvAmount) + ')');
           if (aud.discountAmount > 0) p.push('🏷️ បញ្ចុះតម្លៃ៖ ' + fmtUsd(aud.discountAmount));
           return '──────────────\n' + p.join('\n');
@@ -14635,18 +15165,18 @@ function importBackupJSON(e) {
         v.note ? ('📝 ចំណាំ៖ ' + v.note) : ''
       ].filter(Boolean).join('\n');
 
-      if (!token || !chatId) {
+      if (!cleanToken || !cleanChatId) {
         try { await navigator.clipboard.writeText(msg); } catch (_) {}
         toast('ℹ️ មិនទាន់ដាក់ Telegram Token ទេ — បាន Copy អត្ថបទរបាយការណ៍ទុកឱ្យ Paste ផ្ញើហើយ!', 'info');
         return;
       }
       try {
-        const r = await fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage', {
+        const r = await fetch('https://api.telegram.org/bot' + cleanToken + '/sendMessage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: 'Markdown' })
+          body: JSON.stringify({ chat_id: cleanChatId, text: msg })
         });
-        toast(r.ok ? '✅ បានផ្ញើរបាយការណ៍បិទបញ្ជីចូល Telegram ជោគជ័យ!' : '⚠️ ផ្ញើ Telegram បរាជ័យ!', r.ok ? 'success' : 'error');
+        toast(r.ok ? '✅ បានផ្ញើរបាយការណ៍បិទបញ្ជីចូល Telegram ជោគជ័យ!' : '⚠️ ផ្ញើ Telegram បរាជ័យ (ពិនិត្យ Token/Chat ID)!', r.ok ? 'success' : 'error');
       } catch (_) {
         toast('⚠️ គ្មានអ៊ីនធឺណិត មិនអាចផ្ញើ Telegram បានទេ!', 'error');
       }
@@ -14674,26 +15204,25 @@ function importBackupJSON(e) {
           ${v.note ? '<div>📝 ' + esc(v.note) + '</div>' : ''}
         </div>
       `;
-      try {
-        const prResp = await fetch(BRIDGE_BASE + '/print', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'SHIFT_REPORT',
-            station: 'CASHIER',
-            lockCashierOnly: true,
-            printer: getStationPrinter('CASHIER'),
-            html,
-            text: 'Daily Closing ' + st.todayStr
-          })
+      const cashierPr = getStationPrinter('CASHIER');
+      const uObj = getUi();
+      const isDesk = (typeof isDesktopLocalBridgeHost === 'function' && isDesktopLocalBridgeHost()) || Boolean(uObj && uObj.bridgeConnected);
+      if (isDesk && typeof window.sendToLocalPrintBridge === 'function') {
+        const r = await window.sendToLocalPrintBridge({
+          type: 'SHIFT_REPORT',
+          station: 'CASHIER',
+          tableName: 'បិទបញ្ជី ' + st.todayStr,
+          lockCashierOnly: true,
+          printer: cashierPr,
+          html,
+          text: 'Daily Closing ' + st.todayStr
         });
-        const prData = await prResp.json().catch(() => ({ ok: prResp.ok }));
-        if (prResp.ok && prData && prData.ok !== false) {
-          toast('🖨️ បានព្រីនបុងបិទបញ្ជីរួចរាល់!', 'success');
-        } else {
-          toast('⚠️ ព្រីនបុងបិទបញ្ជីមិនបានទេ៖ ' + ((prData && prData.error) || 'Printer error'), 'error');
-        }
-      } catch (_) {
+        if (r && r.ok) toast('🖨️ បានព្រីនបុងបិទបញ្ជីរួចរាល់!', 'success');
+      } else if (typeof isMobileOrApkDevice === 'function' && isMobileOrApkDevice() && typeof relayHtmlToCashierHost === 'function' && navigator.onLine) {
+        relayHtmlToCashierHost({ type: 'SHIFT_REPORT', station: 'CASHIER', tableName: 'បិទបញ្ជី ' + st.todayStr, html });
+      } else if (typeof printHtmlViaRoot === 'function') {
+        printHtmlViaRoot(html);
+      } else {
         toast('⚠️ មិនអាចភ្ជាប់ម៉ាស៊ីនព្រីន Cashier បានទេ!', 'error');
       }
     };
@@ -14707,8 +15236,9 @@ function importBackupJSON(e) {
       const raw = JSON.parse(localStorage.getItem(KEYS.PAYROLL) || 'null');
       if (raw && Array.isArray(raw.rows)) return raw;
     } catch (_) {}
+    const stObj = getState();
     return {
-      branch: 'សាខា បឹងឡាង',
+      branch: (stObj && stObj.settings && stObj.settings.shopName) || ('WuKong (' + getBranchId() + ')'),
       month: new Date().toISOString().slice(0, 7),
       rows: [
         { name: 'បុគ្គលិក ០១', gender: 'ប្រុស', role: 'គិតលុយ', hours: 'FT (8:00-10:00)', baseSalary: 310, offDays: 1, workDays: 30, loan: 0, deduct: 0, note: '' },
@@ -14719,15 +15249,22 @@ function importBackupJSON(e) {
   }
 
   function savePayroll(data) {
-    try { localStorage.setItem(KEYS.PAYROLL, JSON.stringify(data)); } catch (_) {}
+    const stamped = Object.assign({}, data, { updatedAt: Date.now() });
+    try { localStorage.setItem(KEYS.PAYROLL, JSON.stringify(stamped)); } catch (_) {}
+    if (isAdminUnlocked() && typeof enqueueBranchStoreSysUpdate === 'function') {
+      enqueueBranchStoreSysUpdate({
+        rpcParams: null,
+        fallbackMutate: function (curSys) { curSys.payrollV50 = stamped; return true; }
+      });
+    }
   }
 
   function calcPayrollRow(r) {
-    const base = Number(r.baseSalary) || 0;
+    const base = Math.max(0, Number(r.baseSalary) || 0);
     const daily = base / 30;
-    const workDays = Number(r.workDays) || 0;
-    const loan = Number(r.loan) || 0;
-    const deduct = Number(r.deduct) || 0;
+    const workDays = Math.max(0, Number(r.workDays) || 0);
+    const loan = Math.max(0, Number(r.loan) || 0);
+    const deduct = Math.max(0, Number(r.deduct) || 0);
     const net = Math.max(0, (daily * workDays) - loan - deduct);
     return { daily, net };
   }
@@ -14739,7 +15276,7 @@ function importBackupJSON(e) {
     }
     closeOverlayModal();
     const data = loadPayroll();
-    const modal = createOverlayModal('💼 បញ្ជីប្រាក់ខែបុគ្គលិក (ដូចទម្រង់ Excel សាខាបឹងឡាង)', true);
+    const modal = createOverlayModal('💼 បញ្ជីប្រាក់ខែបុគ្គលិក (ទម្រង់ Excel)', true);
 
     function render() {
       let sumBase = 0, sumNet = 0;
@@ -14809,7 +15346,11 @@ function importBackupJSON(e) {
         el.onchange = function () {
           const i = Number(el.getAttribute('data-pr'));
           const f = el.getAttribute('data-f');
-          data.rows[i][f] = el.type === 'number' ? (Number(el.value) || 0) : el.value;
+          const val = el.type === 'number' ? Math.max(0, Number(el.value) || 0) : el.value;
+          data.rows[i][f] = val;
+          if (f === 'offDays') {
+            data.rows[i].workDays = Math.max(0, 30 - val);
+          }
           savePayroll(data);
           render();
         };
@@ -14868,26 +15409,28 @@ function importBackupJSON(e) {
       const stObj = getState(); const orders = (stObj && Array.isArray(stObj.invoices)) ? stObj.invoices : ((stObj && Array.isArray(stObj.orders)) ? stObj.orders : []);
       const filtered = orders.filter(function (o) {
         const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(o.date || o.createdAt) : String(o.date || o.createdAt || '').slice(0, 10);
-        if (!d) return true;
+        if (!d) return false;
         return (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
       });
 
       const byCat = {};
-      let grandUsd = 0, noodleUsd = 0, hotpotUsd = 0;
+      let grandUsd = 0, noodleUsd = 0, hotpotUsd = 0, totalDiscUsd = 0;
 
       filtered.forEach(function (o) {
+        const invDisc = Math.max(0, Number(o.discount) || 0);
+        totalDiscUsd += invDisc;
+        let invRawN = 0, invRawH = 0;
         (o.items || []).forEach(function (it) {
           const qty = Number(it.qty) || 1;
           const sub = (typeof getItemLineTotal === 'function') ? getItemLineTotal(it) : ((Number(it.price) || 0) * qty);
-          grandUsd += sub;
           const buStr = String(it.businessUnit || '').toUpperCase();
           const isHp = buStr === 'HOTPOT'
             ? true
             : (buStr === 'NOODLES'
                 ? false
                 : /hot\s*pot|ស៊ីឈ័ន|មីគាវ|គាវចំហុយ|\(hp\)|^WK_(?:HP|ADD_HP|SN_HP|DR_HP)/i.test(String(it.id || '') + ' ' + String(it.name || '')));
-          if (isHp) hotpotUsd += sub;
-          else noodleUsd += sub;
+          if (isHp) invRawH += sub;
+          else invRawN += sub;
 
           let cat = it.category || (isHp ? 'Hot Pot' : 'មីហឹរ');
           if (/^នំ\s*\/\s*គាវ$/.test(String(cat).trim())) {
@@ -14901,6 +15444,20 @@ function importBackupJSON(e) {
           byCat[cat].items[nm].qty += qty;
           byCat[cat].items[nm].rev += sub;
         });
+        if (typeof o.noodlesTotal === 'number' || typeof o.hotpotTotal === 'number') {
+          const nNet = Number(o.noodlesTotal) || 0;
+          const hNet = Number(o.hotpotTotal) || 0;
+          noodleUsd += nNet;
+          hotpotUsd += hNet;
+          grandUsd += (typeof o.total === 'number' ? Number(o.total) : (nNet + hNet));
+        } else {
+          const rawSum = invRawN + invRawH;
+          const netSum = Math.max(0, rawSum - invDisc);
+          const ratio = rawSum > 0 ? (netSum / rawSum) : 1;
+          noodleUsd += invRawN * ratio;
+          hotpotUsd += invRawH * ratio;
+          grandUsd += netSum;
+        }
       });
 
       const catKeys = Object.keys(byCat);
@@ -14917,8 +15474,9 @@ function importBackupJSON(e) {
 
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-3 rounded-xl bg-white/5 border border-white/10">
-              <div class="text-xs text-white/70">សរុប (${filtered.length} បុង)</div>
+              <div class="text-xs text-white/70">សរុបសុទ្ធ (${filtered.length} បុង)</div>
               <div class="text-lg font-extrabold text-white">${fmtUsd(grandUsd)}</div>
+              ${totalDiscUsd > 0 ? `<div class="text-[10px] text-red-300 mt-0.5">បញ្ចុះតម្លៃ៖ -${fmtUsd(totalDiscUsd)}</div>` : ''}
             </div>
             <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/30">
               <div class="text-xs text-white/70">🌶️ ផ្នែកមីហឹរ</div>
@@ -14952,9 +15510,14 @@ function importBackupJSON(e) {
         </div>
       `;
 
-      modal.body.querySelector('#rp-apply').onclick = function () {
+      modal.body.querySelector('#rp-apply').onclick = async function () {
         fromDate = modal.body.querySelector('#rp-from').value;
         toDate = modal.body.querySelector('#rp-to').value;
+        const uObj = getUi();
+        if (fromDate && fromDate < today && uObj && uObj.cloudHistoryScopeLoaded !== 'full' && typeof syncWuKongCloudData === 'function' && navigator.onLine) {
+          toast('☁️ កំពុងទាញប្រវត្តិលក់ថ្ងៃមុនៗពី Cloud...', 'info');
+          await syncWuKongCloudData(false, 'full').catch(function () {});
+        }
         render();
       };
       modal.body.querySelector('#rp-xls').onclick = function () {
@@ -14979,15 +15542,22 @@ function importBackupJSON(e) {
     const ref = getActiveCartRef();
     const items = (ref && ref.items) || [];
     const rate = getRate();
-    const totUsd = items.reduce(function (s, i) { return s + (typeof getItemLineTotal === 'function' ? getItemLineTotal(i) : ((Number(i.price) || 0) * (Number(i.qty) || 1))); }, 0);
+    const calc = (typeof calcCartTotals === 'function')
+      ? calcCartTotals(items, true, ref && ref.container)
+      : { total: items.reduce(function (s, i) { return s + ((Number(i.price) || 0) * (Number(i.qty) || 1)); }, 0), discount: 0 };
+    const totUsd = calc.total;
+    const discUsd = Number(calc.discount) || 0;
     const w = window.open('', 'WuKongCustomerDisplay', 'width=860,height=640');
     if (!w) return;
-    w.document.write('<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>WuKong Customer Display</title><style>body{margin:0;font-family:Kantumruy Pro,Leelawadee UI,sans-serif;background:#181412;color:#f5efe6;padding:28px;}h1{color:#fbbf24;margin:0 0 12px;}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #382e29;font-size:20px;}.tot{margin-top:20px;padding:18px;border-radius:16px;background:#261f1c;border:2px solid #f59e0b;display:flex;justify-content:space-between;font-size:28px;font-weight:900;color:#fbbf24;}</style></head><body>');
+    w.document.write('<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>WuKong Customer Display</title><style>body{margin:0;font-family:Kantumruy Pro,Leelawadee UI,sans-serif;background:#181412;color:#f5efe6;padding:28px;}h1{color:#fbbf24;margin:0 0 12px;}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #382e29;font-size:20px;}.disc{display:flex;justify-content:space-between;padding:10px 0;color:#fca5a5;font-size:18px;font-weight:700;}.tot{margin-top:20px;padding:18px;border-radius:16px;background:#261f1c;border:2px solid #f59e0b;display:flex;justify-content:space-between;font-size:28px;font-weight:900;color:#fbbf24;}</style></head><body>');
     w.document.write('<h1>🍜 សូមស្វាគមន៍ — ' + esc(ref ? ref.tableName : 'WuKong POS') + '</h1>');
     items.forEach(function (it) {
       const lineU = (typeof getItemLineTotal === 'function') ? getItemLineTotal(it) : ((Number(it.price) || 0) * (Number(it.qty) || 1));
       w.document.write('<div class="row"><span>' + (it.qty || 1) + ' x ' + esc(it.name) + '</span><span>' + fmtUsd(lineU) + '</span></div>');
     });
+    if (discUsd > 0) {
+      w.document.write('<div class="disc"><span>បញ្ចុះតម្លៃ (Discount)</span><span>-' + fmtUsd(discUsd) + '</span></div>');
+    }
     w.document.write('<div class="tot"><span>សរុបត្រូវបង់</span><span>' + fmtUsd(totUsd) + ' / ' + fmtKhr(totUsd * rate) + '</span></div></body></html>');
     w.document.close();
   }
@@ -15002,8 +15572,16 @@ function importBackupJSON(e) {
       const r = await fetch(BRIDGE_BASE + '/health-check' + qs);
       const d = await r.json();
       if (d && Array.isArray(d.results)) {
-        const lines = d.results.map(function (x) { return (x.online ? '🟢 ' : '🔴 ') + x.target + (x.online ? ' (Online)' : ' (ដាច់ខ្សែ/បិទភ្លើង)'); });
-        alert('📡 ស្ថានភាពម៉ាស៊ីនព្រីនក្នុងហាង៖\n\n' + lines.join('\n'));
+        closeOverlayModal();
+        const modal = createOverlayModal('📡 ស្ថានភាពម៉ាស៊ីនព្រីន LAN ក្នុងហាង');
+        modal.body.innerHTML = d.results.length
+          ? '<div class="space-y-2 text-sm">' + d.results.map(function (x) {
+              return '<div class="flex items-center justify-between px-3 py-2.5 rounded-xl border ' + (x.online ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-red-500/15 border-red-400/40 text-red-200') + '">' +
+                '<span class="font-mono font-bold">' + esc(x.target) + '</span>' +
+                '<span class="font-extrabold">' + (x.online ? '🟢 Online (Port 9100)' : '🔴 Offline / ដាច់ខ្សែ') + '</span>' +
+              '</div>';
+            }).join('') + '</div>'
+          : '<div class="text-center text-white/60 py-6">មិនទាន់មាន IP ម៉ាស៊ីនព្រីន LAN ទេ</div>';
       }
     } catch (_) {
       toast('⚠️ សូមបើក WuKong Desktop App ដើម្បីឆែកស្ថានភាព LAN!', 'error');
@@ -15017,7 +15595,9 @@ function importBackupJSON(e) {
     const bom = '\uFEFF';
     const csv = bom + rows.map(function (r) {
       return r.map(function (cell) {
-        return '"' + String(cell == null ? '' : cell).replace(/"/g, '""') + '"';
+        const s = String(cell == null ? '' : cell);
+        const guarded = /^[=+\-@\t\r]/.test(s) ? ("'" + s) : s;
+        return '"' + guarded.replace(/"/g, '""') + '"';
       }).join(',');
     }).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -15063,7 +15643,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro v85</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v89'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -15075,7 +15655,7 @@ function importBackupJSON(e) {
           <button type="button" data-wk-act="payroll" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">🔒 បញ្ជីប្រាក់ខែបុគ្គលិក (Admin)</button>
           <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
           <button type="button" data-wk-act="easyprinter" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(16,185,129,0.45);background:#122922;color:#6ee7b7;font-weight:700;font-size:12px;cursor:pointer;">✨ ភ្ជាប់ម៉ាស៊ីនព្រីនងាយៗ (USB+LAN)</button>
-          <button type="button" data-wk-act="backup" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:#2a2219;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">💾 Backup ទិន្នន័យ POS (.json)</button>
+          <button type="button" data-wk-act="backup" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:#2a2219;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">🔒 Backup ទិន្នន័យ POS (Admin)</button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <button type="button" data-wk-act="health" style="padding:7px;border-radius:9px;border:1px solid rgba(56,189,248,0.3);background:#172733;color:#7dd3fc;font-weight:700;font-size:11px;cursor:pointer;">📡 ឆែក LAN</button>
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
@@ -15252,9 +15832,11 @@ function importBackupJSON(e) {
     if (typeof sendToLocalPrintBridge === 'function' && !sendToLocalPrintBridge.__wkV50) {
       const orig = window.sendToLocalPrintBridge;
       const wrapped = async function (payload) {
-        const p = Object.assign({ beep: true }, payload || {});
-        if (p.html) p.html = enhanceKitchenTicketHtml(p.html);
-        playChime(Boolean(p.isVoid));
+        const raw = payload || {};
+        const isCashier = /^(CASHIER_RECEIPT|CHECK_BILL|SHIFT_REPORT)$/i.test(String(raw.type || '')) || String(raw.station || '').toUpperCase() === 'CASHIER';
+        const p = Object.assign({ beep: !isCashier }, raw);
+        if (!isCashier && p.html) p.html = enhanceKitchenTicketHtml(p.html);
+        if (!isCashier) playChime(Boolean(p.isVoid));
         return await orig.call(this, p);
       };
       wrapped.__wkV50 = true;
@@ -15262,8 +15844,12 @@ function importBackupJSON(e) {
     }
   }
 
-  // Keyboard shortcuts for fast cashier operation
+  // Keyboard shortcuts for fast cashier operation (never hijack Alt+F4 or fire over open PIN/Checkout modals!)
   window.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const anyModalOpen = Boolean(document.getElementById('wk-v50-overlay')) ||
+      Array.from(document.querySelectorAll('[id^="modal-"]')).some(function (el) { return !el.classList.contains('hidden'); });
+    if (anyModalOpen) return;
     if (e.key === 'F4') { e.preventDefault(); openHotPotModal(); }
     if (e.key === 'F6') { e.preventDefault(); openTableToolsModal(); }
     if (e.key === 'F7') { e.preventDefault(); openVoidItemWithPinModal(); }
@@ -15282,9 +15868,14 @@ function importBackupJSON(e) {
     openCustomerDisplayWindow: openCustomerDisplayWindow
   };
 
-  setInterval(function () {
+  patchExistingPosBridge();
+  mountCompactProLauncher();
+  const proMountTimer = setInterval(function () {
     patchExistingPosBridge();
     mountCompactProLauncher();
+    if (window.sendToLocalPrintBridge && window.sendToLocalPrintBridge.__wkV50 && document.getElementById('wk-v50-pro-bar')) {
+      clearInterval(proMountTimer);
+    }
   }, 1000);
 })();
   </script>
