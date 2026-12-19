@@ -14,6 +14,9 @@ on:
       - 'android-app/**'
       - '.github/workflows/build-android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -87,7 +90,11 @@ jobs:
           chmod +x gradlew
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
             echo "$KEYSTORE_B64" | base64 -d > app/release.keystore
-            ./gradlew assembleRelease               -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore"               -Pandroid.injected.signing.store.password="$KEYSTORE_PASS"               -Pandroid.injected.signing.key.alias="$KEY_ALIAS"               -Pandroid.injected.signing.key.password="${KEY_PASS:-$KEYSTORE_PASS}"
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="${KEY_PASS:-$KEYSTORE_PASS}"
             cp app/build/outputs/apk/release/app-release.apk ../WuKong-POS-2in1-Android.apk
           else
             ./gradlew assembleDebug
@@ -100,3 +107,15 @@ jobs:
           name: WuKong-POS-2in1-Android-APK
           path: android-app/WuKong-POS-2in1-Android.apk
           if-no-files-found: error
+
+      - name: Attach Android APK to Latest GitHub Release (Safe for Windows electron-updater)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LATEST_TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$LATEST_TAG" ]; then
+            echo "Attaching WuKong-POS-2in1-Android.apk to release $LATEST_TAG..."
+            gh release upload "$LATEST_TAG" android-app/WuKong-POS-2in1-Android.apk --clobber
+          else
+            echo "No existing GitHub Release found yet; APK is available in Actions Artifacts."
+          fi
