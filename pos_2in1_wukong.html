@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v89</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v90</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2718,7 +2718,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 89;
+    const APP_VERSION_NUM = 90;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2775,11 +2775,18 @@
       if (manual && typeof isDesktopLocalBridgeHost === 'function' && isDesktopLocalBridgeHost()) {
         try {
           const base = (typeof getBridgeBaseUrl === 'function') ? getBridgeBaseUrl() : location.origin;
-          showToast('🔍 កំពុងពិនិត្យ Update ថ្មីពី GitHub...', 'info');
+          showToast('🔍 កំពុងពិនិត្យ Update ថ្មីពី GitHub (ទាំង .exe និង POS UI)...', 'info');
           const r = await fetch(`${base}/update/check`, { method: 'POST' });
           const d = await r.json().catch(() => null);
+          const remoteHtmlNum = d && d.latestHtmlVersion ? (parseInt(String(d.latestHtmlVersion).replace(/[^0-9]/g, ''), 10) || 0) : 0;
+          if (d && (d.htmlUpdated || remoteHtmlNum > APP_VERSION_NUM)) {
+            showAppUpdateBanner(d.latestHtmlVersion || ('v' + remoteHtmlNum), true);
+            showToast(`✨ មានកូដ POS ថ្មី (${d.latestHtmlVersion || 'Live'})! សូមចុច «🔄 Update ឥឡូវ» នៅរបារខាងលើ`, 'success');
+            return true;
+          }
           if (d && d.updateAvailable && d.latestVersion) {
-            showToast(`✨ មាន .exe កំណែថ្មី (${d.latestVersion})! ចុច Update App ក្នុងការកំណត់ ឬម៉ឺនុយខាងលើ`, 'success');
+            showToast(`✨ មាន Desktop App កំណែថ្មី (${d.latestVersion})! កំពុងបើកផ្ទាំង Update...`, 'success');
+            window.open(`${base}/updater`, '_blank', 'width=640,height=540');
             return true;
           }
           showToast(`✅ ${(d && d.statusText) || ('អ្នកកំពុងប្រើកំណែចុងក្រោយ (' + APP_VERSION_LABEL + ') រួចហើយ!')}`, 'success');
@@ -2864,21 +2871,42 @@
         return;
       }
 
-      // Case 2: Non-SW or version-probe update -> clear stale WuKong caches and reload fresh
+      // Case 2: Electron Desktop local host -> trigger live HTML sync + cache-busted reload!
+      if (typeof isDesktopLocalBridgeHost === 'function' && isDesktopLocalBridgeHost()) {
+        try {
+          const base = (typeof getBridgeBaseUrl === 'function') ? getBridgeBaseUrl() : location.origin;
+          await Promise.race([
+            fetch(`${base}/update/sync-html`, { method: 'POST' }).catch(() => {}),
+            new Promise((r) => setTimeout(r, 3500))
+          ]);
+        } catch (_) {}
+      }
+
+      // Case 3: PWA / Browser / Electron fallback -> clear ALL stale caches & stuck SW, then cache-bust reload!
       try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister().catch(() => {})));
+        }
         if ('caches' in window) {
           const keys = await caches.keys();
           await Promise.all(
-            keys.filter(k => k.startsWith('wukong-pos-2in1-')).map(k => caches.delete(k))
+            keys.filter(k => k.startsWith('wukong-pos-')).map(k => caches.delete(k))
           );
         }
       } catch (_) {}
-      window.location.reload();
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('u', String(Date.now()));
+        window.location.replace(u.toString());
+      } catch (_) {
+        window.location.reload();
+      }
     }
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=89', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=90', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -15643,7 +15671,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v89'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v90'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">

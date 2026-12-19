@@ -1,5 +1,5 @@
 /**
- * WuKong POS Desktop App - All-in-One main.js (v3.10.4)
+ * WuKong POS Desktop App - All-in-One main.js (v3.10.5)
  * Drop directly into: desktop-app/main.js (Zero extra npm packages required!)
  *
  * Included Features & v3.10.0 Hardening:
@@ -40,7 +40,8 @@ process.on('unhandledRejection', (reason) => {
 // Allow HTTPS pages (GitHub Pages) to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.10.4';
+const APP_ENGINE_VERSION = '3.10.5';
+const DEFAULT_GITHUB_REPO = 'sings6912-debug/restaurant-pos-menu';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
 const GOOGLE_FONT_RE = /<link[^>]+fonts\.googleapis\.com[^>]*>/gi;
@@ -67,6 +68,7 @@ let mainWindow = null;
 let printerMgrWindow = null;
 let updaterWindow = null;
 let activePort = PREFERRED_PORT;
+let embeddedServers = [];
 let detectedWebRoot = null;
 let detectedEntryFile = null;
 let renderQueue = Promise.resolve();
@@ -99,6 +101,11 @@ let lastUpdateState = {
   currentVersion: APP_ENGINE_VERSION,
   latestVersion: '',
   downloadUrl: '',
+  downloadApiUrl: '',
+  downloadAssetName: '',
+  isPortable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+  htmlUpdated: false,
+  latestHtmlVersion: '',
   releaseUrl: '',
   releaseNotes: '',
   updateAvailable: false,
@@ -144,7 +151,36 @@ function detectGithubRepoFromPackage() {
       if (m) return m[1];
     }
   } catch (_) {}
-  return '';
+  return DEFAULT_GITHUB_REPO;
+}
+
+function readPosFileVersionNum(fp) {
+  try {
+    if (!fp || !fs.existsSync(fp)) return 0;
+    const txt = fs.readFileSync(fp, 'utf8');
+    const m = txt.match(/const\s+APP_VERSION_NUM\s*=\s*(\d+)/) || txt.match(/wukong-pos-2in1-v(\d+)/i);
+    return m ? parseInt(m[1], 10) : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
+function pruneStalePosCache() {
+  if (!detectedWebRoot) return;
+  const cacheDir = getPosCacheDir();
+  ['pos_2in1_wukong.html', 'sw_2in1.js'].forEach((fn) => {
+    try {
+      const cPath = path.join(cacheDir, fn);
+      const bPath = path.join(detectedWebRoot, fn);
+      if (fs.existsSync(cPath) && fs.existsSync(bPath)) {
+        const cVer = readPosFileVersionNum(cPath);
+        const bVer = readPosFileVersionNum(bPath);
+        if (bVer >= cVer && bVer > 0) {
+          fs.unlinkSync(cPath);
+        }
+      }
+    } catch (_) {}
+  });
 }
 
 function getConfigPath() {
@@ -351,37 +387,54 @@ function httpsGetJson(urlStr, token) {
   });
 }
 
-function httpsDownloadFile(urlStr, destPath, token, onProgress) {
+function httpsDownloadFile(urlStr, destPath, token, onProgress, acceptHeader = '', redirectDepth = 0) {
   return new Promise((resolve, reject) => {
+    if (redirectDepth > 6) return reject(new Error('Too many redirects'));
+    let settled = false;
+    let out = null;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      try { if (out) out.destroy(); } catch (_) {}
+      try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch (_) {}
+      reject(err);
+    };
     const headers = { 'User-Agent': `WuKong-POS-Desktop-Updater/${APP_ENGINE_VERSION}` };
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const req = https.get(urlStr, { headers, timeout: 30000 }, (res) => {
+    if (acceptHeader) headers['Accept'] = acceptHeader;
+    const req = https.get(urlStr, { headers, timeout: 60000 }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
-        return httpsDownloadFile(res.headers.location, destPath, '', onProgress).then(resolve, reject);
+        if (settled) return;
+        settled = true;
+        return httpsDownloadFile(res.headers.location, destPath, '', onProgress, '', redirectDepth + 1).then(resolve, reject);
       }
       if (res.statusCode < 200 || res.statusCode >= 300) {
         res.resume();
-        return reject(new Error(`Download failed (HTTP ${res.statusCode})`));
+        return fail(new Error(`Download failed (HTTP ${res.statusCode})`));
       }
       const total = parseInt(res.headers['content-length'] || '0', 10) || 0;
       let received = 0;
-      const out = fs.createWriteStream(destPath);
+      out = fs.createWriteStream(destPath);
       res.on('data', (chunk) => {
         received += chunk.length;
         if (onProgress && total > 0) {
           onProgress(Math.min(100, Math.round((received * 100) / total)));
         }
       });
-      res.pipe(out);
-      out.on('finish', () => out.close(() => resolve(destPath)));
-      out.on('error', (err) => {
-        try { fs.unlinkSync(destPath); } catch (_) {}
-        reject(err);
+      res.on('error', fail);
+      out.on('error', fail);
+      out.on('finish', () => {
+        out.close(() => {
+          if (settled) return;
+          settled = true;
+          resolve(destPath);
+        });
       });
+      res.pipe(out);
     });
-    req.on('error', reject);
-    req.on('timeout', () => { req.destroy(); reject(new Error('Download timeout')); });
+    req.on('error', fail);
+    req.on('timeout', () => { req.destroy(); fail(new Error('Download timeout (60s idle)')); });
   });
 }
 
@@ -401,74 +454,100 @@ function notifyPosWindowUpdateBanner(verLabel) {
 
 let posHtmlSyncInFlight = false;
 async function syncPosHtmlFromGitHub(cfg, forceImmediateReload = false) {
-  if (posHtmlSyncInFlight) return false;
-  const repo = String((cfg && cfg.githubRepo) || '').trim();
-  if (!repo || !repo.includes('/')) return false;
+  if (posHtmlSyncInFlight) return { updated: false, latestHtmlVersion: lastUpdateState.latestHtmlVersion || '' };
+  const repo = String((cfg && cfg.githubRepo) || detectGithubRepoFromPackage()).trim();
+  if (!repo || !repo.includes('/')) return { updated: false, latestHtmlVersion: '' };
   posHtmlSyncInFlight = true;
   try {
-  const branches = ['main', 'master'];
-  const filesToSync = ['pos_2in1_wukong.html', 'wukong_order_sheet_a4.html', 'sw_2in1.js', 'manifest_2in1.json'];
-  const cacheDir = getPosCacheDir();
-  let updatedAny = false;
-  let detectedVerLabel = '';
-  let activeBranch = '';
+    const [ownerName, repoName] = repo.split('/');
+    const branches = ['main', 'master'];
+    const filesToSync = ['pos_2in1_wukong.html', 'wukong_order_sheet_a4.html', 'sw_2in1.js', 'manifest_2in1.json'];
+    const cacheDir = getPosCacheDir();
+    let updatedAny = false;
+    let detectedVerNum = 0;
+    let detectedVerLabel = '';
+    let activeBranch = '';
+    const bundledVerNum = detectedWebRoot ? readPosFileVersionNum(path.join(detectedWebRoot, 'pos_2in1_wukong.html')) : 0;
+    const prevCacheVerNum = readPosFileVersionNum(path.join(cacheDir, 'pos_2in1_wukong.html'));
+    const curEffectiveVerNum = Math.max(bundledVerNum, prevCacheVerNum);
 
-  for (const fn of filesToSync) {
-    const branchCandidates = activeBranch ? [activeBranch] : branches;
-    for (const br of branchCandidates) {
-      const url = `https://raw.githubusercontent.com/${repo}/${br}/${fn}?t=${Date.now()}`;
-      const tmpDest = path.join(cacheDir, `${fn}.${Date.now()}_${Math.random().toString(36).slice(2, 6)}.tmp`);
-      try {
-        await httpsDownloadFile(url, tmpDest, cfg.githubToken || '');
-        const newBuf = fs.readFileSync(tmpDest);
-        if (newBuf.length > 200) {
-          activeBranch = br;
-          const finalPath = path.join(cacheDir, fn);
-          let changed = true;
-          if (fs.existsSync(finalPath)) {
-            const oldBuf = fs.readFileSync(finalPath);
-            if (sha256Buffer(oldBuf) === sha256Buffer(newBuf)) changed = false;
-          }
-          if (changed) {
-            fs.renameSync(tmpDest, finalPath);
-            updatedAny = true;
+    for (const fn of filesToSync) {
+      const candidateUrls = [];
+      const branchCandidates = activeBranch ? [activeBranch] : branches;
+      branchCandidates.forEach((br) => {
+        candidateUrls.push({ url: `https://raw.githubusercontent.com/${repo}/${br}/${fn}?t=${Date.now()}`, br, useTok: true });
+      });
+      if (ownerName && repoName) {
+        candidateUrls.push({ url: `https://${ownerName.toLowerCase()}.github.io/${repoName}/${fn}?t=${Date.now()}`, br: '', useTok: false });
+      }
+      for (const cand of candidateUrls) {
+        const tmpDest = path.join(cacheDir, `${fn}.${Date.now()}_${Math.random().toString(36).slice(2, 6)}.tmp`);
+        try {
+          await httpsDownloadFile(cand.url, tmpDest, cand.useTok ? (cfg.githubToken || '') : '');
+          const newBuf = fs.readFileSync(tmpDest);
+          const isHtml = fn.endsWith('.html');
+          const looksValid = newBuf.length > 200 && (!isHtml || /<html/i.test(newBuf.subarray(0, 512).toString('utf8')));
+          if (looksValid) {
+            if (cand.br) activeBranch = cand.br;
             if (fn === 'pos_2in1_wukong.html') {
               const m = newBuf.toString('utf8').match(/const\s+APP_VERSION_NUM\s*=\s*(\d+)/);
-              if (m) detectedVerLabel = 'v' + m[1];
+              if (m) {
+                detectedVerNum = parseInt(m[1], 10) || 0;
+                detectedVerLabel = 'v' + detectedVerNum;
+              }
+              // Never overwrite newer bundled HTML with stale CDN HTML!
+              if (detectedVerNum > 0 && detectedVerNum < bundledVerNum) {
+                try { fs.unlinkSync(tmpDest); } catch (_) {}
+                break;
+              }
             }
+            const finalPath = path.join(cacheDir, fn);
+            let changed = true;
+            if (fs.existsSync(finalPath)) {
+              const oldBuf = fs.readFileSync(finalPath);
+              if (sha256Buffer(oldBuf) === sha256Buffer(newBuf)) changed = false;
+            }
+            if (changed) {
+              fs.renameSync(tmpDest, finalPath);
+              if (fn !== 'pos_2in1_wukong.html' || detectedVerNum === 0 || detectedVerNum >= curEffectiveVerNum) {
+                updatedAny = true;
+              }
+            } else {
+              try { fs.unlinkSync(tmpDest); } catch (_) {}
+            }
+            break;
           } else {
             try { fs.unlinkSync(tmpDest); } catch (_) {}
           }
-          break;
-        } else {
+        } catch (_) {
           try { fs.unlinkSync(tmpDest); } catch (_) {}
         }
-      } catch (_) {
-        try { fs.unlinkSync(tmpDest); } catch (_) {}
       }
     }
-  }
 
-  if (updatedAny && mainWindow && !mainWindow.isDestroyed()) {
-    if (forceImmediateReload) {
-      const safeReload = () => {
-        if (!mainWindow || mainWindow.isDestroyed()) return;
-        if (inFlightPrintCount > 0) {
-          setTimeout(safeReload, 3000);
-          return;
-        }
-        const curUrl = mainWindow.webContents.getURL() || '';
-        if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
-          mainWindow.webContents.reloadIgnoringCache();
-        }
-      };
-      safeReload();
-    } else {
-      // Non-disruptive: show the in-app "Update ឥឡូវ" banner so staff never loses an open checkout modal!
-      notifyPosWindowUpdateBanner(detectedVerLabel || 'Live POS');
+    if (detectedVerLabel) lastUpdateState.latestHtmlVersion = detectedVerLabel;
+    const isActuallyNewerHtml = Boolean(updatedAny || (detectedVerNum > curEffectiveVerNum));
+    lastUpdateState.htmlUpdated = isActuallyNewerHtml;
+
+    if (isActuallyNewerHtml && mainWindow && !mainWindow.isDestroyed()) {
+      if (forceImmediateReload) {
+        const safeReload = () => {
+          if (!mainWindow || mainWindow.isDestroyed()) return;
+          if (inFlightPrintCount > 0) {
+            setTimeout(safeReload, 3000);
+            return;
+          }
+          const curUrl = mainWindow.webContents.getURL() || '';
+          if (!curUrl.includes('/launcher') && !curUrl.includes('/printer-manager') && !curUrl.includes('/updater')) {
+            mainWindow.webContents.reloadIgnoringCache();
+          }
+        };
+        safeReload();
+      } else {
+        notifyPosWindowUpdateBanner(detectedVerLabel || 'Live POS');
+      }
     }
-  }
-  return updatedAny;
+    return { updated: isActuallyNewerHtml, latestHtmlVersion: detectedVerLabel };
   } finally {
     posHtmlSyncInFlight = false;
   }
@@ -478,8 +557,9 @@ async function checkForAppUpdate(silent = true) {
   const cfg = loadConfig();
   const currentVer = getCurrentVersion();
   lastUpdateState.currentVersion = currentVer;
+  lastUpdateState.isPortable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
 
-  const repo = String(cfg.githubRepo || '').trim();
+  const repo = String(cfg.githubRepo || detectGithubRepoFromPackage()).trim();
   if (!repo || !repo.includes('/')) {
     lastUpdateState.statusText = 'សូមវាយឈ្មោះ GitHub Repo (ឧ. sings6912-debug/restaurant-pos-menu) ដើម្បីបើក Auto-Update';
     lastUpdateState.updateAvailable = false;
@@ -490,22 +570,30 @@ async function checkForAppUpdate(silent = true) {
   lastUpdateState.statusText = 'កំពុងពិនិត្យកំណែថ្មីពី GitHub...';
 
   try {
-    // 1. Sync latest POS HTML/JS in background so UI updates immediately without reinstalling .exe
-    syncPosHtmlFromGitHub(cfg, false).catch(() => {});
+    // 1. Await Live POS HTML/JS sync (bounded to 10s) so manual check reports HTML updates immediately!
+    const htmlRes = await Promise.race([
+      syncPosHtmlFromGitHub(cfg, false).catch(() => ({ updated: false, latestHtmlVersion: '' })),
+      new Promise((r) => setTimeout(() => r({ updated: false, latestHtmlVersion: '' }), 10000))
+    ]);
 
-    // 2. Check GitHub Releases for newer Windows .exe
+    // 2. Check GitHub Releases for newer Windows .exe (Setup OR Portable matching how app is running)
     const rel = await httpsGetJson(`https://api.github.com/repos/${repo}/releases/latest`, cfg.githubToken || '');
     const latestTag = String(rel.tag_name || rel.name || '').trim();
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
-    const exeAsset =
-      assets.find((a) => /setup.*\.exe$/i.test(a.name || '')) ||
-      assets.find((a) => /\.exe$/i.test(a.name || ''));
+    const setupAsset = assets.find((a) => /setup.*\.exe$/i.test(a.name || ''));
+    const portableAsset = assets.find((a) => /portable.*\.exe$/i.test(a.name || ''));
+    const anyExeAsset = assets.find((a) => /\.exe$/i.test(a.name || ''));
+    const chosenAsset = lastUpdateState.isPortable
+      ? (portableAsset || setupAsset || anyExeAsset)
+      : (setupAsset || anyExeAsset);
 
     lastUpdateState.latestVersion = latestTag;
     lastUpdateState.releaseUrl = rel.html_url || `https://github.com/${repo}/releases`;
     lastUpdateState.releaseNotes = String(rel.body || '').slice(0, 600);
-    lastUpdateState.downloadUrl = exeAsset ? exeAsset.browser_download_url : '';
-    lastUpdateState.updateAvailable = Boolean(exeAsset && isVersionNewer(latestTag, currentVer));
+    lastUpdateState.downloadUrl = chosenAsset ? chosenAsset.browser_download_url : '';
+    lastUpdateState.downloadApiUrl = chosenAsset ? (chosenAsset.url || '') : '';
+    lastUpdateState.downloadAssetName = chosenAsset ? (chosenAsset.name || '') : '';
+    lastUpdateState.updateAvailable = Boolean(chosenAsset && isVersionNewer(latestTag, currentVer));
     lastUpdateState.checking = false;
 
     if (lastUpdateState.updateAvailable) {
@@ -525,8 +613,10 @@ async function checkForAppUpdate(silent = true) {
           await downloadAndInstallUpdate();
         }
       }
+    } else if (htmlRes && htmlRes.updated) {
+      lastUpdateState.statusText = `✨ បានទាញកូដ POS ថ្មី (${htmlRes.latestHtmlVersion || 'Live'}) រួចរាល់ — សូមចុច «🔄 Update ឥឡូវ» ឬ F5!`;
     } else {
-      lastUpdateState.statusText = `App របស់អ្នកជាកំណែថ្មីបំផុតហើយ (v${currentVer})`;
+      lastUpdateState.statusText = `App របស់អ្នកជាកំណែថ្មីបំផុតហើយ (v${currentVer}${htmlRes && htmlRes.latestHtmlVersion ? ' • POS ' + htmlRes.latestHtmlVersion : ''})`;
     }
   } catch (err) {
     lastUpdateState.checking = false;
@@ -536,7 +626,7 @@ async function checkForAppUpdate(silent = true) {
 }
 
 async function downloadAndInstallUpdate() {
-  if (!lastUpdateState.downloadUrl) {
+  if (!lastUpdateState.downloadUrl && !lastUpdateState.downloadApiUrl) {
     if (lastUpdateState.releaseUrl) shell.openExternal(lastUpdateState.releaseUrl);
     return { ok: false, error: 'គ្មាន Link .exe ក្នុង GitHub Release ទេ' };
   }
@@ -547,12 +637,33 @@ async function downloadAndInstallUpdate() {
   lastUpdateState.progress = 1;
   lastUpdateState.statusText = 'កំពុងទាញយកឯកសារ .exe ថ្មី...';
 
-  const destExe = path.join(os.tmpdir(), `WuKong_POS_Update_${Date.now()}.exe`);
+  const stamp = Date.now();
+  const assetName = String(lastUpdateState.downloadAssetName || '');
+  const isPortableAsset = /portable/i.test(assetName);
+  const portableHostExe = String(process.env.PORTABLE_EXECUTABLE_FILE || '').trim();
+  const destExe = path.join(os.tmpdir(), `WuKong_POS_Update_${stamp}.exe`);
+  const tmpPs1 = path.join(os.tmpdir(), `WuKong_POS_ApplyUpdate_${stamp}.ps1`);
+
   try {
-    await httpsDownloadFile(lastUpdateState.downloadUrl, destExe, cfg.githubToken || '', (pct) => {
-      lastUpdateState.progress = pct;
-      lastUpdateState.statusText = `កំពុងទាញយក Update... ${pct}%`;
-    });
+    const usePrivateApi = Boolean(cfg.githubToken && lastUpdateState.downloadApiUrl);
+    const targetUrl = usePrivateApi ? lastUpdateState.downloadApiUrl : lastUpdateState.downloadUrl;
+    await httpsDownloadFile(
+      targetUrl,
+      destExe,
+      usePrivateApi ? cfg.githubToken : '',
+      (pct) => {
+        lastUpdateState.progress = pct;
+        lastUpdateState.statusText = `កំពុងទាញយក Update... ${pct}%`;
+      },
+      usePrivateApi ? 'application/octet-stream' : ''
+    );
+
+    // Sanity check: real Electron installer/portable exe is always > 5 MB
+    const st = fs.statSync(destExe);
+    if (!st || st.size < 5 * 1024 * 1024) {
+      try { fs.unlinkSync(destExe); } catch (_) {}
+      throw new Error('ឯកសារទាញយកមិនពេញលេញ (ទំហំតូចខុសប្រក្រតី) — សូមសាកល្បងម្ដងទៀត!');
+    }
 
     // Wait briefly if any receipt is actively printing (max 10s) so we never cut a receipt in half!
     const waitStart = Date.now();
@@ -562,19 +673,142 @@ async function downloadAndInstallUpdate() {
 
     lastUpdateState.downloading = false;
     lastUpdateState.progress = 100;
-    lastUpdateState.statusText = 'ទាញយករួចរាល់ — កំពុងដំឡើង និងបើក App ថ្មីអូតូ...';
+    lastUpdateState.statusText = 'ទាញយករួចរាល់ — កំពុងបិទ App ចាស់, ដំឡើងកំណែថ្មី និងបើកឡើងវិញអូតូ...';
 
-    // Run silent NSIS installer AND automatically relaunch WuKong POS once installation completes!
-    const curExe = String(process.execPath || '').replace(/'/g, "''");
-    const safeInstaller = destExe.replace(/'/g, "''");
-    const psRelaunch = `Start-Sleep -Milliseconds 1200; $p = Start-Process -FilePath '${safeInstaller}' -ArgumentList '/S' -PassThru -Wait; Start-Sleep -Milliseconds 900; $cands = @('${curExe}', "$env:LOCALAPPDATA\\Programs\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe", "$env:ProgramFiles\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe"); foreach ($c in $cands) { if ($c -and (Test-Path $c)) { Start-Process -FilePath $c; break } }`;
+    const curExe = String(process.execPath || '');
+    const installDir = path.dirname(curExe);
+    const parentPid = process.pid;
+    const escPs = (s) => String(s || '').replace(/'/g, "''");
+
+    let psScript = '';
+    if (portableHostExe && isPortableAsset) {
+      // PORTABLE SELF-UPDATE: wait for exit, overwrite Portable .exe directly, then relaunch!
+      psScript = `$ErrorActionPreference = 'SilentlyContinue'
+$parentPid = ${parentPid}
+$newExe = '${escPs(destExe)}'
+$targetExe = '${escPs(portableHostExe)}'
+for ($i = 0; $i -lt 30; $i++) {
+  if (-not (Get-Process -Id $parentPid -ErrorAction SilentlyContinue)) { break }
+  Start-Sleep -Milliseconds 350
+}
+Get-Process -Name 'WuKong POS 2-in-1' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 700
+$copied = $false
+for ($r = 0; $r -lt 8; $r++) {
+  try {
+    Copy-Item -LiteralPath $newExe -Destination $targetExe -Force -ErrorAction Stop
+    $copied = $true
+    break
+  } catch {
+    Start-Sleep -Milliseconds 900
+  }
+}
+if ($copied) {
+  Start-Process -FilePath $targetExe
+} else {
+  Start-Process -FilePath $newExe
+}
+Start-Sleep -Seconds 2
+Remove-Item -LiteralPath $newExe -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
+`;
+    } else {
+      // NSIS SETUP INSTALLER: wait for complete exit, force-free file locks, pass unquoted /D= to NSIS,
+      // elevate if in Program Files, and fall back to interactive installer if silent /S fails!
+      const isStandardInstall = !portableHostExe && /wukong/i.test(installDir);
+      const needsAdmin = /\\program files/i.test(installDir);
+      psScript = `$ErrorActionPreference = 'SilentlyContinue'
+$parentPid = ${parentPid}
+$installer = '${escPs(destExe)}'
+$curExe = '${escPs(curExe)}'
+$installDir = '${escPs(isStandardInstall ? installDir : '')}'
+$needsAdmin = ${needsAdmin ? '$true' : '$false'}
+
+# 1. Wait for main Electron process and all child processes to fully exit (unlocks .exe & .asar!)
+for ($i = 0; $i -lt 25; $i++) {
+  if (-not (Get-Process -Id $parentPid -ErrorAction SilentlyContinue)) { break }
+  Start-Sleep -Milliseconds 350
+}
+Get-Process -Name 'WuKong POS 2-in-1' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 900
+
+# 2. Record previous executable timestamp so we can verify NSIS truly updated it
+$prevWrite = $null
+if ($curExe -and (Test-Path -LiteralPath $curExe)) {
+  $prevWrite = (Get-Item -LiteralPath $curExe).LastWriteTimeUtc
+}
+
+# 3. Run NSIS silent install (NSIS requires /D=<dir> unquoted as the very last parameter!)
+$argStr = if ($installDir) { "/S /D=$installDir" } else { "/S" }
+$exitCode = -1
+try {
+  if ($needsAdmin) {
+    $p = Start-Process -FilePath $installer -ArgumentList $argStr -Verb RunAs -PassThru -Wait
+  } else {
+    $p = Start-Process -FilePath $installer -ArgumentList $argStr -PassThru -Wait
+  }
+  if ($p) { $exitCode = $p.ExitCode }
+} catch {
+  $exitCode = -1
+}
+
+Start-Sleep -Milliseconds 1200
+
+# 4. Find installed executable (prefer newly installed Setup location over old Portable!)
+$cands = @()
+if ($installDir) { $cands += (Join-Path $installDir 'WuKong POS 2-in-1.exe') }
+$cands += "$env:LOCALAPPDATA\\Programs\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe"
+$cands += "$env:ProgramFiles\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe"
+$cands += "${escPs(curExe)}"
+
+$launchExe = ''
+foreach ($c in $cands) {
+  if ($c -and (Test-Path -LiteralPath $c)) { $launchExe = $c; break }
+}
+
+# 5. If silent install returned error OR did not actually update the target .exe, open visible Setup Wizard!
+$didUpdate = ($exitCode -eq 0)
+if ($didUpdate -and $prevWrite -and $launchExe -eq $curExe -and (Test-Path -LiteralPath $launchExe)) {
+  $newWrite = (Get-Item -LiteralPath $launchExe).LastWriteTimeUtc
+  if ($newWrite -le $prevWrite) { $didUpdate = $false }
+}
+if (-not $didUpdate) {
+  try {
+    $p2 = Start-Process -FilePath $installer -PassThru -Wait
+  } catch {}
+  Start-Sleep -Milliseconds 900
+  foreach ($c in $cands) {
+    if ($c -and (Test-Path -LiteralPath $c)) { $launchExe = $c; break }
+  }
+}
+
+# 6. Relaunch updated WuKong POS cleanly
+if ($launchExe -and (Test-Path -LiteralPath $launchExe)) {
+  Start-Process -FilePath $launchExe
+}
+
+Start-Sleep -Seconds 2
+Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
+`;
+    }
+
+    fs.writeFileSync(tmpPs1, psScript, 'utf8');
     const child = spawn(
       'powershell.exe',
-      ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-Command', psRelaunch],
+      ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', tmpPs1],
       { detached: true, stdio: 'ignore', windowsHide: true }
     );
     child.unref();
-    setTimeout(() => app.quit(), 700);
+
+    // Release USB worker & embedded HTTP servers immediately so nothing holds file or port locks!
+    setTimeout(() => {
+      try { destroyReusableOffscreenWin(); } catch (_) {}
+      try { killUsbPrintWorker(); } catch (_) {}
+      try { embeddedServers.forEach((s) => { try { s.close(); } catch (_) {} }); } catch (_) {}
+      app.quit();
+      setTimeout(() => process.exit(0), 1200);
+    }, 500);
     return { ok: true };
   } catch (err) {
     lastUpdateState.downloading = false;
@@ -2217,8 +2451,10 @@ function buildUpdaterHtml() {
     input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #4a3d36;background:#14100e;color:#fff;font-size:13px;}
     .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
     button{padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-size:13px;}
-    .btn-save{background:#10b981;color:#052e16;} .btn-chk{background:#0284c7;color:#fff;} .btn-dl{background:#f59e0b;color:#1c1917;}
+    .btn-save{background:#10b981;color:#052e16;} .btn-chk{background:#0284c7;color:#fff;} .btn-dl{background:#f59e0b;color:#1c1917;} .btn-html{background:#7c3aed;color:#fff;}
     .box{margin-top:14px;padding:12px;border-radius:10px;background:#120f0d;border:1px solid #362d28;font-size:13px;line-height:1.5;}
+    .prog-wrap{display:none;margin-top:10px;height:10px;border-radius:99px;background:#2e2622;overflow:hidden;}
+    .prog-bar{height:100%;width:0%;background:linear-gradient(90deg,#10b981,#f59e0b);transition:width .3s;}
     .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer;}
   </style></head><body><div class="wrap">
     <h1>🔄 អាប់ដេត App ក្នុងកម្មវិធី (In-App Auto-Update)</h1>
@@ -2232,8 +2468,10 @@ function buildUpdaterHtml() {
     <div class="row">
       <button class="btn-save" onclick="saveCfg()">💾 រក្សាទុក</button>
       <button class="btn-chk" onclick="checkNow()">🔍 ពិនិត្យ Update ឥឡូវ</button>
-      <button class="btn-dl" id="btnInstall" style="display:none;" onclick="installNow()">⬇️ ដំឡើង Update ឥឡូវនេះ</button>
+      <button class="btn-html" onclick="syncHtmlNow()">⚡ ទាញកូដ POS ថ្មី (HTML)</button>
+      <button class="btn-dl" id="btnInstall" style="display:none;" onclick="installNow()">⬇️ ដំឡើង .exe ថ្មីឥឡូវនេះ</button>
     </div>
+    <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
     <div class="box" id="statusBox">កំពុងផ្ទុក...</div>
   </div><script>
     let pollId = null;
@@ -2252,11 +2490,30 @@ function buildUpdaterHtml() {
     }
     function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     function renderStatus(st){
+      const modeLbl = st.isPortable ? 'Portable (.exe)' : 'Installed (Setup)';
       document.getElementById('statusBox').innerHTML =
-        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + esc(st.currentVersion || '3.10.4') + '<br>' +
+        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + esc(st.currentVersion || '3.10.5') + ' (' + esc(modeLbl) + ')' +
+        (st.latestHtmlVersion ? ' • <b>POS UI៖</b> ' + esc(st.latestHtmlVersion) : '') + '<br>' +
         (st.latestVersion ? '<b>កំណែថ្មីលើ GitHub៖</b> ' + esc(st.latestVersion) + '<br>' : '') +
         '<b>ស្ថានភាព៖</b> ' + esc(st.statusText || 'រួចរាល់');
-      document.getElementById('btnInstall').style.display = st.updateAvailable ? 'inline-block' : 'none';
+      const btnInst = document.getElementById('btnInstall');
+      btnInst.style.display = st.updateAvailable ? 'inline-block' : 'none';
+      btnInst.disabled = Boolean(st.downloading);
+      const pw = document.getElementById('progWrap');
+      const pb = document.getElementById('progBar');
+      if (st.downloading && Number(st.progress) > 0) {
+        pw.style.display = 'block';
+        pb.style.width = Math.min(100, Number(st.progress) || 0) + '%';
+      } else {
+        pw.style.display = 'none';
+      }
+    }
+    async function syncHtmlNow(){
+      document.getElementById('statusBox').textContent = '⚡ កំពុងទាញកូដ POS ថ្មីពី GitHub...';
+      const r = await fetch('/update/sync-html', { method:'POST' }).then(x=>x.json()).catch(()=>({ok:false}));
+      document.getElementById('statusBox').innerHTML = r && r.updated
+        ? '✅ បានទាញកូដ POS ថ្មី (' + esc(r.latestHtmlVersion || 'Live') + ') និងផ្ទុកទំព័រ POS ឡើងវិញរួចរាល់!'
+        : '✅ កូដ POS របស់អ្នកជាកំណែថ្មីបំផុតហើយ (' + esc((r && r.latestHtmlVersion) || 'ចុងក្រោយ') + ')!';
     }
     async function saveCfg(){
       const payload = {
@@ -2498,6 +2755,10 @@ function createRequestHandler() {
     if (req.method === 'POST' && lowerPath === '/update/check') {
       const st = await checkForAppUpdate(true);
       return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify(st), cfg);
+    }
+    if (req.method === 'POST' && lowerPath === '/update/sync-html') {
+      const r = await syncPosHtmlFromGitHub(cfg, true);
+      return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true, ...r }), cfg);
     }
     if (req.method === 'POST' && lowerPath === '/update/install') {
       const r = await downloadAndInstallUpdate();
@@ -2831,6 +3092,7 @@ function startEmbeddedServer() {
         const fallback = http.createServer(handler);
         fallback.listen(0, '127.0.0.1', () => {
           activePort = fallback.address().port;
+          embeddedServers.push(fallback);
           resolve(activePort);
         });
       } else {
@@ -2840,10 +3102,11 @@ function startEmbeddedServer() {
 
     serverV4.listen(PREFERRED_PORT, '127.0.0.1', () => {
       activePort = PREFERRED_PORT;
+      embeddedServers.push(serverV4);
       try {
         const serverV6 = http.createServer(handler);
         serverV6.on('error', () => {});
-        serverV6.listen(PREFERRED_PORT, '::1');
+        serverV6.listen(PREFERRED_PORT, '::1', () => embeddedServers.push(serverV6));
       } catch (_) {}
       resolve(activePort);
     });
@@ -3040,6 +3303,7 @@ if (!gotLock) {
     const found = findLocalWebApp();
     detectedWebRoot = found.root;
     detectedEntryFile = found.entry;
+    pruneStalePosCache();
     await startEmbeddedServer();
     createMainWindow();
     setTimeout(() => { ensureUsbPrintWorker().catch(() => {}); }, 2000);
