@@ -1,5 +1,5 @@
 /**
- * WuKong POS Desktop App - All-in-One main.js (v3.10.5)
+ * WuKong POS Desktop App - All-in-One main.js (v3.11.0 + Official electron-updater)
  * Drop directly into: desktop-app/main.js (Zero extra npm packages required!)
  *
  * Included Features & v3.10.0 Hardening:
@@ -20,6 +20,18 @@ const crypto = require('crypto');
 const path = require('path');
 const os = require('os');
 const net = require('net');
+let nativeAutoUpdater = null;
+try {
+  const eu = require('electron-updater');
+  if (eu && eu.autoUpdater) {
+    nativeAutoUpdater = eu.autoUpdater;
+    nativeAutoUpdater.autoDownload = false;
+    nativeAutoUpdater.autoInstallOnAppQuit = true;
+    nativeAutoUpdater.allowPrerelease = false;
+  }
+} catch (_) {
+  nativeAutoUpdater = null;
+}
 
 // Global crash shields: prevent any stray async error from popping up a blocking Windows modal during rush hour!
 process.on('uncaughtException', (err) => {
@@ -40,7 +52,7 @@ process.on('unhandledRejection', (reason) => {
 // Allow HTTPS pages (GitHub Pages) to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.10.5';
+const APP_ENGINE_VERSION = '3.11.0';
 const DEFAULT_GITHUB_REPO = 'sings6912-debug/restaurant-pos-menu';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
@@ -104,6 +116,7 @@ let lastUpdateState = {
   downloadApiUrl: '',
   downloadAssetName: '',
   isPortable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+  updaterEngine: (nativeAutoUpdater && !process.env.PORTABLE_EXECUTABLE_FILE) ? 'electron-updater' : 'github-direct',
   htmlUpdated: false,
   latestHtmlVersion: '',
   releaseUrl: '',
@@ -553,11 +566,51 @@ async function syncPosHtmlFromGitHub(cfg, forceImmediateReload = false) {
   }
 }
 
+let nativeUpdaterWired = false;
+function wireNativeAutoUpdater() {
+  if (!nativeAutoUpdater || nativeUpdaterWired) return;
+  nativeUpdaterWired = true;
+  try {
+    nativeAutoUpdater.on('checking-for-update', () => {
+      lastUpdateState.checking = true;
+      lastUpdateState.statusText = 'កំពុងពិនិត្យកំណែថ្មីពី GitHub (electron-updater)...';
+    });
+    nativeAutoUpdater.on('update-available', (info) => {
+      lastUpdateState.checking = false;
+      const ver = info && info.version ? String(info.version).trim() : '';
+      lastUpdateState.latestVersion = ver ? ('v' + ver.replace(/^v/i, '')) : lastUpdateState.latestVersion;
+      lastUpdateState.updateAvailable = true;
+      lastUpdateState.statusText = `មានកំណែ App ថ្មី ${lastUpdateState.latestVersion} (បច្ចុប្បន្ន v${getCurrentVersion()})!`;
+    });
+    nativeAutoUpdater.on('update-not-available', () => {
+      lastUpdateState.checking = false;
+      lastUpdateState.updateAvailable = false;
+      lastUpdateState.statusText = `App របស់អ្នកជាកំណែថ្មីបំផុតហើយ (v${getCurrentVersion()})`;
+    });
+    nativeAutoUpdater.on('download-progress', (prog) => {
+      lastUpdateState.downloading = true;
+      const pct = Math.min(100, Math.max(1, Math.round(Number(prog && prog.percent) || 0)));
+      lastUpdateState.progress = pct;
+      lastUpdateState.statusText = `កំពុងទាញយក Update ផ្លូវការ... ${pct}%`;
+    });
+    nativeAutoUpdater.on('error', (err) => {
+      lastUpdateState.checking = false;
+      lastUpdateState.downloading = false;
+      lastUpdateState.statusText = `⚠️ Update warning: ${(err && err.message) ? String(err.message).slice(0, 140) : 'Error'}`;
+    });
+  } catch (_) {}
+}
+
+function canUseNativeUpdater() {
+  return Boolean(nativeAutoUpdater && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE);
+}
+
 async function checkForAppUpdate(silent = true) {
   const cfg = loadConfig();
   const currentVer = getCurrentVersion();
   lastUpdateState.currentVersion = currentVer;
   lastUpdateState.isPortable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
+  lastUpdateState.updaterEngine = canUseNativeUpdater() ? 'electron-updater' : 'github-direct';
 
   const repo = String(cfg.githubRepo || detectGithubRepoFromPackage()).trim();
   if (!repo || !repo.includes('/')) {
@@ -570,41 +623,82 @@ async function checkForAppUpdate(silent = true) {
   lastUpdateState.statusText = 'កំពុងពិនិត្យកំណែថ្មីពី GitHub...';
 
   try {
-    // 1. Await Live POS HTML/JS sync (bounded to 10s) so manual check reports HTML updates immediately!
+    // 1. Await Live POS HTML/JS sync (bounded to 10s) so UI updates live without reinstalling .exe
     const htmlRes = await Promise.race([
       syncPosHtmlFromGitHub(cfg, false).catch(() => ({ updated: false, latestHtmlVersion: '' })),
       new Promise((r) => setTimeout(() => r({ updated: false, latestHtmlVersion: '' }), 10000))
     ]);
 
-    // 2. Check GitHub Releases for newer Windows .exe (Setup OR Portable matching how app is running)
-    const rel = await httpsGetJson(`https://api.github.com/repos/${repo}/releases/latest`, cfg.githubToken || '');
-    const latestTag = String(rel.tag_name || rel.name || '').trim();
-    const assets = Array.isArray(rel.assets) ? rel.assets : [];
-    const setupAsset = assets.find((a) => /setup.*\.exe$/i.test(a.name || ''));
-    const portableAsset = assets.find((a) => /portable.*\.exe$/i.test(a.name || ''));
-    const anyExeAsset = assets.find((a) => /\.exe$/i.test(a.name || ''));
-    const chosenAsset = lastUpdateState.isPortable
-      ? (portableAsset || setupAsset || anyExeAsset)
-      : (setupAsset || anyExeAsset);
+    // 2. Try Official electron-updater FIRST on installed Windows Setup app!
+    let nativeHandled = false;
+    if (canUseNativeUpdater()) {
+      wireNativeAutoUpdater();
+      try {
+        const [owner, repoName] = repo.split('/');
+        const feedOpts = { provider: 'github', owner, repo: repoName };
+        if (cfg.githubToken) feedOpts.token = cfg.githubToken;
+        nativeAutoUpdater.setFeedURL(feedOpts);
+        const res = await nativeAutoUpdater.checkForUpdates();
+        const info = res && res.updateInfo;
+        if (info && info.version) {
+          nativeHandled = true;
+          const remoteVer = String(info.version).trim();
+          lastUpdateState.latestVersion = 'v' + remoteVer.replace(/^v/i, '');
+          lastUpdateState.releaseUrl = `https://github.com/${repo}/releases/latest`;
+          lastUpdateState.updateAvailable = isVersionNewer(remoteVer, currentVer);
+          lastUpdateState.checking = false;
+          if (lastUpdateState.updateAvailable) {
+            lastUpdateState.statusText = `✨ មានកំណែ App ថ្មី ${lastUpdateState.latestVersion} (បច្ចុប្បន្ន v${currentVer}) — រួចរាល់សម្រាប់ Update ស្ងាត់!`;
+          } else if (htmlRes && htmlRes.updated) {
+            lastUpdateState.statusText = `✨ បានទាញកូដ POS ថ្មី (${htmlRes.latestHtmlVersion || 'Live'}) រួចរាល់ — ចុច «🔄 Update ឥឡូវ» ឬ F5!`;
+          } else {
+            lastUpdateState.statusText = `App របស់អ្នកជាកំណែថ្មីបំផុតហើយ (v${currentVer}${htmlRes && htmlRes.latestHtmlVersion ? ' • POS ' + htmlRes.latestHtmlVersion : ''})`;
+          }
+        }
+      } catch (_) {
+        nativeHandled = false;
+      }
+    }
 
-    lastUpdateState.latestVersion = latestTag;
-    lastUpdateState.releaseUrl = rel.html_url || `https://github.com/${repo}/releases`;
-    lastUpdateState.releaseNotes = String(rel.body || '').slice(0, 600);
-    lastUpdateState.downloadUrl = chosenAsset ? chosenAsset.browser_download_url : '';
-    lastUpdateState.downloadApiUrl = chosenAsset ? (chosenAsset.url || '') : '';
-    lastUpdateState.downloadAssetName = chosenAsset ? (chosenAsset.name || '') : '';
-    lastUpdateState.updateAvailable = Boolean(chosenAsset && isVersionNewer(latestTag, currentVer));
-    lastUpdateState.checking = false;
+    // 3. Fallback to GitHub Releases API (for Portable .exe OR older releases without latest.yml)
+    if (!nativeHandled) {
+      const rel = await httpsGetJson(`https://api.github.com/repos/${repo}/releases/latest`, cfg.githubToken || '');
+      const latestTag = String(rel.tag_name || rel.name || '').trim();
+      const assets = Array.isArray(rel.assets) ? rel.assets : [];
+      const setupAsset = assets.find((a) => /setup.*\.exe$/i.test(a.name || ''));
+      const portableAsset = assets.find((a) => /portable.*\.exe$/i.test(a.name || ''));
+      const anyExeAsset = assets.find((a) => /\.exe$/i.test(a.name || ''));
+      const chosenAsset = lastUpdateState.isPortable
+        ? (portableAsset || setupAsset || anyExeAsset)
+        : (setupAsset || anyExeAsset);
+
+      lastUpdateState.latestVersion = latestTag;
+      lastUpdateState.releaseUrl = rel.html_url || `https://github.com/${repo}/releases`;
+      lastUpdateState.releaseNotes = String(rel.body || '').slice(0, 600);
+      lastUpdateState.downloadUrl = chosenAsset ? chosenAsset.browser_download_url : '';
+      lastUpdateState.downloadApiUrl = chosenAsset ? (chosenAsset.url || '') : '';
+      lastUpdateState.downloadAssetName = chosenAsset ? (chosenAsset.name || '') : '';
+      lastUpdateState.updateAvailable = Boolean(chosenAsset && isVersionNewer(latestTag, currentVer));
+      lastUpdateState.checking = false;
+      lastUpdateState.updaterEngine = 'github-direct';
+
+      if (lastUpdateState.updateAvailable) {
+        lastUpdateState.statusText = `មានកំណែ App ថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})!`;
+      } else if (htmlRes && htmlRes.updated) {
+        lastUpdateState.statusText = `✨ បានទាញកូដ POS ថ្មី (${htmlRes.latestHtmlVersion || 'Live'}) រួចរាល់ — សូមចុច «🔄 Update ឥឡូវ» ឬ F5!`;
+      } else {
+        lastUpdateState.statusText = `App របស់អ្នកជាកំណែថ្មីបំផុតហើយ (v${currentVer}${htmlRes && htmlRes.latestHtmlVersion ? ' • POS ' + htmlRes.latestHtmlVersion : ''})`;
+      }
+    }
 
     if (lastUpdateState.updateAvailable) {
-      lastUpdateState.statusText = `មានកំណែ App ថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})!`;
       if (cfg.autoInstallExe && inFlightPrintCount === 0) {
         await downloadAndInstallUpdate();
       } else if (!silent && mainWindow && !mainWindow.isDestroyed()) {
         const ans = await dialog.showMessageBox(mainWindow, {
           type: 'info',
           title: 'មានកំណែ WuKong POS ថ្មី!',
-          message: `រកឃើញកំណែថ្មី ${latestTag} (បច្ចុប្បន្ន v${currentVer})`,
+          message: `រកឃើញកំណែថ្មី ${lastUpdateState.latestVersion} (បច្ចុប្បន្ន v${currentVer})`,
           detail: 'តើអ្នកចង់ទាញយក និងដំឡើង Update ក្នុង App ឥឡូវនេះទេ? (បើកំពុងមានភ្ញៀវ សូមចុច «ពេលក្រោយ»)',
           buttons: ['⬇️ Update ឥឡូវនេះ', 'ពេលក្រោយ'],
           defaultId: 1
@@ -613,10 +707,6 @@ async function checkForAppUpdate(silent = true) {
           await downloadAndInstallUpdate();
         }
       }
-    } else if (htmlRes && htmlRes.updated) {
-      lastUpdateState.statusText = `✨ បានទាញកូដ POS ថ្មី (${htmlRes.latestHtmlVersion || 'Live'}) រួចរាល់ — សូមចុច «🔄 Update ឥឡូវ» ឬ F5!`;
-    } else {
-      lastUpdateState.statusText = `App របស់អ្នកជាកំណែថ្មីបំផុតហើយ (v${currentVer}${htmlRes && htmlRes.latestHtmlVersion ? ' • POS ' + htmlRes.latestHtmlVersion : ''})`;
     }
   } catch (err) {
     lastUpdateState.checking = false;
@@ -626,13 +716,48 @@ async function checkForAppUpdate(silent = true) {
 }
 
 async function downloadAndInstallUpdate() {
+  if (lastUpdateState.downloading) return { ok: true, status: 'កំពុងទាញយក...' };
+  const cfg = loadConfig();
+
+  // PATH A: Official electron-updater (100% native silent NSIS update + SHA-512 verify + auto-relaunch!)
+  if (canUseNativeUpdater() && lastUpdateState.updaterEngine === 'electron-updater') {
+    wireNativeAutoUpdater();
+    lastUpdateState.downloading = true;
+    lastUpdateState.progress = 1;
+    lastUpdateState.statusText = 'កំពុងទាញយក Update ផ្លូវការ (electron-updater)...';
+    try {
+      await nativeAutoUpdater.downloadUpdate();
+      const waitStart = Date.now();
+      while (inFlightPrintCount > 0 && (Date.now() - waitStart) < 10000) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      lastUpdateState.downloading = false;
+      lastUpdateState.progress = 100;
+      lastUpdateState.statusText = 'ទាញយករួចរាល់ — កំពុងដំឡើងកំណែថ្មីស្ងាត់ៗ និងបើក App ឡើងវិញអូតូ...';
+      setTimeout(() => {
+        try { destroyReusableOffscreenWin(); } catch (_) {}
+        try { killUsbPrintWorker(); } catch (_) {}
+        try { embeddedServers.forEach((s) => { try { s.close(); } catch (_) {} }); } catch (_) {}
+        // isSilent=true (no wizard clicks), isForceRunAfter=true (auto-relaunch new version!)
+        nativeAutoUpdater.quitAndInstall(true, true);
+      }, 600);
+      return { ok: true, engine: 'electron-updater' };
+    } catch (nativeErr) {
+      lastUpdateState.downloading = false;
+      if (!lastUpdateState.downloadUrl && !lastUpdateState.downloadApiUrl) {
+        lastUpdateState.statusText = `ទាញយកបរាជ័យ: ${nativeErr.message || 'Unknown error'}`;
+        return { ok: false, error: nativeErr.message || 'Native update failed' };
+      }
+      // Fall through to direct GitHub fallback if downloadUrl is available
+    }
+  }
+
+  // PATH B: Direct GitHub Releases Fallback (Portable .exe self-overwrite OR legacy release without latest.yml)
   if (!lastUpdateState.downloadUrl && !lastUpdateState.downloadApiUrl) {
     if (lastUpdateState.releaseUrl) shell.openExternal(lastUpdateState.releaseUrl);
     return { ok: false, error: 'គ្មាន Link .exe ក្នុង GitHub Release ទេ' };
   }
-  if (lastUpdateState.downloading) return { ok: true, status: 'កំពុងទាញយក...' };
 
-  const cfg = loadConfig();
   lastUpdateState.downloading = true;
   lastUpdateState.progress = 1;
   lastUpdateState.statusText = 'កំពុងទាញយកឯកសារ .exe ថ្មី...';
@@ -658,14 +783,12 @@ async function downloadAndInstallUpdate() {
       usePrivateApi ? 'application/octet-stream' : ''
     );
 
-    // Sanity check: real Electron installer/portable exe is always > 5 MB
     const st = fs.statSync(destExe);
     if (!st || st.size < 5 * 1024 * 1024) {
       try { fs.unlinkSync(destExe); } catch (_) {}
       throw new Error('ឯកសារទាញយកមិនពេញលេញ (ទំហំតូចខុសប្រក្រតី) — សូមសាកល្បងម្ដងទៀត!');
     }
 
-    // Wait briefly if any receipt is actively printing (max 10s) so we never cut a receipt in half!
     const waitStart = Date.now();
     while (inFlightPrintCount > 0 && (Date.now() - waitStart) < 10000) {
       await new Promise((r) => setTimeout(r, 300));
@@ -682,7 +805,6 @@ async function downloadAndInstallUpdate() {
 
     let psScript = '';
     if (portableHostExe && isPortableAsset) {
-      // PORTABLE SELF-UPDATE: wait for exit, overwrite Portable .exe directly, then relaunch!
       psScript = `$ErrorActionPreference = 'SilentlyContinue'
 $parentPid = ${parentPid}
 $newExe = '${escPs(destExe)}'
@@ -703,18 +825,12 @@ for ($r = 0; $r -lt 8; $r++) {
     Start-Sleep -Milliseconds 900
   }
 }
-if ($copied) {
-  Start-Process -FilePath $targetExe
-} else {
-  Start-Process -FilePath $newExe
-}
+if ($copied) { Start-Process -FilePath $targetExe } else { Start-Process -FilePath $newExe }
 Start-Sleep -Seconds 2
 Remove-Item -LiteralPath $newExe -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
 `;
     } else {
-      // NSIS SETUP INSTALLER: wait for complete exit, force-free file locks, pass unquoted /D= to NSIS,
-      // elevate if in Program Files, and fall back to interactive installer if silent /S fails!
       const isStandardInstall = !portableHostExe && /wukong/i.test(installDir);
       const needsAdmin = /\\program files/i.test(installDir);
       psScript = `$ErrorActionPreference = 'SilentlyContinue'
@@ -724,7 +840,6 @@ $curExe = '${escPs(curExe)}'
 $installDir = '${escPs(isStandardInstall ? installDir : '')}'
 $needsAdmin = ${needsAdmin ? '$true' : '$false'}
 
-# 1. Wait for main Electron process and all child processes to fully exit (unlocks .exe & .asar!)
 for ($i = 0; $i -lt 25; $i++) {
   if (-not (Get-Process -Id $parentPid -ErrorAction SilentlyContinue)) { break }
   Start-Sleep -Milliseconds 350
@@ -732,13 +847,11 @@ for ($i = 0; $i -lt 25; $i++) {
 Get-Process -Name 'WuKong POS 2-in-1' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 900
 
-# 2. Record previous executable timestamp so we can verify NSIS truly updated it
 $prevWrite = $null
 if ($curExe -and (Test-Path -LiteralPath $curExe)) {
   $prevWrite = (Get-Item -LiteralPath $curExe).LastWriteTimeUtc
 }
 
-# 3. Run NSIS silent install (NSIS requires /D=<dir> unquoted as the very last parameter!)
 $argStr = if ($installDir) { "/S /D=$installDir" } else { "/S" }
 $exitCode = -1
 try {
@@ -748,13 +861,10 @@ try {
     $p = Start-Process -FilePath $installer -ArgumentList $argStr -PassThru -Wait
   }
   if ($p) { $exitCode = $p.ExitCode }
-} catch {
-  $exitCode = -1
-}
+} catch { $exitCode = -1 }
 
 Start-Sleep -Milliseconds 1200
 
-# 4. Find installed executable (prefer newly installed Setup location over old Portable!)
 $cands = @()
 if ($installDir) { $cands += (Join-Path $installDir 'WuKong POS 2-in-1.exe') }
 $cands += "$env:LOCALAPPDATA\\Programs\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe"
@@ -766,23 +876,19 @@ foreach ($c in $cands) {
   if ($c -and (Test-Path -LiteralPath $c)) { $launchExe = $c; break }
 }
 
-# 5. If silent install returned error OR did not actually update the target .exe, open visible Setup Wizard!
 $didUpdate = ($exitCode -eq 0)
 if ($didUpdate -and $prevWrite -and $launchExe -eq $curExe -and (Test-Path -LiteralPath $launchExe)) {
   $newWrite = (Get-Item -LiteralPath $launchExe).LastWriteTimeUtc
   if ($newWrite -le $prevWrite) { $didUpdate = $false }
 }
 if (-not $didUpdate) {
-  try {
-    $p2 = Start-Process -FilePath $installer -PassThru -Wait
-  } catch {}
+  try { $p2 = Start-Process -FilePath $installer -PassThru -Wait } catch {}
   Start-Sleep -Milliseconds 900
   foreach ($c in $cands) {
     if ($c -and (Test-Path -LiteralPath $c)) { $launchExe = $c; break }
   }
 }
 
-# 6. Relaunch updated WuKong POS cleanly
 if ($launchExe -and (Test-Path -LiteralPath $launchExe)) {
   Start-Process -FilePath $launchExe
 }
@@ -801,7 +907,6 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
     );
     child.unref();
 
-    // Release USB worker & embedded HTTP servers immediately so nothing holds file or port locks!
     setTimeout(() => {
       try { destroyReusableOffscreenWin(); } catch (_) {}
       try { killUsbPrintWorker(); } catch (_) {}
@@ -809,7 +914,7 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
       app.quit();
       setTimeout(() => process.exit(0), 1200);
     }, 500);
-    return { ok: true };
+    return { ok: true, engine: 'github-direct' };
   } catch (err) {
     lastUpdateState.downloading = false;
     lastUpdateState.statusText = `ទាញយកបរាជ័យ: ${err.message}`;
@@ -2490,9 +2595,9 @@ function buildUpdaterHtml() {
     }
     function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     function renderStatus(st){
-      const modeLbl = st.isPortable ? 'Portable (.exe)' : 'Installed (Setup)';
+      const modeLbl = st.isPortable ? 'Portable (.exe)' : (st.updaterEngine === 'electron-updater' ? 'Setup • electron-updater ✓' : 'Installed (Setup)');
       document.getElementById('statusBox').innerHTML =
-        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + esc(st.currentVersion || '3.10.5') + ' (' + esc(modeLbl) + ')' +
+        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + esc(st.currentVersion || '3.11.0') + ' (' + esc(modeLbl) + ')' +
         (st.latestHtmlVersion ? ' • <b>POS UI៖</b> ' + esc(st.latestHtmlVersion) : '') + '<br>' +
         (st.latestVersion ? '<b>កំណែថ្មីលើ GitHub៖</b> ' + esc(st.latestVersion) + '<br>' : '') +
         '<b>ស្ថានភាព៖</b> ' + esc(st.statusText || 'រួចរាល់');
