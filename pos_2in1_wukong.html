@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v91</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v94</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -690,6 +690,7 @@
             </button>
             <div class="bg-bgCard p-1 rounded-xl border border-white/10 flex text-xs">
               <button onclick="setDashFilter('today')" data-df="today" class="df-btn px-3 py-1.5 rounded-lg font-medium">ថ្ងៃនេះ</button>
+              <button onclick="setDashFilter('yesterday')" data-df="yesterday" class="df-btn px-3 py-1.5 rounded-lg font-medium">ម្សិលមិញ</button>
               <button onclick="setDashFilter('month')" data-df="month" class="df-btn px-3 py-1.5 rounded-lg font-medium">ខែនេះ</button>
               <button onclick="setDashFilter('all')" data-df="all" class="df-btn px-3 py-1.5 rounded-lg font-medium">៣៥ ថ្ងៃ / ទាំងអស់</button>
             </div>
@@ -988,8 +989,8 @@
             <p class="text-xs text-cream/60">កត់ត្រាស្វ័យប្រវត្តិ និង Sync ឡើង Cloud • <span class="text-red-300 font-bold">🔒 Read-Only (មិនអាចលុបប្រវត្តិភស្តុតាងចោលបានទេ)</span></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="syncWuKongCloudData(true)" class="px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/35 text-sky-300 text-xs font-bold hover:bg-white/10 transition">
-              ☁️ ទាញប្រវត្តិពី Cloud
+            <button type="button" onclick="syncAuditLogsBothWays()" class="px-3 py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-extrabold hover:bg-sky-500/30 transition">
+              ☁️ Sync ប្រវត្តិ (ឡើង &amp; ទាញ Cloud)
             </button>
             <button type="button" onclick="exportAuditLogsCSV()" class="px-3 py-2 rounded-xl bg-bgPanel border border-emerald-400/35 text-emerald-300 text-xs font-bold hover:bg-white/10 transition">
               📥 Export Excel (.csv)
@@ -1033,6 +1034,7 @@
             </div>
             <div class="bg-bgPanel p-1 rounded-xl border border-white/10 flex text-xs">
               <button type="button" onclick="setAuditDateFilter('today')" data-adf="today" class="adf-btn px-2.5 py-1 rounded-lg font-bold">ថ្ងៃនេះ</button>
+              <button type="button" onclick="setAuditDateFilter('yesterday')" data-adf="yesterday" class="adf-btn px-2.5 py-1 rounded-lg font-medium">ម្សិលមិញ</button>
               <button type="button" onclick="setAuditDateFilter('7d')" data-adf="7d" class="adf-btn px-2.5 py-1 rounded-lg font-medium">៧ ថ្ងៃ</button>
               <button type="button" onclick="setAuditDateFilter('month')" data-adf="month" class="adf-btn px-2.5 py-1 rounded-lg font-medium">ខែនេះ</button>
               <button type="button" onclick="setAuditDateFilter('all')" data-adf="all" class="adf-btn px-2.5 py-1 rounded-lg font-medium">ទាំងអស់</button>
@@ -2718,7 +2720,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 91;
+    const APP_VERSION_NUM = 94;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2906,7 +2908,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=91', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=94', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3010,6 +3012,12 @@
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
+    }
+
+    function getOffsetLocalIsoDate(daysOffset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(daysOffset || 0));
+      return getLocalIsoDate(d);
     }
 
     function notifyOwnerTelegramSilent(message) {
@@ -3325,6 +3333,9 @@
       toggleSidebar(false);
       updateDesktopReopenBar();
       renderAll();
+      if (tab === 'audit' && sb && navigator.onLine && typeof pullOpenTablesFromCloud === 'function') {
+        pullOpenTablesFromCloud(true);
+      }
     }
 
     function handleRoleToggle() {
@@ -4120,8 +4131,22 @@
         }).then((res) => Boolean(res && res.ok));
       };
       if (immediate) return runPush();
-      auditMirrorTimer = setTimeout(runPush, isVoidPriority ? 1200 : 4000);
+      auditMirrorTimer = setTimeout(runPush, isVoidPriority ? 500 : 2500);
       return Promise.resolve(true);
+    }
+
+    async function syncAuditLogsBothWays() {
+      if (!sb || !navigator.onLine) {
+        showToast('🔴 មិនមានអ៊ីនធឺណិតសម្រាប់ Sync ប្រវត្តិទេ!', 'error');
+        return;
+      }
+      showToast('⏳ កំពុង Sync ប្រវត្តិកែ-លុប (រុញឡើង Cloud + ទាញពី Cloud)...', 'info');
+      if (Array.isArray(state.auditLogs) && state.auditLogs.length > 0) {
+        await scheduleMirrorAuditLogsToBranchStore(true, true);
+      }
+      await syncWuKongCloudData(true);
+      if (typeof renderAuditLogView === 'function') renderAuditLogView();
+      showToast(`✅ Sync ប្រវត្តិជោគជ័យ (${(state.auditLogs || []).length} ប្រតិបត្តិការ) — ឧបករណ៍ផ្សេងអាចមើលឃើញដូចគ្នា!`, 'success');
     }
 
     function pushSingleAuditLogCloud(entry) {
@@ -4144,8 +4169,7 @@
       'ភ្ញៀវដូរមុខម្ហូប',
       'ភ្ញៀវលុបចោល',
       'អស់ស្តុក / យូរពេក',
-      'ធ្វើខុស / ខុសកម្រិតហឹរ',
-      '🧪 តេស្តប្រព័ន្ធ (Test)'
+      'ធ្វើខុស / ខុសកម្រិតហឹរ'
     ];
     window.VOID_REASON_PRESETS = VOID_REASON_PRESETS;
 
@@ -4159,12 +4183,16 @@
       return Math.max(0, Math.floor((Date.now() - earliest) / 60000));
     }
 
+    function isTestKeywordText(str) {
+      return /(?:តេស្ត|(?:^|[^a-zA-Z])test(?:\d*)(?:$|[^a-zA-Z]))/i.test(String(str || ''));
+    }
+
     function countTodayKitchenVoids() {
       const todayIso = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate() : new Date().toISOString().slice(0, 10);
       return (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(lg => {
         if (!lg || String(lg.category || '').toUpperCase() !== 'VOID') return false;
         if (!lg.afterKitchen && !lg.afterBillPrinted) return false;
-        if (/តេស្ត|\btest\b/i.test(String(lg.reason || ''))) return false;
+        if (isTestKeywordText(lg.reason) || isTestKeywordText(lg.target)) return false;
         const d = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(lg.date || lg.timestamp) : String(lg.date || '').slice(0, 10);
         return d === todayIso;
       }).length;
@@ -4172,8 +4200,9 @@
 
     function evaluateVoidFraudRisk(opts) {
       const cleanReason = String((opts && opts.reason) || '').trim();
-      const isTest = /តេស្ត|\btest\b/i.test(cleanReason);
-      // Never spam Telegram for Test runs (still saved silently in Audit Log)
+      const cleanTable = String((opts && opts.tableName) || '').trim();
+      const isTest = isTestKeywordText(cleanReason) || isTestKeywordText(cleanTable);
+      // Only skip Telegram when manually typed "test/តេស្ត" OR when table is a Test table (still saved in Audit Log)
       if (isTest) return { shouldSend: false, riskLevel: 'TEST', riskLabel: 'តេស្តប្រព័ន្ធ' };
 
       const isPaidInvoice = Boolean(opts && opts.isPaidInvoice);
@@ -8051,15 +8080,26 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
       (Array.isArray(state.auditLogs) ? state.auditLogs : []).forEach(a => {
         if (a && a.id) audById.set(String(a.id), a);
       });
-      const mirrorArr = (storeRes && storeRes.data && storeRes.data.sys_settings && Array.isArray(storeRes.data.sys_settings.auditLogs2in1))
+      const hasStoreSnapshot = Boolean(storeRes && !storeRes.error && storeRes.data && storeRes.data.sys_settings);
+      const mirrorArr = (hasStoreSnapshot && Array.isArray(storeRes.data.sys_settings.auditLogs2in1))
         ? storeRes.data.sys_settings.auditLogs2in1
         : [];
+      const cloudAudIds = new Set(mirrorArr.filter(a => a && a.id).map(a => String(a.id)));
       mirrorArr.forEach(a => {
         if (a && a.id && !audById.has(String(a.id))) audById.set(String(a.id), a);
       });
       state.auditLogs = Array.from(audById.values())
         .sort((a, b) => (Number(b.timestamp) || new Date(b.date).getTime() || 0) - (Number(a.timestamp) || new Date(a.date).getTime() || 0))
         .slice(0, 500);
+
+      // 2-Way Audit Sync: if this device (e.g. Shop PC) has local audit logs missing on Cloud, push them up so ALL devices see them!
+      if (hasStoreSnapshot && typeof scheduleMirrorAuditLogsToBranchStore === 'function' && typeof prioritizeAuditLogsForCloud === 'function') {
+        const prioritizedLocal = prioritizeAuditLogsForCloud(state.auditLogs);
+        const missingOnCloud = prioritizedLocal.some(a => a && a.id && !cloudAudIds.has(String(a.id)));
+        if (missingOnCloud) {
+          scheduleMirrorAuditLogsToBranchStore(Boolean(notify), true);
+        }
+      }
     }
 
     saveState(false);
@@ -10893,7 +10933,7 @@ function setDashFilter(f) {
   ui.dashFilter = f;
   ui.dashInvoicesLimit = 50;
   renderDashboard();
-  if ((f === 'month' || f === 'all') && ui.cloudHistoryScopeLoaded !== 'full' && sb && navigator.onLine) {
+  if ((f === 'yesterday' || f === 'month' || f === 'all') && ui.cloudHistoryScopeLoaded !== 'full' && sb && navigator.onLine) {
     syncWuKongCloudData(false, 'full');
   }
 }
@@ -10904,6 +10944,7 @@ function filterByDate(isoDate) {
   const todayStr = getLocalIsoDate();
   if (!targetStr) return false;
   if (ui.dashFilter === 'today') return targetStr === todayStr;
+  if (ui.dashFilter === 'yesterday') return targetStr === getOffsetLocalIsoDate(-1);
   if (ui.dashFilter === 'month') return targetStr.slice(0, 7) === todayStr.slice(0, 7);
   return true;
 }
@@ -11065,7 +11106,10 @@ function renderDashboard() {
 
 function isTestAuditEntry(a) {
   if (!a) return false;
-  return /តេស្ត|\btest\b/i.test(String(a.reason || '') + ' ' + String(a.target || ''));
+  const check = typeof isTestKeywordText === 'function'
+    ? isTestKeywordText
+    : (s) => /(?:តេស្ត|(?:^|[^a-zA-Z])test(?:\d*)(?:$|[^a-zA-Z]))/i.test(String(s || ''));
+  return check(a.reason) || check(a.target);
 }
 
 function computeTodayAuditSummary() {
@@ -11160,6 +11204,7 @@ function filterAuditByDate(isoDate) {
   const todayStr = getLocalIsoDate();
   if (!targetStr) return false;
   if (mode === 'today') return targetStr === todayStr;
+  if (mode === 'yesterday') return targetStr === getOffsetLocalIsoDate(-1);
   if (mode === 'month') return targetStr.slice(0, 7) === todayStr.slice(0, 7);
   if (mode === '7d') {
     const cut = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -14611,7 +14656,7 @@ function importBackupJSON(e) {
     let enteredPin = '';
     let selectedReason = '';
     const reasonPresets = Array.isArray(window.VOID_REASON_PRESETS) ? window.VOID_REASON_PRESETS : [
-      'ចុចច្រឡំមី / ចំនួន', 'ភ្ញៀវដូរមុខម្ហូប', 'ភ្ញៀវលុបចោល', 'អស់ស្តុក / យូរពេក', 'ធ្វើខុស / ខុសកម្រិតហឹរ', '🧪 តេស្តប្រព័ន្ធ (Test)'
+      'ចុចច្រឡំមី / ចំនួន', 'ភ្ញៀវដូរមុខម្ហូប', 'ភ្ញៀវលុបចោល', 'អស់ស្តុក / យូរពេក', 'ធ្វើខុស / ខុសកម្រិតហឹរ'
     ];
 
     function render() {
@@ -15430,6 +15475,9 @@ function importBackupJSON(e) {
     closeOverlayModal();
     const modal = createOverlayModal('📊 របាយការណ៍លក់ & ចំនួនចាន/កែវ (មិនកំណត់ថ្ងៃ • លាក់ដើមទុន/ចំណេញ)', true);
     const today = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate() : new Date().toISOString().slice(0, 10);
+    const yesterday = (typeof getOffsetLocalIsoDate === 'function')
+      ? getOffsetLocalIsoDate(-1)
+      : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     let fromDate = today;
     let toDate = today;
 
@@ -15493,6 +15541,8 @@ function importBackupJSON(e) {
         <div class="space-y-3 text-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button type="button" id="rp-today" class="px-2.5 py-1.5 rounded-lg border font-bold ${fromDate === today && toDate === today ? 'bg-amber-400 text-black border-amber-300' : 'bg-white/10 text-white/85 border-white/15 hover:border-amber-400'}">ថ្ងៃនេះ</button>
+              <button type="button" id="rp-yesterday" class="px-2.5 py-1.5 rounded-lg border font-bold ${fromDate === yesterday && toDate === yesterday ? 'bg-amber-400 text-black border-amber-300' : 'bg-white/10 text-white/85 border-white/15 hover:border-amber-400'}">ម្សិលមិញ</button>
               <span>ពីថ្ងៃ៖</span><input id="rp-from" type="date" value="${fromDate}" class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white" />
               <span>ដល់ថ្ងៃ៖</span><input id="rp-to" type="date" value="${toDate}" class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white" />
               <button type="button" id="rp-apply" class="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold">🔍 មើល</button>
@@ -15538,15 +15588,20 @@ function importBackupJSON(e) {
         </div>
       `;
 
-      modal.body.querySelector('#rp-apply').onclick = async function () {
-        fromDate = modal.body.querySelector('#rp-from').value;
-        toDate = modal.body.querySelector('#rp-to').value;
+      async function applyDateRange(fDate, tDate) {
+        fromDate = fDate;
+        toDate = tDate;
         const uObj = getUi();
         if (fromDate && fromDate < today && uObj && uObj.cloudHistoryScopeLoaded !== 'full' && typeof syncWuKongCloudData === 'function' && navigator.onLine) {
           toast('☁️ កំពុងទាញប្រវត្តិលក់ថ្ងៃមុនៗពី Cloud...', 'info');
           await syncWuKongCloudData(false, 'full').catch(function () {});
         }
         render();
+      }
+      modal.body.querySelector('#rp-today').onclick = function () { applyDateRange(today, today); };
+      modal.body.querySelector('#rp-yesterday').onclick = function () { applyDateRange(yesterday, yesterday); };
+      modal.body.querySelector('#rp-apply').onclick = function () {
+        applyDateRange(modal.body.querySelector('#rp-from').value, modal.body.querySelector('#rp-to').value);
       };
       modal.body.querySelector('#rp-xls').onclick = function () {
         const rows = [['ប្រភេទ', 'មុខម្ហូប', 'ចំនួនលក់', 'ចំណូល ($)']];
@@ -15671,7 +15726,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v91'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v94'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>តារាងកត់កម្ម៉ង់ &amp; បញ្ជីប្រចាំថ្ងៃ WuKong (A4 / A5)</title>
+  <title>តារាងកត់កម្ម៉ង់ &amp; បញ្ជីប្រចាំថ្ងៃ WuKong (A4 / A5 / Excel)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -80,6 +80,12 @@
       color: #052e16;
       border-color: #34d399;
     }
+    .toolbar button.excel-btn {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #4ade80;
+    }
+    .toolbar button.excel-btn:hover { background: #15803d; }
     .toolbar button.print-btn {
       background: #e09f3e;
       color: #120f0d;
@@ -94,6 +100,21 @@
       font-size: 11.5px;
       color: #d6c7b2;
       font-weight: 700;
+    }
+    .toast-bar {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 9999;
+      background: #064e3b;
+      color: #ecfdf5;
+      border: 1.5px solid #34d399;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.32);
+      display: none;
     }
     .hidden { display: none !important; }
 
@@ -450,7 +471,7 @@
 
     @media print {
       body { background: #fff; padding: 0; }
-      .toolbar { display: none !important; }
+      .toolbar, .toast-bar { display: none !important; }
       .a4-landscape-sheet, .a4-portrait-sheet {
         box-shadow: none;
         margin: 0;
@@ -465,6 +486,8 @@
   </style>
 </head>
 <body>
+  <div id="toast-bar" class="toast-bar"></div>
+
   <!-- ===== TOP TOOLBAR (HIDDEN WHEN PRINTING) ===== -->
   <div class="toolbar">
     <div class="toolbar-row">
@@ -474,6 +497,7 @@
         <button type="button" id="tab-stock" onclick="switchDocTab('stock')">📦 ១. បញ្ជីស្តុក Hot Pot (តាមផ្នែក)</button>
         <button type="button" id="tab-expense" onclick="switchDocTab('expense')">💰 ២. បញ្ជីចំណាយ &amp; លក់ Hot Pot</button>
         <button type="button" id="tab-both" onclick="switchDocTab('both')">📑 ទាំង ២ សន្លឹក (ស្តុក + ចំណាយ/លក់)</button>
+        <button type="button" class="excel-btn" onclick="exportToExcelXlsx()">📊 Export Excel (.xlsx)</button>
         <button type="button" class="print-btn" onclick="window.print()">🖨️ ព្រីនឥឡូវ</button>
       </div>
     </div>
@@ -498,7 +522,7 @@
         <button type="button" data-dept="SNACK" onclick="setStockDept('SNACK')">🥟 ផ្នែកនំ / គាវ</button>
       </div>
       <div class="btns">
-        <span class="sub-label" style="color:#86efac;">💡 អាចព្រីនទទេសរសេរដៃ ឬវាយលេខលើអេក្រង់ឱ្យបូកអូតូ</span>
+        <span class="sub-label" style="color:#86efac;">💡 អាចព្រីនទទេសរសេរដៃ, វាយលេខលើអេក្រង់, ឬចុច Export ជា Excel (.xlsx)</span>
         <button type="button" class="clear-btn" onclick="clearDailyInputs()">🧹 សម្អាតតួលេខ</button>
       </div>
     </div>
@@ -753,8 +777,8 @@
       <div>
         <div class="df-title" id="stock-sheet-title">តារាងត្រួតពិនិត្យស្តុកប្រចាំថ្ងៃ — ផ្នែក Hot Pot (ស៊ុបស៊ីឈ័ន)</div>
         <div class="df-meta-bar">
-          <div>ហាង៖ <input class="df-meta-input" style="width:170px;" value="WuKong" /></div>
-          <div>ថ្ងៃទី <input class="df-meta-input" style="width:34px;text-align:center;" /> ខែ <input class="df-meta-input" style="width:42px;text-align:center;" /> ឆ្នាំ ២០២<input class="df-meta-input" style="width:24px;text-align:center;" value="៦" /></div>
+          <div>ហាង៖ <input id="st-meta-shop" class="df-meta-input" style="width:170px;" value="WuKong" /></div>
+          <div>ថ្ងៃទី <input id="st-meta-day" class="df-meta-input" style="width:34px;text-align:center;" /> ខែ <input id="st-meta-month" class="df-meta-input" style="width:42px;text-align:center;" /> ឆ្នាំ ២០២<input id="st-meta-year" class="df-meta-input" style="width:24px;text-align:center;" value="៦" /></div>
         </div>
 
         <table class="df-table" id="stock-table">
@@ -776,8 +800,8 @@
       </div>
 
       <div class="df-footer-bar">
-        <div>ហាង៖ <input style="width:130px;" /></div>
-        <div style="flex:1;">ខ្ចីអីវ៉ាន់៖ <input style="width:78%;" /></div>
+        <div>ហាង៖ <input id="st-foot-shop" style="width:130px;" /></div>
+        <div style="flex:1;">ខ្ចីអីវ៉ាន់៖ <input id="st-foot-borrow" style="width:78%;" /></div>
       </div>
     </div>
   </div>
@@ -790,17 +814,17 @@
       <div>
         <div class="df-title">តារាងកត់ត្រាចំណាយ និងសង្ខេបលក់ប្រចាំថ្ងៃ — ផ្នែក Hot Pot (ស៊ុបស៊ីឈ័ន)</div>
         <div class="df-meta-bar">
-          <div>ហាង៖ <input class="df-meta-input" style="width:170px;" value="WuKong" /></div>
-          <div>ថ្ងៃទី <input class="df-meta-input" style="width:34px;text-align:center;" /> ខែ <input class="df-meta-input" style="width:42px;text-align:center;" /> ឆ្នាំ ២០២<input class="df-meta-input" style="width:24px;text-align:center;" value="៦" /></div>
+          <div>ហាង៖ <input id="ex-meta-shop" class="df-meta-input" style="width:170px;" value="WuKong" /></div>
+          <div>ថ្ងៃទី <input id="ex-meta-day" class="df-meta-input" style="width:34px;text-align:center;" /> ខែ <input id="ex-meta-month" class="df-meta-input" style="width:42px;text-align:center;" /> ឆ្នាំ ២០២<input id="ex-meta-year" class="df-meta-input" style="width:24px;text-align:center;" value="៦" /></div>
         </div>
 
         <div class="df-summary-grid">
-          <div class="df-summary-row"><span>ចំណាយលុយខ្មែរ៖</span><input type="text" /><span>៛</span></div>
-          <div class="df-summary-row"><span>លុយខ្មែរលក់បាន៖</span><input type="text" /><span>៛</span></div>
-          <div class="df-summary-row"><span>ចំណាយលុយដុល្លារ៖</span><input type="text" /><span>$</span></div>
-          <div class="df-summary-row"><span>លុយដុល្លារលក់បាន៖</span><input type="text" /><span>$</span></div>
-          <div class="df-summary-row"><span>ចំណាយសរុប៖</span><input type="text" /><span></span></div>
-          <div class="df-summary-row"><span>លុយសរុបលក់បាន៖</span><input type="text" /><span></span></div>
+          <div class="df-summary-row"><span>ចំណាយលុយខ្មែរ៖</span><input id="ex-sum-exp-khr" type="text" /><span>៛</span></div>
+          <div class="df-summary-row"><span>លុយខ្មែរលក់បាន៖</span><input id="ex-sum-sal-khr" type="text" /><span>៛</span></div>
+          <div class="df-summary-row"><span>ចំណាយលុយដុល្លារ៖</span><input id="ex-sum-exp-usd" type="text" /><span>$</span></div>
+          <div class="df-summary-row"><span>លុយដុល្លារលក់បាន៖</span><input id="ex-sum-sal-usd" type="text" /><span>$</span></div>
+          <div class="df-summary-row"><span>ចំណាយសរុប៖</span><input id="ex-sum-exp-tot" type="text" /><span></span></div>
+          <div class="df-summary-row"><span>លុយសរុបលក់បាន៖</span><input id="ex-sum-sal-tot" type="text" /><span></span></div>
         </div>
 
         <div class="exp-sales-grid">
@@ -843,21 +867,21 @@
 
             <div class="bank-box">
               <div class="bank-hdr">សង្ខេបលុយនៅសល់ &amp; ធនាគារ</div>
-              <div class="bank-line"><span>• លុយខ្មែរនៅសល់</span><input type="text" /><span>៛</span></div>
-              <div class="bank-line"><span>• លុយដុល្លារនៅសល់</span><input type="text" /><span>$</span></div>
-              <div class="bank-line"><span>• ក្នុង ABA ខ្មែរ</span><input type="text" /><span>៛</span></div>
-              <div class="bank-line"><span>• ក្នុង ABA ដុល្លារ</span><input type="text" /><span>$</span></div>
-              <div class="bank-line"><span>• ក្នុង Wing</span><input type="text" /><span></span></div>
-              <div class="bank-line"><span>• ក្នុង ACLEDA</span><input type="text" /><span>រៀល / $</span></div>
-              <div class="bank-line"><span>• កំណត់ចំណាំ៖</span><input type="text" style="text-align:left;" /></div>
+              <div class="bank-line"><span>• លុយខ្មែរនៅសល់</span><input id="bk-khr" type="text" /><span>៛</span></div>
+              <div class="bank-line"><span>• លុយដុល្លារនៅសល់</span><input id="bk-usd" type="text" /><span>$</span></div>
+              <div class="bank-line"><span>• ក្នុង ABA ខ្មែរ</span><input id="bk-aba-khr" type="text" /><span>៛</span></div>
+              <div class="bank-line"><span>• ក្នុង ABA ដុល្លារ</span><input id="bk-aba-usd" type="text" /><span>$</span></div>
+              <div class="bank-line"><span>• ក្នុង Wing</span><input id="bk-wing" type="text" /><span></span></div>
+              <div class="bank-line"><span>• ក្នុង ACLEDA</span><input id="bk-acleda" type="text" /><span>រៀល / $</span></div>
+              <div class="bank-line"><span>• កំណត់ចំណាំ៖</span><input id="bk-note" type="text" style="text-align:left;" /></div>
             </div>
           </div>
         </div>
       </div>
 
       <div class="df-footer-bar">
-        <div>ផ្ទៀងផ្ទាត់ដោយ (ម្ចាស់ហាង)៖ <input style="width:140px;" /></div>
-        <div>ហត្ថលេខាអ្នកកត់ត្រា៖ <input style="width:150px;" /></div>
+        <div>ផ្ទៀងផ្ទាត់ដោយ (ម្ចាស់ហាង)៖ <input id="ex-foot-owner" style="width:140px;" /></div>
+        <div>ហត្ថលេខាអ្នកកត់ត្រា៖ <input id="ex-foot-staff" style="width:150px;" /></div>
       </div>
     </div>
   </div>
@@ -986,6 +1010,15 @@
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function showToast(msg) {
+      const bar = document.getElementById('toast-bar');
+      if (!bar) return;
+      bar.textContent = msg;
+      bar.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { bar.style.display = 'none'; }, 3200);
+    }
+
     // Render Stock Table
     (function renderStockTable() {
       const tb = document.getElementById('stock-tbody');
@@ -995,16 +1028,16 @@
         html += `<tr class="sec-row" data-sec="${sec.key}"><td colspan="9">${esc(sec.title)}</td></tr>`;
         sec.rows.forEach((r, idx) => {
           const isBlank = !r[1];
-          html += `<tr data-sec="${sec.key}" class="${idx % 2 === 1 ? 'zebra' : ''}">
+          html += `<tr data-sec="${sec.key}" data-row-type="stock" class="${idx % 2 === 1 ? 'zebra' : ''}">
             <td class="c-no">${esc(r[0])}</td>
-            <td class="c-item">${isBlank ? '<input class="cell-inp left-inp" />' : esc(r[1])}</td>
-            <td class="c-unit">${isBlank ? '<input class="cell-inp" />' : esc(r[2])}</td>
+            <td class="c-item">${isBlank ? '<input class="cell-inp left-inp" data-role="name" />' : esc(r[1])}</td>
+            <td class="c-unit">${isBlank ? '<input class="cell-inp" data-role="unit" />' : esc(r[2])}</td>
             <td class="c-num"><input class="cell-inp st-in" data-role="open" oninput="recalcStockRow(this)" /></td>
             <td class="c-num"><input class="cell-inp st-in" data-role="buy" oninput="recalcStockRow(this)" /></td>
             <td class="c-num"><input class="cell-inp calc-out" data-role="total" readonly /></td>
             <td class="c-num"><input class="cell-inp st-in" data-role="sold" oninput="recalcStockRow(this)" /></td>
             <td class="c-num"><input class="cell-inp calc-out" data-role="remain" readonly /></td>
-            <td class="c-note"><input class="cell-inp left-inp" /></td>
+            <td class="c-note"><input class="cell-inp left-inp" data-role="note" /></td>
           </tr>`;
         });
       });
@@ -1017,13 +1050,13 @@
       if (expTb) {
         expTb.innerHTML = EXPENSE_ROWS.map((r, idx) => {
           const isBlank = !r[1];
-          return `<tr class="${idx % 2 === 1 ? 'zebra' : ''}">
+          return `<tr data-exp-idx="${idx}" class="${idx % 2 === 1 ? 'zebra' : ''}">
             <td class="c-no">${esc(r[0])}</td>
-            <td class="c-item">${isBlank ? '<input class="cell-inp left-inp" />' : esc(r[1])}</td>
-            <td class="c-unit">${isBlank ? '<input class="cell-inp" />' : esc(r[2])}</td>
-            <td class="c-num"><input class="cell-inp" /></td>
-            <td class="c-num"><input class="cell-inp exp-amt" oninput="recalcExpenseTotal()" /></td>
-            <td class="c-note"><input class="cell-inp left-inp" /></td>
+            <td class="c-item">${isBlank ? '<input class="cell-inp left-inp" data-role="ename" />' : esc(r[1])}</td>
+            <td class="c-unit">${isBlank ? '<input class="cell-inp" data-role="eunit" />' : esc(r[2])}</td>
+            <td class="c-num"><input class="cell-inp" data-role="eprice" /></td>
+            <td class="c-num"><input class="cell-inp exp-amt" data-role="etotal" oninput="recalcExpenseTotal()" /></td>
+            <td class="c-note"><input class="cell-inp left-inp" data-role="enote" /></td>
           </tr>`;
         }).join('');
       }
@@ -1032,16 +1065,16 @@
       if (salTb) {
         salTb.innerHTML = SALES_ROWS.map((r, idx) => {
           if (r.isHpTotal) {
-            return `<tr class="total-row">
+            return `<tr data-sal-idx="${idx}" data-is-total="1" class="total-row">
               <td class="c-item">${esc(r.label)}</td>
               <td class="c-num"><input id="hp-bowls-total" class="cell-inp calc-out" readonly /></td>
               <td class="c-num"><input id="hp-money-total" class="cell-inp calc-out" readonly /></td>
             </tr>`;
           }
-          return `<tr class="${idx % 2 === 1 ? 'zebra' : ''}">
+          return `<tr data-sal-idx="${idx}" class="${idx % 2 === 1 ? 'zebra' : ''}">
             <td class="c-item">${esc(r.label)}</td>
-            <td class="c-num"><input class="cell-inp ${r.hpMain ? 'hp-qty' : ''}" ${r.hpMain ? 'oninput="recalcHpSales()"' : ''} /></td>
-            <td class="c-num"><input class="cell-inp ${r.hpMain ? 'hp-amt' : ''}" ${r.hpMain ? 'oninput="recalcHpSales()"' : ''} /></td>
+            <td class="c-num"><input class="cell-inp ${r.hpMain ? 'hp-qty' : ''}" data-role="sqty" ${r.hpMain ? 'oninput="recalcHpSales()"' : ''} /></td>
+            <td class="c-num"><input class="cell-inp ${r.hpMain ? 'hp-amt' : ''}" data-role="samt" ${r.hpMain ? 'oninput="recalcHpSales()"' : ''} /></td>
           </tr>`;
         }).join('');
       }
@@ -1107,6 +1140,7 @@
       document.querySelectorAll('#view-stock input.cell-inp, #view-expense input.cell-inp, #view-expense .df-summary-grid input, #view-expense .bank-box input').forEach((el) => {
         el.value = '';
       });
+      showToast('🧹 បានសម្អាតតួលេខទាំងអស់រួចរាល់!');
     }
 
     // ===== 3. TAB & PRINT ORIENTATION SWITCHER =====
@@ -1175,6 +1209,619 @@
       };
       const tEl = document.getElementById('stock-sheet-title');
       if (tEl) tEl.textContent = titles[dept] || titles.ALL;
+    }
+
+    // ===== 4. PURE OFFLINE NATIVE EXCEL (.XLSX) GENERATOR (ZERO CDN, REAL FORMULAS & STYLING) =====
+    const CRC_TABLE = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildStoreZip(entries) {
+      const enc = new TextEncoder();
+      const parts = [];
+      const cdParts = [];
+      let offset = 0;
+      const now = new Date();
+      const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+      entries.forEach((entry) => {
+        const nameBytes = enc.encode(entry.name);
+        const dataBytes = (typeof entry.content === 'string') ? enc.encode(entry.content) : entry.content;
+        const crc = crc32(dataBytes);
+
+        // Local file header (30 bytes + name)
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);         // version needed
+        lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+        lv.setUint16(8, 0, true);          // store (no compression)
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        lh.set(nameBytes, 30);
+
+        parts.push(lh, dataBytes);
+
+        // Central directory header (46 bytes + name)
+        const cd = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(cd.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        cd.set(nameBytes, 46);
+        cdParts.push(cd);
+
+        offset += lh.length + dataBytes.length;
+      });
+
+      const cdSize = cdParts.reduce((s, a) => s + a.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...parts, ...cdParts, eocd], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+    }
+
+    function xmlEsc(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function colLetter(idx1) {
+      let s = '', n = idx1;
+      while (n > 0) {
+        const m = (n - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function buildStylesXml() {
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1">
+    <numFmt numFmtId="164" formatCode="#,##0.##"/>
+  </numFmts>
+  <fonts count="5">
+    <font><sz val="10"/><color rgb="FF111827"/><name val="Kantumruy Pro"/></font>
+    <font><b/><sz val="14"/><color rgb="FF111827"/><name val="Kantumruy Pro"/></font>
+    <font><b/><sz val="10"/><color rgb="FF111827"/><name val="Kantumruy Pro"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Kantumruy Pro"/></font>
+    <font><sz val="9"/><color rgb="FF1F2937"/><name val="Kantumruy Pro"/></font>
+  </fonts>
+  <fills count="6">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF2F3E46"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF111827"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF111827"/></left>
+      <right style="thin"><color rgb="FF111827"/></right>
+      <top style="thin"><color rgb="FF111827"/></top>
+      <bottom style="thin"><color rgb="FF111827"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="17">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+    }
+
+    function buildWorksheetXml(spec) {
+      const colsXml = '<cols>' + spec.colWidths.map((w, idx) =>
+        `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`
+      ).join('') + '</cols>';
+
+      const rowsXml = spec.rows.map((rowObj, rIdx) => {
+        const rNum = rIdx + 1;
+        const htAttr = rowObj.ht ? ` ht="${rowObj.ht}" customHeight="1"` : '';
+        const cellsXml = rowObj.cells.map((c, cIdx) => {
+          if (!c) return '';
+          const ref = colLetter(cIdx + 1) + rNum;
+          const sAttr = c.s != null ? ` s="${c.s}"` : '';
+          if (c.f) {
+            const vXml = (c.v !== undefined && c.v !== null && c.v !== '') ? `<v>${xmlEsc(c.v)}</v>` : '';
+            return `<c r="${ref}"${sAttr}><f>${xmlEsc(c.f)}</f>${vXml}</c>`;
+          }
+          if (typeof c.v === 'number' && !isNaN(c.v)) {
+            return `<c r="${ref}"${sAttr}><v>${c.v}</v></c>`;
+          }
+          const txt = c.v == null ? '' : String(c.v);
+          if (!txt) {
+            return `<c r="${ref}"${sAttr}/>`;
+          }
+          return `<c r="${ref}" t="inlineStr"${sAttr}><is><t xml:space="preserve">${xmlEsc(txt)}</t></is></c>`;
+        }).join('');
+        return `<row r="${rNum}"${htAttr}>${cellsXml}</row>`;
+      }).join('');
+
+      const mergesXml = (spec.merges && spec.merges.length)
+        ? `<mergeCells count="${spec.merges.length}">` + spec.merges.map((m) => `<mergeCell ref="${m}"/>`).join('') + '</mergeCells>'
+        : '';
+
+      const orient = spec.landscape ? 'landscape' : 'portrait';
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+  <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  ${colsXml}
+  <sheetData>${rowsXml}</sheetData>
+  ${mergesXml}
+  <pageMargins left="0.3" right="0.3" top="0.35" bottom="0.35" header="0.2" footer="0.2"/>
+  <pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="1"/>
+</worksheet>`;
+    }
+
+    function buildWorkbookXlsxBlob(sheets) {
+      const safeSheets = sheets.map((sh, i) => ({
+        ...sh,
+        cleanName: String(sh.name || ('Sheet' + (i + 1))).replace(/[\\/?*[\]:]/g, '').slice(0, 31)
+      }));
+
+      const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  ${safeSheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('\n  ')}
+</Types>`;
+
+      const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    ${safeSheets.map((sh, i) => `<sheet name="${xmlEsc(sh.cleanName)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('\n    ')}
+  </sheets>
+</workbook>`;
+
+      const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${safeSheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('\n  ')}
+  <Relationship Id="rId${safeSheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const entries = [
+        { name: '[Content_Types].xml', content: contentTypes },
+        { name: '_rels/.rels', content: rootRels },
+        { name: 'xl/workbook.xml', content: wbXml },
+        { name: 'xl/_rels/workbook.xml.rels', content: wbRels },
+        { name: 'xl/styles.xml', content: buildStylesXml() }
+      ];
+
+      safeSheets.forEach((sh, i) => {
+        entries.push({ name: `xl/worksheets/sheet${i + 1}.xml`, content: buildWorksheetXml(sh) });
+      });
+
+      return buildStoreZip(entries);
+    }
+
+    function valOrNum(raw) {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s) return '';
+      const clean = s.replace(/,/g, '');
+      if (/^-?\d+(\.\d+)?$/.test(clean)) return parseFloat(clean);
+      return s;
+    }
+
+    function padMerged(arr, totalCols, styleId) {
+      const out = arr.slice();
+      while (out.length < totalCols) out.push({ v: '', s: styleId });
+      return out;
+    }
+
+    function buildStockSheetSpec(deptFilter) {
+      const shop = (document.getElementById('st-meta-shop')?.value || 'WuKong').trim() || '………………………………………';
+      const d = (document.getElementById('st-meta-day')?.value || '').trim() || '…………';
+      const m = (document.getElementById('st-meta-month')?.value || '').trim() || '…………';
+      const y = (document.getElementById('st-meta-year')?.value || '៦').trim() || '……';
+      const footShop = (document.getElementById('st-foot-shop')?.value || '').trim() || '…………………………………';
+      const footBorrow = (document.getElementById('st-foot-borrow')?.value || '').trim() || '………………………………………………………………………';
+      const titleTxt = document.getElementById('stock-sheet-title')?.textContent || 'តារាងត្រួតពិនិត្យស្តុកប្រចាំថ្ងៃ — ផ្នែក Hot Pot (ស៊ុបស៊ីឈ័ន)';
+
+      const rows = [];
+      const merges = ['A1:I1', 'A2:D2', 'E2:I2'];
+
+      rows.push({ ht: 26, cells: padMerged([{ v: titleTxt, s: 1 }], 9, 1) });
+      rows.push({
+        ht: 20,
+        cells: [
+          { v: 'ហាង៖ ' + shop, s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }, { v: '', s: 2 },
+          { v: `ថ្ងៃទី ${d} ខែ ${m} ឆ្នាំ ២០២${y}`, s: 3 }, { v: '', s: 3 }, { v: '', s: 3 }, { v: '', s: 3 }, { v: '', s: 3 }
+        ]
+      });
+      rows.push({
+        ht: 22,
+        cells: ['ល.រ', 'ពិពណ៌នា', 'ឯកតា', 'ក្នុងស្តុក', 'ទិញចូល', 'សរុប', 'ដកលក់', 'នៅសល់', 'ផ្សេងៗ'].map((h) => ({ v: h, s: 4 }))
+      });
+
+      const allTrs = Array.from(document.querySelectorAll('#stock-tbody tr'));
+      let rNum = 3;
+      allTrs.forEach((tr) => {
+        const sec = tr.getAttribute('data-sec');
+        if (deptFilter && deptFilter !== 'ALL' && sec !== deptFilter) return;
+        rNum += 1;
+        if (tr.classList.contains('sec-row')) {
+          const secTitle = tr.textContent.trim();
+          merges.push(`A${rNum}:I${rNum}`);
+          rows.push({ ht: 20, cells: padMerged([{ v: secTitle, s: 5 }], 9, 5) });
+        } else {
+          const isZ = tr.classList.contains('zebra');
+          const sL = isZ ? 9 : 6, sC = isZ ? 10 : 7, sN = isZ ? 11 : 8;
+          const noTxt = tr.querySelector('.c-no')?.textContent.trim() || '';
+          const nameInp = tr.querySelector('[data-role="name"]');
+          const unitInp = tr.querySelector('[data-role="unit"]');
+          const nameTxt = nameInp ? nameInp.value.trim() : (tr.querySelector('.c-item')?.textContent.trim() || '');
+          const unitTxt = unitInp ? unitInp.value.trim() : (tr.querySelector('.c-unit')?.textContent.trim() || '');
+          const openVal = valOrNum(tr.querySelector('[data-role="open"]')?.value);
+          const buyVal = valOrNum(tr.querySelector('[data-role="buy"]')?.value);
+          const soldVal = valOrNum(tr.querySelector('[data-role="sold"]')?.value);
+          const noteTxt = (tr.querySelector('[data-role="note"]')?.value || '').trim();
+
+          rows.push({
+            ht: 18,
+            cells: [
+              { v: noTxt, s: sC },
+              { v: nameTxt, s: sL },
+              { v: unitTxt, s: sC },
+              { v: openVal, s: sN },
+              { v: buyVal, s: sN },
+              { f: `IF(AND(D${rNum}="",E${rNum}=""),"",SUM(D${rNum}:E${rNum}))`, s: sN },
+              { v: soldVal, s: sN },
+              { f: `IF(AND(F${rNum}="",G${rNum}=""),"",F${rNum}-G${rNum})`, s: sN },
+              { v: noteTxt, s: sL }
+            ]
+          });
+        }
+      });
+
+      rNum += 1;
+      merges.push(`A${rNum}:C${rNum}`, `D${rNum}:I${rNum}`);
+      rows.push({
+        ht: 22,
+        cells: [
+          { v: 'ហាង៖ ' + footShop, s: 2 }, { v: '', s: 2 }, { v: '', s: 2 },
+          { v: 'ខ្ចីអីវ៉ាន់៖ ' + footBorrow, s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }
+        ]
+      });
+
+      return {
+        name: '១. តារាងស្តុក Hot Pot',
+        colWidths: [6, 26, 13, 11, 11, 11, 11, 11, 14],
+        rows,
+        merges,
+        landscape: false
+      };
+    }
+
+    function buildExpenseSalesSheetSpec() {
+      const shop = (document.getElementById('ex-meta-shop')?.value || 'WuKong').trim() || '………………………………………';
+      const d = (document.getElementById('ex-meta-day')?.value || '').trim() || '………';
+      const m = (document.getElementById('ex-meta-month')?.value || '').trim() || '………';
+      const y = (document.getElementById('ex-meta-year')?.value || '៦').trim() || '……';
+
+      const g = (id, ph) => {
+        const v = (document.getElementById(id)?.value || '').trim();
+        return v || ph;
+      };
+
+      const rows = [];
+      const merges = [
+        'A1:I1', 'A2:E2', 'F2:I2',
+        'A3:E3', 'F3:I3', 'A4:E4', 'F4:I4', 'A5:E5', 'F5:I5',
+        'G6:I6', 'G24:I24', 'G25:I25', 'G26:I26', 'G27:I27', 'G28:I28', 'G29:I29', 'G30:I30', 'G31:I31',
+        'A32:D32', 'G32:I32'
+      ];
+
+      rows.push({ ht: 26, cells: padMerged([{ v: 'តារាងកត់ត្រាចំណាយ និងសង្ខេបលក់ប្រចាំថ្ងៃ — ផ្នែក Hot Pot (ស៊ុបស៊ីឈ័ន)', s: 1 }], 9, 1) });
+      rows.push({
+        ht: 20,
+        cells: [
+          { v: 'ហាង៖ ' + shop, s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }, { v: '', s: 2 },
+          { v: `ថ្ងៃទី ${d} ខែ ${m} ឆ្នាំ ២០២${y}`, s: 3 }, { v: '', s: 3 }, { v: '', s: 3 }, { v: '', s: 3 }
+        ]
+      });
+
+      const sumRows = [
+        [`ចំណាយលុយខ្មែរ៖ ${g('ex-sum-exp-khr', '……………………………')} ៛`, `លុយខ្មែរលក់បាន៖ ${g('ex-sum-sal-khr', '……………………………')} ៛`],
+        [`ចំណាយលុយដុល្លារ៖ ${g('ex-sum-exp-usd', '…………………………')} $`, `លុយដុល្លារលក់បាន៖ ${g('ex-sum-sal-usd', '…………………………')} $`],
+        [`ចំណាយសរុប៖ ${g('ex-sum-exp-tot', '…………………………………')}`, `លុយសរុបលក់បាន៖ ${g('ex-sum-sal-tot', '……………………………')}`]
+      ];
+      sumRows.forEach((sr) => {
+        rows.push({
+          ht: 19,
+          cells: [
+            { v: sr[0], s: 15 }, { v: '', s: 15 }, { v: '', s: 15 }, { v: '', s: 15 }, { v: '', s: 15 },
+            { v: sr[1], s: 15 }, { v: '', s: 15 }, { v: '', s: 15 }, { v: '', s: 15 }
+          ]
+        });
+      });
+
+      rows.push({
+        ht: 22,
+        cells: [
+          { v: 'ល.រ', s: 4 }, { v: 'ឈ្មោះទំនិញ', s: 4 }, { v: 'ឯកតា', s: 4 },
+          { v: 'តម្លៃរាយ', s: 4 }, { v: 'សរុបតម្លៃ', s: 4 }, { v: 'ផ្សេងៗ', s: 4 },
+          { v: 'លក់ Hot Pot / ភេសជ្ជៈ / គាវ', s: 4 }, { v: 'ចំនួន', s: 4 }, { v: 'ទឹកប្រាក់', s: 4 }
+        ]
+      });
+
+      const expTrs = Array.from(document.querySelectorAll('#expense-tbody tr'));
+      const salTrs = Array.from(document.querySelectorAll('#sales-tbody tr'));
+      const bankTexts = [
+        'សង្ខេបលុយនៅសល់ & ធនាគារ',
+        `• លុយខ្មែរនៅសល់ ${g('bk-khr', '……………………………')} ៛`,
+        `• លុយដុល្លារនៅសល់ ${g('bk-usd', '…………………………')} $`,
+        `• ក្នុង ABA ខ្មែរ ${g('bk-aba-khr', '………………………………')} ៛`,
+        `• ក្នុង ABA ដុល្លារ ${g('bk-aba-usd', '……………………………')} $`,
+        `• ក្នុង Wing ${g('bk-wing', '………………………………………')}`,
+        `• ក្នុង ACLEDA ${g('bk-acleda', '………………………')} រៀល / $`,
+        `• កំណត់ចំណាំ៖ ${g('bk-note', '…………………………………')}`
+      ];
+
+      for (let i = 0; i < 25; i++) {
+        const trE = expTrs[i];
+        const isZ = i % 2 === 1;
+        const sL = isZ ? 9 : 6, sC = isZ ? 10 : 7, sN = isZ ? 11 : 8;
+        const noTxt = trE?.querySelector('.c-no')?.textContent.trim() || '';
+        const nInp = trE?.querySelector('[data-role="ename"]');
+        const uInp = trE?.querySelector('[data-role="eunit"]');
+        const eName = nInp ? nInp.value.trim() : (trE?.querySelector('.c-item')?.textContent.trim() || '');
+        const eUnit = uInp ? uInp.value.trim() : (trE?.querySelector('.c-unit')?.textContent.trim() || '');
+        const ePrice = valOrNum(trE?.querySelector('[data-role="eprice"]')?.value);
+        const eTot = valOrNum(trE?.querySelector('[data-role="etotal"]')?.value);
+        const eNote = (trE?.querySelector('[data-role="enote"]')?.value || '').trim();
+
+        let rightCells;
+        if (i < salTrs.length) {
+          const trS = salTrs[i];
+          const sLabel = trS?.querySelector('.c-item')?.textContent.trim() || '';
+          if (trS && trS.getAttribute('data-is-total') === '1') {
+            rightCells = [
+              { v: sLabel, s: 13 },
+              { f: 'IF(COUNT(H7:H10)=0,"",SUM(H7:H10))', s: 12 },
+              { f: 'IF(COUNT(I7:I10)=0,"",SUM(I7:I10))', s: 12 }
+            ];
+          } else {
+            const sQty = valOrNum(trS?.querySelector('[data-role="sqty"]')?.value);
+            const sAmt = valOrNum(trS?.querySelector('[data-role="samt"]')?.value);
+            rightCells = [
+              { v: sLabel, s: sL },
+              { v: sQty, s: sN },
+              { v: sAmt, s: sN }
+            ];
+          }
+        } else {
+          const bIdx = i - salTrs.length; // 0..7
+          const bStyle = bIdx === 0 ? 14 : 6;
+          rightCells = [
+            { v: bankTexts[bIdx] || '', s: bStyle },
+            { v: '', s: bStyle },
+            { v: '', s: bStyle }
+          ];
+        }
+
+        rows.push({
+          ht: 18,
+          cells: [
+            { v: noTxt, s: sC },
+            { v: eName, s: sL },
+            { v: eUnit, s: sC },
+            { v: ePrice, s: sN },
+            { v: eTot, s: sN },
+            { v: eNote, s: sL },
+            ...rightCells
+          ]
+        });
+      }
+
+      const staffSig = (document.getElementById('ex-foot-staff')?.value || '').trim() || '……………………………';
+      rows.push({
+        ht: 22,
+        cells: [
+          { v: 'សរុបចំណាយប្រចាំថ្ងៃ (Total Expense)', s: 13 }, { v: '', s: 13 }, { v: '', s: 13 }, { v: '', s: 13 },
+          { f: 'IF(COUNT(E7:E31)=0,"",SUM(E7:E31))', s: 12 },
+          { v: '៛', s: 14 },
+          { v: 'ហត្ថលេខាអ្នកកត់ត្រា៖ ' + staffSig, s: 2 }, { v: '', s: 2 }, { v: '', s: 2 }
+        ]
+      });
+
+      return {
+        name: '២. ចំណាយ និងលក់ Hot Pot',
+        colWidths: [5.5, 25, 11, 11, 12.5, 9.5, 24, 10.5, 11.5],
+        rows,
+        merges,
+        landscape: false
+      };
+    }
+
+    function buildOrderSheetSpec() {
+      const rows = [];
+      const merges = ['A1:F1', 'A2:F2', 'A8:F8', 'A24:F24', 'A29:F29'];
+      rows.push({ ht: 24, cells: padMerged([{ v: 'តារាងកម្ម៉ង់ — HOT POT & មីហឹរ (WuKong)', s: 1 }], 6, 1) });
+      rows.push({ ht: 20, cells: padMerged([{ v: '១. ផ្នែក HOT POT (ស៊ីឈ័ន) — គ្រិស (✓) ឬសរសេរចំនួន', s: 16 }], 6, 16) });
+      rows.push({ ht: 20, cells: ['កូដ', 'សាច់ (ស៊ីឈ័ន)', 'មីកញ្ចប់ (ក)', 'មីសួរ (ស)', 'មីធ្វើដៃ (ដ)', 'ចំណាំ'].map((h) => ({ v: h, s: 4 })) });
+      [
+        ['ស.គោ', '១. សាច់គោ', '10,000៛ × ___', '10,000៛ × ___', '12,000៛ × ___', ''],
+        ['ស.មខ', '២. មាន់ខ្មៅ', '10,000៛ × ___', '10,000៛ × ___', '12,000៛ × ___', ''],
+        ['ស.សម', '៣. គ្រឿងសមុទ្រ', '12,000៛ × ___', '12,000៛ × ___', '13,000៛ × ___', ''],
+        ['ស.ពស', '៤. ពិសេស', '15,000៛ × ___', '15,000៛ × ___', '16,000៛ × ___', '']
+      ].forEach((r, i) => {
+        const sL = i % 2 ? 9 : 6, sC = i % 2 ? 10 : 7;
+        rows.push({ ht: 18, cells: [{ v: r[0], s: sC }, { v: r[1], s: sL }, { v: r[2], s: sC }, { v: r[3], s: sC }, { v: r[4], s: sC }, { v: r[5], s: sL }] });
+      });
+
+      rows.push({ ht: 20, cells: padMerged([{ v: 'គ្រឿងថែម HOT POT (១៤ មុខ) & ភេសជ្ជៈ HOT POT (១១ មុខ)', s: 5 }], 6, 5) });
+      rows.push({ ht: 19, cells: ['កូដ', 'គ្រឿងថែម / Food Hot Pot', 'តម្លៃ', 'កូដ', 'ភេសជ្ជៈ Hot Pot', 'តម្លៃ'].map((h) => ({ v: h, s: 4 })) });
+      const hpAdd = [
+        ['ថ1', 'ហតដក', '3,000៛'], ['ថ2', 'ប្រហិតកាំប្រម៉ា', '3,000៛'], ['ថ3', 'ប្រហិតគោស្នូល', '3,000៛'],
+        ['ថ4', 'មាន់ខ្មៅ', '3,000៛'], ['ថ5', 'បង្គា', '3,000៛'], ['ថ6', 'សាច់គោ', '3,000៛'],
+        ['ថ7', 'ប្រហិតគ្រប់មុខ', '4,000៛'], ['ថ8', 'ឈាមទា', '3,000៛'], ['ថ9', 'ផ្សិតម្ជុល', '3,000៛'],
+        ['ថ10', 'បន្លែ', '3,000៛'], ['ថ11', 'មីកញ្ចប់', '2,000៛'], ['ថ12', 'មីសួរ', '2,000៛'],
+        ['ថ13', 'មីធ្វើដោយដៃ', '4,000៛'], ['ថ14', 'មឹក', '3,000៛']
+      ];
+      const hpDr = [
+        ['ទ1', 'តែត្រជាក់ចិន', '4,000៛'], ['ទ2', 'តែម្នាស់', '4,000៛'], ['ទ3', 'តែដោះគោត្រឡាច', '4,000៛'],
+        ['ទ4', 'តែដោះគោត្រាវ', '4,000៛'], ['ទ5', 'សូកូឡាដោះគោ', '4,000៛'], ['ទ6', 'ទឹកម្ជូរព្រឹក', '3,000៛'],
+        ['ទ7', 'តែក្រូចឆ្មារទឹកឃ្មុំ', '4,000៛'], ['ទ8', 'Jinro Passion', '12,000៛'], ['ទ9', 'Jinro Pineapple', '12,000៛'],
+        ['ទ10', 'Tsing Tao Beer', '8,000៛'], ['ទ11', 'Cambodia Beer', '4,000៛'],
+        ['មគ', 'មីគាវ (HP)', '8,000៛'], ['គច', 'គាវចំហុយគ្រប់មុខ (HP)', '5,000៛'], ['', '', '']
+      ];
+      for (let i = 0; i < hpAdd.length; i++) {
+        const sL = i % 2 ? 9 : 6, sC = i % 2 ? 10 : 7;
+        rows.push({
+          ht: 17,
+          cells: [
+            { v: hpAdd[i][0], s: sC }, { v: hpAdd[i][1], s: sL }, { v: hpAdd[i][2], s: sC },
+            { v: hpDr[i][0], s: sC }, { v: hpDr[i][1], s: sL }, { v: hpDr[i][2], s: sC }
+          ]
+        });
+      }
+
+      rows.push({ ht: 20, cells: padMerged([{ v: '២. ផ្នែក មីហឹរ (SPICY NOODLES) — បំពេញកម្រិតហឹរ (0–7)', s: 16 }], 6, 16) });
+      rows.push({ ht: 19, cells: ['កូដ', 'ឈ្មោះមីហឹរ', 'តម្លៃ', 'កម្រិត & ចំនួន', 'នំ & ភេសជ្ជៈ មីហឹរ', 'តម្លៃ'].map((h) => ({ v: h, s: 4 })) });
+      [
+        ['ម.គោ', '១. មីហឹរសាច់គោ', '11,000៛', 'ក___ × __', 'នំតាកូយ៉ាគី / នំគីមប៉ាប់', '9,000៛'],
+        ['ម.ជ្រ', '២. មីហឹរឆ្អឹងជំនីជ្រូក', '11,000៛', 'ក___ × __', 'តែដោះគោ / តែអ៊ូខុង', '5,000៛'],
+        ['ម.សម', '៣. មីហឹរគ្រឿងសមុទ្រ', '13,000៛', 'ក___ × __', 'កូកា / ស្ទីង', '4,000៛']
+      ].forEach((r, i) => {
+        const sL = i % 2 ? 9 : 6, sC = i % 2 ? 10 : 7;
+        rows.push({ ht: 18, cells: [{ v: r[0], s: sC }, { v: r[1], s: sL }, { v: r[2], s: sC }, { v: r[3], s: sC }, { v: r[4], s: sL }, { v: r[5], s: sC }] });
+      });
+      rows.push({ ht: 18, cells: [{ v: 'ម.បក', s: 10 }, { v: '៤. មីហឹរបង្កង', s: 9 }, { v: '20,000៛', s: 10 }, { v: 'ក___ × __', s: 10 }, { v: '', s: 9 }, { v: '', s: 10 }] });
+
+      rows.push({ ht: 20, cells: padMerged([{ v: 'គ្រឿងថែម មីហឹរ (១១ មុខ)', s: 5 }], 6, 5) });
+      [
+        ['មថ1', 'ហតដក', '3,000៛', 'មថ7', 'មឹក', '3,000៛'],
+        ['មថ2', 'ប្រហិតត្រី', '3,000៛', 'មថ8', 'បង្កង', '10,000៛'],
+        ['មថ3', 'ផ្សិតម្ជុល', '3,000៛', 'មថ9', 'មីថែម', '4,000៛'],
+        ['មថ4', 'បន្លែ', '3,000៛', 'មថ10', 'ឆ្អឹងជំនីរ', '3,000៛'],
+        ['មថ5', 'សាច់គោ', '3,000៛', 'មថ11', 'គីមឈី', '3,000៛'],
+        ['មថ6', 'បង្គា', '3,000៛', '', '', '']
+      ].forEach((r, i) => {
+        const sL = i % 2 ? 9 : 6, sC = i % 2 ? 10 : 7;
+        rows.push({ ht: 17, cells: [{ v: r[0], s: sC }, { v: r[1], s: sL }, { v: r[2], s: sC }, { v: r[3], s: sC }, { v: r[4], s: sL }, { v: r[5], s: sC }] });
+      });
+
+      return {
+        name: 'តារាងកត់កម្ម៉ង់ WuKong',
+        colWidths: [8, 22, 13, 13, 22, 13],
+        rows,
+        merges,
+        landscape: false
+      };
+    }
+
+    function exportToExcelXlsx() {
+      try {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        let sheets = [];
+        let fileName = `WuKong_HotPot_Daily_Form_${todayStr}.xlsx`;
+
+        if (currentTab === 'stock') {
+          sheets = [buildStockSheetSpec(currentStockDept)];
+          const deptTag = currentStockDept === 'ALL' ? 'All' : currentStockDept;
+          fileName = `WuKong_Stock_HotPot_${deptTag}_${todayStr}.xlsx`;
+        } else if (currentTab === 'expense') {
+          sheets = [buildExpenseSalesSheetSpec()];
+          fileName = `WuKong_Expense_Sales_HotPot_${todayStr}.xlsx`;
+        } else if (currentTab === 'both') {
+          sheets = [buildStockSheetSpec(currentStockDept), buildExpenseSalesSheetSpec()];
+          fileName = `WuKong_HotPot_Daily_Form_${todayStr}.xlsx`;
+        } else {
+          // On Order Sheet tab: export all 3 sheets (Order + Stock + Expense/Sales)
+          sheets = [buildOrderSheetSpec(), buildStockSheetSpec('ALL'), buildExpenseSalesSheetSpec()];
+          fileName = `WuKong_All_Forms_Order_Stock_Expense_${todayStr}.xlsx`;
+        }
+
+        const blob = buildWorkbookXlsxBlob(sheets);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(`✅ បាន Export Excel (${fileName}) រួចរាល់!`);
+      } catch (err) {
+        alert('Export Excel Error: ' + (err && err.message ? err.message : err));
+      }
     }
 
     // Optional URL query (?tab=stock | ?tab=expense | ?tab=both)
