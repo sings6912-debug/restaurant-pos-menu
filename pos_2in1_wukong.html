@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v90</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v91</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2718,7 +2718,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 90;
+    const APP_VERSION_NUM = 91;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2906,7 +2906,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=90', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=91', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -15671,17 +15671,16 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v90'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v91'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
-          <button type="button" data-wk-act="hotpot" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.3);background:#33271e;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">🍲 កុម្ម៉ង់ Hot Pot (សាច់ ➔ មី ៣ ប្រភេទ)</button>
           <button type="button" data-wk-act="void" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(239,68,68,0.35);background:#331c1c;color:#fca5a5;font-weight:700;font-size:12px;cursor:pointer;">❌ លុបមុខម្ហូប & ព្រីនបុងឈូត (PIN)</button>
           <button type="button" data-wk-act="tables" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">🪑 ផ្គួបតុ / ប្តូរតុ / បំបែកបុង</button>
           <button type="button" data-wk-act="closing" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📋 បិទបញ្ជីប្រចាំថ្ងៃ (ទម្រង់ Excel)</button>
           <button type="button" data-wk-act="sales" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">📊 របាយការណ៍លក់ & ចំនួនចាន (Staff)</button>
           <button type="button" data-wk-act="payroll" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#2b2420;color:#f5efe6;font-weight:700;font-size:12px;cursor:pointer;">🔒 បញ្ជីប្រាក់ខែបុគ្គលិក (Admin)</button>
-          <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 ព្រីនតារាងកម្ម៉ង់ 2×A5 / A4</button>
+          <button type="button" data-wk-act="ordersheet" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:#172733;color:#bae6fd;font-weight:700;font-size:12px;cursor:pointer;">📄 តារាងកម្ម៉ង់ &amp; បញ្ជីស្តុក/ចំណាយ (A4/A5)</button>
           <button type="button" data-wk-act="easyprinter" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(16,185,129,0.45);background:#122922;color:#6ee7b7;font-weight:700;font-size:12px;cursor:pointer;">✨ ភ្ជាប់ម៉ាស៊ីនព្រីនងាយៗ (USB+LAN)</button>
           <button type="button" data-wk-act="backup" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:#2a2219;color:#fde68a;font-weight:700;font-size:12px;cursor:pointer;">🔒 Backup ទិន្នន័យ POS (Admin)</button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -15823,7 +15822,6 @@ function importBackupJSON(e) {
     });
 
     const actions = {
-      hotpot: openHotPotModal,
       void: openVoidItemWithPinModal,
       tables: openTableToolsModal,
       closing: openExcelClosingModal,
@@ -15878,7 +15876,6 @@ function importBackupJSON(e) {
     const anyModalOpen = Boolean(document.getElementById('wk-v50-overlay')) ||
       Array.from(document.querySelectorAll('[id^="modal-"]')).some(function (el) { return !el.classList.contains('hidden'); });
     if (anyModalOpen) return;
-    if (e.key === 'F4') { e.preventDefault(); openHotPotModal(); }
     if (e.key === 'F6') { e.preventDefault(); openTableToolsModal(); }
     if (e.key === 'F7') { e.preventDefault(); openVoidItemWithPinModal(); }
   });
