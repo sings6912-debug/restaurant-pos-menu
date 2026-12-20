@@ -21,6 +21,7 @@
     },
     "files": [
       "main.js",
+      "desktop_engine.js",
       "www/**/*"
     ],
     "win": {
