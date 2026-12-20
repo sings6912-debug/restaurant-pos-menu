@@ -1,5 +1,5 @@
 /**
- * WuKong POS Desktop App - All-in-One main.js (v3.11.0 + Official electron-updater)
+ * WuKong POS Desktop App - All-in-One main.js (v3.12.0 Easy & Crash-Proof Updater)
  * Drop directly into: desktop-app/main.js (Zero extra npm packages required!)
  *
  * Included Features & v3.10.0 Hardening:
@@ -52,7 +52,7 @@ process.on('unhandledRejection', (reason) => {
 // Allow HTTPS pages (GitHub Pages) to reach local embedded Print Server seamlessly
 app.commandLine.appendSwitch('disable-features', 'BlockInsecurePrivateNetworkRequests');
 
-const APP_ENGINE_VERSION = '3.11.0';
+const APP_ENGINE_VERSION = '3.12.0';
 const DEFAULT_GITHUB_REPO = 'sings6912-debug/restaurant-pos-menu';
 const PREFERRED_PORT = 9100;
 const IP_REGEX = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?$/;
@@ -232,8 +232,8 @@ function loadConfig() {
       if (typeof data.receiptFontPx !== 'number') data.receiptFontPx = 15;
       if (data.printMode !== 'raster' && data.printMode !== 'escstar') data.printMode = 'raster';
       if (typeof data.autoUpdateEnabled !== 'boolean') data.autoUpdateEnabled = true;
-      // Default FALSE so the app NEVER kills itself mid-checkout; staff clicks "Update ឥឡូវ" in-app!
-      if (typeof data.autoInstallExe !== 'boolean') data.autoInstallExe = false;
+      // Always FALSE so the app NEVER force-quits or crash-loops mid-checkout; user clicks Update when ready!
+      data.autoInstallExe = false;
       if (typeof data.githubRepo !== 'string' || !data.githubRepo.trim()) data.githubRepo = detectGithubRepoFromPackage();
       if (typeof data.githubToken !== 'string') data.githubToken = '';
 
@@ -692,9 +692,7 @@ async function checkForAppUpdate(silent = true) {
     }
 
     if (lastUpdateState.updateAvailable) {
-      if (cfg.autoInstallExe && inFlightPrintCount === 0) {
-        await downloadAndInstallUpdate();
-      } else if (!silent && mainWindow && !mainWindow.isDestroyed()) {
+      if (!silent && mainWindow && !mainWindow.isDestroyed()) {
         const ans = await dialog.showMessageBox(mainWindow, {
           type: 'info',
           title: 'មានកំណែ WuKong POS ថ្មី!',
@@ -738,8 +736,8 @@ async function downloadAndInstallUpdate() {
         try { destroyReusableOffscreenWin(); } catch (_) {}
         try { killUsbPrintWorker(); } catch (_) {}
         try { embeddedServers.forEach((s) => { try { s.close(); } catch (_) {} }); } catch (_) {}
-        // isSilent=true (no wizard clicks), isForceRunAfter=true (auto-relaunch new version!)
-        nativeAutoUpdater.quitAndInstall(true, true);
+        // isSilent=false with NSIS oneClick:true shows a clean 3-sec progress bar (no Next clicks) & auto-relaunches!
+        nativeAutoUpdater.quitAndInstall(false, true);
       }, 600);
       return { ok: true, engine: 'electron-updater' };
     } catch (nativeErr) {
@@ -831,66 +829,34 @@ Remove-Item -LiteralPath $newExe -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
 `;
     } else {
-      const isStandardInstall = !portableHostExe && /wukong/i.test(installDir);
-      const needsAdmin = /\\program files/i.test(installDir);
+      // Visible 1-Click NSIS Setup: waits for old app to exit completely, then runs Setup.exe visibly
+      // (zero hidden /S silent failures; oneClick:true installs in ~3s and auto-opens the new version!)
       psScript = `$ErrorActionPreference = 'SilentlyContinue'
 $parentPid = ${parentPid}
 $installer = '${escPs(destExe)}'
-$curExe = '${escPs(curExe)}'
-$installDir = '${escPs(isStandardInstall ? installDir : '')}'
-$needsAdmin = ${needsAdmin ? '$true' : '$false'}
 
-for ($i = 0; $i -lt 25; $i++) {
+for ($i = 0; $i -lt 30; $i++) {
   if (-not (Get-Process -Id $parentPid -ErrorAction SilentlyContinue)) { break }
   Start-Sleep -Milliseconds 350
 }
 Get-Process -Name 'WuKong POS 2-in-1' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 900
 
-$prevWrite = $null
-if ($curExe -and (Test-Path -LiteralPath $curExe)) {
-  $prevWrite = (Get-Item -LiteralPath $curExe).LastWriteTimeUtc
-}
-
-$argStr = if ($installDir) { "/S /D=$installDir" } else { "/S" }
-$exitCode = -1
 try {
-  if ($needsAdmin) {
-    $p = Start-Process -FilePath $installer -ArgumentList $argStr -Verb RunAs -PassThru -Wait
-  } else {
-    $p = Start-Process -FilePath $installer -ArgumentList $argStr -PassThru -Wait
-  }
-  if ($p) { $exitCode = $p.ExitCode }
-} catch { $exitCode = -1 }
+  Start-Process -FilePath $installer -PassThru -Wait | Out-Null
+} catch {}
 
-Start-Sleep -Milliseconds 1200
-
-$cands = @()
-if ($installDir) { $cands += (Join-Path $installDir 'WuKong POS 2-in-1.exe') }
-$cands += "$env:LOCALAPPDATA\\Programs\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe"
-$cands += "$env:ProgramFiles\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe"
-$cands += "${escPs(curExe)}"
-
-$launchExe = ''
-foreach ($c in $cands) {
-  if ($c -and (Test-Path -LiteralPath $c)) { $launchExe = $c; break }
-}
-
-$didUpdate = ($exitCode -eq 0)
-if ($didUpdate -and $prevWrite -and $launchExe -eq $curExe -and (Test-Path -LiteralPath $launchExe)) {
-  $newWrite = (Get-Item -LiteralPath $launchExe).LastWriteTimeUtc
-  if ($newWrite -le $prevWrite) { $didUpdate = $false }
-}
-if (-not $didUpdate) {
-  try { $p2 = Start-Process -FilePath $installer -PassThru -Wait } catch {}
-  Start-Sleep -Milliseconds 900
+Start-Sleep -Seconds 2
+# Safety net: if installer did not auto-launch the app, launch the newly installed Setup exe!
+if (-not (Get-Process -Name 'WuKong POS 2-in-1' -ErrorAction SilentlyContinue)) {
+  $cands = @(
+    "$env:LOCALAPPDATA\\Programs\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe",
+    "$env:ProgramFiles\\WuKong POS 2-in-1\\WuKong POS 2-in-1.exe",
+    "${escPs(curExe)}"
+  )
   foreach ($c in $cands) {
-    if ($c -and (Test-Path -LiteralPath $c)) { $launchExe = $c; break }
+    if ($c -and (Test-Path -LiteralPath $c)) { Start-Process -FilePath $c; break }
   }
-}
-
-if ($launchExe -and (Test-Path -LiteralPath $launchExe)) {
-  Start-Process -FilePath $launchExe
 }
 
 Start-Sleep -Seconds 2
@@ -2568,8 +2534,10 @@ function buildUpdaterHtml() {
     <input type="text" id="repo" placeholder="ឧ. sings6912-debug/restaurant-pos-menu" />
     <label>GitHub Token (ទុកទទេបើ Repo ជា Public • ដាក់តែបើជា Private Repo)</label>
     <input type="password" id="token" placeholder="ghp_... (ស្រេចចិត្ត)" />
-    <label class="chk"><input type="checkbox" id="autoChk" checked> ឆែក Update អូតូរាល់ពេលបើក App</label>
-    <label class="chk"><input type="checkbox" id="autoInst"> ដំឡើង .exe ថ្មីអូតូដោយមិនបាច់សួរ (ណែនាំឱ្យបិទ ដើម្បីកុំឱ្យបិទ App ពេលកំពុងគិតលុយ)</label>
+    <label class="chk"><input type="checkbox" id="autoChk" checked> ឆែក Update អូតូរាល់ពេលបើក App (ជូនដំណឹងប៉ុណ្ណោះ មិនបិទ App ដោយខ្លួនឯងទេ)</label>
+    <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#0f241c;border:1px solid #1e5640;color:#86efac;font-size:12px;">
+      🛡️ <b>របៀបងាយស្រួល &amp; សុវត្ថិភាព៖</b> ពេលកែមុខងារ POS (HTML) កម្មវិធីទាញអូតូក្នុង App មិនបាច់ដំឡើង .exe ទេ • ឯ .exe ថ្មីដំឡើងតែពេលអ្នកចុចប៊ូតុងខាងក្រោម (១ ចុចចប់ គ្មានការរលត់អូតូ!)
+    </div>
     <div class="row">
       <button class="btn-save" onclick="saveCfg()">💾 រក្សាទុក</button>
       <button class="btn-chk" onclick="checkNow()">🔍 ពិនិត្យ Update ឥឡូវ</button>
@@ -2590,14 +2558,13 @@ function buildUpdaterHtml() {
       tokEl.value = '';
       tokEl.placeholder = cfg.hasGithubToken ? '🔒 បានរក្សាទុក Token រួចហើយ (ទុកទទេដើម្បីរក្សាចាស់)' : 'ghp_... (ស្រេចចិត្ត)';
       document.getElementById('autoChk').checked = cfg.autoUpdateEnabled !== false;
-      document.getElementById('autoInst').checked = Boolean(cfg.autoInstallExe);
       renderStatus(st);
     }
     function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     function renderStatus(st){
       const modeLbl = st.isPortable ? 'Portable (.exe)' : (st.updaterEngine === 'electron-updater' ? 'Setup • electron-updater ✓' : 'Installed (Setup)');
       document.getElementById('statusBox').innerHTML =
-        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + esc(st.currentVersion || '3.11.0') + ' (' + esc(modeLbl) + ')' +
+        '<b>កំណែបច្ចុប្បន្ន៖</b> v' + esc(st.currentVersion || '3.12.0') + ' (' + esc(modeLbl) + ')' +
         (st.latestHtmlVersion ? ' • <b>POS UI៖</b> ' + esc(st.latestHtmlVersion) : '') + '<br>' +
         (st.latestVersion ? '<b>កំណែថ្មីលើ GitHub៖</b> ' + esc(st.latestVersion) + '<br>' : '') +
         '<b>ស្ថានភាព៖</b> ' + esc(st.statusText || 'រួចរាល់');
@@ -2624,7 +2591,7 @@ function buildUpdaterHtml() {
       const payload = {
         githubRepo: document.getElementById('repo').value.trim(),
         autoUpdateEnabled: document.getElementById('autoChk').checked,
-        autoInstallExe: document.getElementById('autoInst').checked
+        autoInstallExe: false
       };
       const tokVal = document.getElementById('token').value.trim();
       if (tokVal) payload.githubToken = tokVal;
@@ -2848,7 +2815,7 @@ function createRequestHandler() {
       if (typeof body.githubToken === 'string' && body.githubToken.trim()) cfg.githubToken = body.githubToken.trim();
       if (body.clearGithubToken === true) cfg.githubToken = '';
       if (typeof body.autoUpdateEnabled === 'boolean') cfg.autoUpdateEnabled = body.autoUpdateEnabled;
-      if (typeof body.autoInstallExe === 'boolean') cfg.autoInstallExe = body.autoInstallExe;
+      cfg.autoInstallExe = false;
       saveConfig(cfg);
       return writeResponse(req, res, 200, 'application/json; charset=utf-8', JSON.stringify({ ok: true }), cfg);
     }
@@ -2915,7 +2882,7 @@ function createRequestHandler() {
       if (body.receiptFontPx !== undefined) cfg.receiptFontPx = Math.max(12, Math.min(20, Number(body.receiptFontPx) || 15));
       if (body.printMode === 'raster' || body.printMode === 'escstar') cfg.printMode = body.printMode;
       if (typeof body.autoUpdateEnabled === 'boolean') cfg.autoUpdateEnabled = body.autoUpdateEnabled;
-      if (typeof body.autoInstallExe === 'boolean') cfg.autoInstallExe = body.autoInstallExe;
+      cfg.autoInstallExe = false;
       if (typeof body.posUrl === 'string' && body.posUrl.trim()) cfg.posUrl = body.posUrl.trim();
       if (typeof body.githubRepo === 'string' && body.githubRepo.trim()) cfg.githubRepo = body.githubRepo.trim();
       saveConfig(cfg);
@@ -3374,7 +3341,7 @@ function createMainWindow() {
   if (!createMainWindow._timersStarted && cfg.autoUpdateEnabled !== false) {
     createMainWindow._timersStarted = true;
     setTimeout(() => syncPosHtmlFromGitHub(loadConfig(), false).catch(() => {}), 3000);
-    setInterval(() => syncPosHtmlFromGitHub(loadConfig(), false).catch(() => {}), 30 * 60 * 1000);
+    setInterval(() => syncPosHtmlFromGitHub(loadConfig(), false).catch(() => {}), 15 * 60 * 1000);
     setTimeout(() => checkForAppUpdate(false).catch(() => {}), 8000);
     setInterval(() => checkForAppUpdate(true).catch(() => {}), 6 * 60 * 60 * 1000);
   }
