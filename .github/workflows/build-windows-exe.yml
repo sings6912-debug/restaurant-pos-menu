@@ -5,9 +5,6 @@ on:
     branches: [ main, master ]
     paths:
       - 'desktop-app/**'
-      - 'pos_2in1_wukong.html'
-      - 'sw_2in1.js'
-      - 'manifest_2in1.json'
       - '.github/workflows/build-windows-exe.yml'
   workflow_dispatch:
 
@@ -44,13 +41,13 @@ jobs:
             }
           }
 
-      - name: Auto-bump version (3.11.<run_number>) for clean electron-updater upgrades
+      - name: Auto-bump version (3.12.<run_number>) for clean electron-updater upgrades
         id: ver
         shell: pwsh
         run: |
           $pkgPath = "desktop-app/package.json"
           $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-          $newVer = "3.11.${{ github.run_number }}"
+          $newVer = "3.12.${{ github.run_number }}"
           $pkg.version = $newVer
           $pkg | ConvertTo-Json -Depth 15 | Set-Content $pkgPath -Encoding UTF8
           "version=$newVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -73,7 +70,7 @@ jobs:
             exit 1
           }
 
-      - name: Publish GitHub Release (with latest.yml for Silent In-App Auto-Update)
+      - name: Publish GitHub Release (with latest.yml for 1-Click In-App Update)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
@@ -81,9 +78,9 @@ jobs:
           make_latest: true
           body: |
             ### WuKong POS 2-in-1 Desktop v${{ steps.ver.outputs.version }}
-            - Official `electron-updater` silent in-app update (`latest.yml` + `Setup.exe` + `blockmap`)
-            - Bundled POS UI (`pos_2in1_wukong.html`) + 5-Station USB/LAN Silent Print Engine
-            - Install `WuKong-POS-2in1-Setup.exe` once; all future updates apply cleanly in-app.
+            - Crash-proof updater: never auto-quits mid-business (`autoInstallExe` permanently disabled)
+            - Visible 1-click NSIS update via official `electron-updater` (`latest.yml` + `Setup.exe`)
+            - HTML/UI updates sync automatically in-app without rebuilding or reinstalling `.exe`
           files: |
             desktop-app/dist/WuKong-POS-2in1-Setup.exe
             desktop-app/dist/WuKong-POS-2in1-Setup.exe.blockmap
