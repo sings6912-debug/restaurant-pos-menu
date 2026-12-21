@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v98</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v99</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2124,7 +2124,36 @@
             <div class="bg-rose-950/25 rounded-xl p-3 border border-rose-400/35 flex flex-col gap-2 text-xs min-w-0">
               <div class="flex items-center justify-between gap-1.5 border-b border-rose-400/20 pb-1.5">
                 <span class="font-extrabold text-rose-300">💸 ចំណាយ (ផ្នែកនេះ + POS)</span>
-                <span id="shift-pos-exp-pill" class="px-2 py-0.5 rounded-md bg-bgCard border border-white/10 text-[10px] text-cream/75 font-bold shrink-0">POS: $0.00</span>
+                <button type="button" id="shift-pos-exp-pill" onclick="toggleShiftPosExpList()" title="ចុចដើម្បីបង្ហាញ ឬលាក់បញ្ជីចំណាយ POS ថ្ងៃនេះ (អាចកែ/លុបផ្ទាល់)" class="px-2 py-0.5 rounded-md bg-bgCard border border-rose-400/35 text-[10px] text-rose-200 hover:bg-rose-500/20 font-bold shrink-0">POS: $0.00</button>
+              </div>
+              <!-- Today's POS Expenses List (Editable & Deletable right inside Shift Close!) -->
+              <div id="shift-pos-exp-list" class="hidden space-y-1.5 max-h-36 overflow-y-auto bg-bgMain/65 p-2 rounded-lg border border-rose-400/25"></div>
+              <!-- Inline POS Expense Editor -->
+              <div id="shift-pos-exp-editor" class="hidden p-2.5 rounded-lg bg-bgCard border border-amber-400/50 space-y-2 text-[11px]">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-extrabold text-amber-300">✏️ កែសម្រួលចំណាយ POS</span>
+                  <button type="button" onclick="cancelShiftPosExpenseEdit()" class="text-cream/60 hover:text-white font-bold px-1">✕</button>
+                </div>
+                <input id="shift-edit-exp-desc" type="text" placeholder="បរិយាយចំណាយ..." class="w-full bg-bgPanel border border-white/15 rounded-lg px-2 py-1.5 text-cream focus:outline-none focus:border-amber-400" />
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input id="shift-edit-exp-khr" type="number" step="100" min="0" inputmode="numeric" oninput="onShiftEditExpKhrInput()" placeholder="ប្រាក់រៀល (៛)" class="w-full bg-bgPanel border border-rose-400/35 rounded-lg px-2 py-1.5 font-bold text-rose-200 focus:outline-none focus:border-amber-400" />
+                  <input id="shift-edit-exp-usd" type="number" step="0.01" min="0" inputmode="decimal" oninput="onShiftEditExpUsdInput()" placeholder="ដុល្លារ ($)" class="w-full bg-bgPanel border border-rose-400/35 rounded-lg px-2 py-1.5 font-bold text-rose-300 focus:outline-none focus:border-amber-400" />
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <select id="shift-edit-exp-unit" class="w-full bg-bgPanel border border-white/15 rounded-lg px-2 py-1.5 text-cream">
+                    <option value="NOODLES">🌶️ មីហឹរ</option>
+                    <option value="HOTPOT">🍲 Hot Pot</option>
+                    <option value="SHARED">⚖️ រួម 50/50</option>
+                  </select>
+                  <select id="shift-edit-exp-pay" class="w-full bg-bgPanel border border-white/15 rounded-lg px-2 py-1.5 text-cream">
+                    <option value="CASH">💵 សាច់ប្រាក់</option>
+                    <option value="ABA">📱 ABA</option>
+                  </select>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="cancelShiftPosExpenseEdit()" class="flex-1 py-1.5 rounded-lg bg-bgPanel text-cream/80 font-bold">បោះបង់</button>
+                  <button type="button" onclick="saveShiftPosExpenseEdit()" class="flex-1 py-1.5 rounded-lg bg-amber-400 text-bgMain font-extrabold">💾 រក្សាទុក</button>
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
@@ -2588,7 +2617,9 @@
       isCheckingOut: false,
       isSendingTelegram: false,
       shiftCloseUnit: 'ALL',
-      shiftFormUnit: 'NOODLES'
+      shiftFormUnit: 'NOODLES',
+      shiftPosExpCollapsed: false,
+      editingShiftPosExpId: ''
     };
 
     const deletedOrderIds = new Set();
@@ -2920,7 +2951,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 98;
+    const APP_VERSION_NUM = 99;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3108,7 +3139,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=98', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=99', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -12253,7 +12284,10 @@ function setShiftCloseUnit(unit) {
       titleEl.className = isHp ? 'font-extrabold text-hotpot' : 'font-extrabold text-noodle';
       titleEl.textContent = isHp ? '🍲 កំពុងបញ្ចូលបញ្ជី៖ ហាង Hot Pot (ដាច់ពីមីហឹរ)' : '🌶️ កំពុងបញ្ចូលបញ្ជី៖ ហាងមីហឹរ (ដាច់ពី Hot Pot)';
     }
+    cancelShiftPosExpenseEdit();
     loadShiftFormInputsForUnit(nextUnit);
+  } else {
+    cancelShiftPosExpenseEdit();
   }
   rebuildShiftReportText();
 }
@@ -12440,7 +12474,9 @@ function rebuildShiftReportText() {
   const uActive = ui.shiftFormUnit === 'HOTPOT' ? s.HOTPOT : s.NOODLES;
   setTxt('shift-active-unit-pos-summary', `POS៖ ${fmtUSD(uActive.rev)} (Cash ${fmtUSD(uActive.posCashRev)} • ABA ${fmtUSD(uActive.posAbaRev)})`);
   setTxt('shift-qr-total-lbl', `${fmtUSD(uActive.effectiveQrUsd)} (${uActive.effectiveQrKhrExact.toLocaleString('en-US')} ៛)${!uActive.hasManualQr && uActive.posAbaRev > 0 ? ' • POS' : ''}`);
-  setTxt('shift-pos-exp-pill', `POS: ${fmtUSD(uActive.posTotalExp)}`);
+  const unitTodayPosExps = getTodayPosExpensesForUnit(ui.shiftFormUnit === 'HOTPOT' ? 'HOTPOT' : 'NOODLES');
+  setTxt('shift-pos-exp-pill', unitTodayPosExps.length ? `POS: ${fmtUSD(uActive.posTotalExp)} (${unitTodayPosExps.length}) ${ui.shiftPosExpCollapsed ? '▸' : '▾'}` : `POS: ${fmtUSD(uActive.posTotalExp)}`);
+  renderShiftPosExpensesList(ui.shiftFormUnit === 'HOTPOT' ? 'HOTPOT' : 'NOODLES', s.rate);
   setTxt('shift-exp-total-lbl', `${fmtUSD(uActive.totalExp)} (${uActive.totalExpKhrExact.toLocaleString('en-US')} ៛)`);
   setTxt('shift-sys-cash-khr-lbl', fmtSignedKHRVal(uActive.expectedDrawerKhrExact));
   setTxt('shift-sys-cash-lbl', fmtUSD(uActive.expectedDrawerCash));
@@ -12498,6 +12534,232 @@ function buildSilentOwnerAuditSummaryBlock() {
   if (aud.voidInvCount > 0) parts.push(`  • 🗑️ លុបវិក្កយបត្រ: ${aud.voidInvCount} បុង (${fmtUSD(aud.voidInvAmount)})`);
   if (aud.discountAmount > 0) parts.push(`  • 🏷️ បញ្ចុះតម្លៃសរុប: ${fmtUSD(aud.discountAmount)} (${aud.discountCount} បុង)`);
   return parts.length ? (`────────────────────\n📜 សង្ខេបប្រវត្តិត្រួតពិនិត្យ (ម្ចាស់ហាង):\n` + parts.join('\n')) : '';
+}
+
+function getTodayPosExpensesForUnit(unitKey) {
+  const todayIso = getLocalIsoDate();
+  const targetUnit = unitKey === 'HOTPOT' ? 'HOTPOT' : 'NOODLES';
+  return (Array.isArray(state.expenses) ? state.expenses : []).filter((e) => {
+    if (!e || getLocalIsoDate(e.date) !== todayIso) return false;
+    const u = String(e.unit || e.businessUnit || 'SHARED').toUpperCase();
+    return u === targetUnit || u === 'SHARED';
+  });
+}
+
+function toggleShiftPosExpList() {
+  ui.shiftPosExpCollapsed = !ui.shiftPosExpCollapsed;
+  rebuildShiftReportText();
+}
+
+function renderShiftPosExpensesList(unitKey, rate) {
+  const box = document.getElementById('shift-pos-exp-list');
+  if (!box) return;
+  const list = getTodayPosExpensesForUnit(unitKey);
+  if (!list.length || ui.shiftPosExpCollapsed) {
+    box.classList.add('hidden');
+    if (!list.length) box.innerHTML = '';
+    return;
+  }
+  const r = Math.max(1, Number(rate) || Number(state.settings.exchangeRate) || 4000);
+  box.classList.remove('hidden');
+  box.innerHTML = list.map((e) => {
+    const u = String(e.unit || e.businessUnit || 'SHARED').toUpperCase();
+    const isShared = u === 'SHARED';
+    const rawAmt = Math.max(0, Number(e.amount) || 0);
+    const effAmt = isShared ? Number((rawAmt / 2).toFixed(2)) : rawAmt;
+    const effKhr = Math.round(effAmt * r);
+    const pm = String(e.payMethod || 'CASH').toUpperCase();
+    const pmBadge = pm === 'ABA'
+      ? '<span class="px-1 py-0.2 rounded bg-sky-500/20 text-sky-300 text-[9.5px] font-bold">ABA</span>'
+      : '<span class="px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[9.5px] font-bold">Cash</span>';
+    const shBadge = isShared
+      ? '<span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[9.5px] font-bold">50/50</span>'
+      : '';
+    const isEditingThis = String(ui.editingShiftPosExpId || '') === String(e.id);
+    return `<div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md ${isEditingThis ? 'bg-amber-500/15 border border-amber-400/50' : 'bg-bgCard/90 border border-white/10'}">
+      <div class="min-w-0 flex-1">
+        <div class="text-[11px] font-bold text-cream truncate">${escHtml(e.desc || 'ចំណាយ')}</div>
+        <div class="flex flex-wrap items-center gap-1 text-[10px] text-rose-200 font-semibold">
+          <span>${effKhr.toLocaleString('en-US')} ៛ (${fmtUSD(effAmt)})</span>
+          ${pmBadge}${shBadge}
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="openShiftPosExpenseEdit('${escJs(e.id)}')" title="កែចំណាយនេះ" class="px-1.5 py-1 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 text-[10px] font-bold">✏️</button>
+        <button type="button" onclick="deleteShiftPosExpense('${escJs(e.id)}')" title="លុបចំណាយនេះ" class="px-1.5 py-1 rounded bg-red-500/20 border border-red-400/40 text-red-300 hover:bg-red-500/30 text-[10px] font-bold">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openShiftPosExpenseEdit(expId) {
+  const exp = (Array.isArray(state.expenses) ? state.expenses : []).find((e) => String(e.id) === String(expId));
+  if (!exp) return;
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  ui.editingShiftPosExpId = String(exp.id);
+  const ed = document.getElementById('shift-pos-exp-editor');
+  const descEl = document.getElementById('shift-edit-exp-desc');
+  const khrEl = document.getElementById('shift-edit-exp-khr');
+  const usdEl = document.getElementById('shift-edit-exp-usd');
+  const unitEl = document.getElementById('shift-edit-exp-unit');
+  const payEl = document.getElementById('shift-edit-exp-pay');
+  const amt = Math.max(0, Number(exp.amount) || 0);
+  if (descEl) descEl.value = exp.desc || '';
+  if (usdEl) usdEl.value = amt > 0 ? amt.toFixed(2) : '';
+  if (khrEl) khrEl.value = amt > 0 ? String(Math.round(amt * rate)) : '';
+  if (unitEl) unitEl.value = String(exp.unit || 'SHARED').toUpperCase();
+  if (payEl) payEl.value = String(exp.payMethod || 'CASH').toUpperCase();
+  if (ed) ed.classList.remove('hidden');
+  renderShiftPosExpensesList(ui.shiftFormUnit === 'HOTPOT' ? 'HOTPOT' : 'NOODLES', rate);
+  if (khrEl) khrEl.focus();
+}
+
+function cancelShiftPosExpenseEdit() {
+  ui.editingShiftPosExpId = '';
+  const ed = document.getElementById('shift-pos-exp-editor');
+  if (ed) ed.classList.add('hidden');
+}
+
+function onShiftEditExpKhrInput() {
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  const khr = parseShiftNonNegNum(readShiftRawInput('shift-edit-exp-khr'));
+  const usdEl = document.getElementById('shift-edit-exp-usd');
+  if (usdEl) usdEl.value = khr > 0 ? (khr / rate).toFixed(2) : '';
+}
+
+function onShiftEditExpUsdInput() {
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  const usd = parseShiftNonNegNum(readShiftRawInput('shift-edit-exp-usd'));
+  const khrEl = document.getElementById('shift-edit-exp-khr');
+  if (khrEl) khrEl.value = usd > 0 ? String(Math.round(usd * rate)) : '';
+}
+
+function saveShiftPosExpenseEdit() {
+  const id = String(ui.editingShiftPosExpId || '');
+  if (!id) return;
+  const exp = (Array.isArray(state.expenses) ? state.expenses : []).find((e) => String(e.id) === id);
+  if (!exp) { cancelShiftPosExpenseEdit(); return; }
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  const desc = readShiftRawInput('shift-edit-exp-desc') || exp.desc || 'ចំណាយ';
+  const khr = parseShiftNonNegNum(readShiftRawInput('shift-edit-exp-khr'));
+  const usd = parseShiftNonNegNum(readShiftRawInput('shift-edit-exp-usd'));
+  const nextAmt = usd > 0 ? Number(usd.toFixed(2)) : (khr > 0 ? Number((khr / rate).toFixed(2)) : 0);
+  if (nextAmt <= 0) {
+    showToast('⚠️ សូមបញ្ចូលទឹកប្រាក់ចំណាយឱ្យធំជាង 0!', 'error');
+    return;
+  }
+  const unitEl = document.getElementById('shift-edit-exp-unit');
+  const payEl = document.getElementById('shift-edit-exp-pay');
+  const nextUnit = (unitEl && unitEl.value) ? String(unitEl.value).toUpperCase() : (exp.unit || 'SHARED');
+  const nextPay = (payEl && payEl.value) ? String(payEl.value).toUpperCase() : (exp.payMethod || 'CASH');
+
+  const oldAmt = Number(exp.amount) || 0;
+  const oldUnit = exp.unit || 'SHARED';
+  exp.desc = desc;
+  exp.amount = nextAmt;
+  exp.unit = nextUnit;
+  exp.payMethod = nextPay;
+  saveState(false);
+
+  const cloudExpPayload = {
+    id: exp.id,
+    branch_id: BRANCH_ID,
+    category: exp.unit,
+    amount: exp.amount,
+    note: `${exp.desc} [${exp.unit}|${exp.payMethod}]`,
+    timestamp: Date.now(),
+    date: exp.date
+  };
+  if (sb && navigator.onLine) {
+    sbSafe(sb.from('pos_expenses').upsert(cloudExpPayload, { onConflict: 'id' })).then(({ error }) => {
+      if (error) {
+        ensurePendingSyncShape();
+        state.pendingSync.expenses = state.pendingSync.expenses.filter((x) => String(x.id) !== String(exp.id));
+        state.pendingSync.expenses.push(cloudExpPayload);
+        saveState(false);
+      }
+    });
+  } else {
+    ensurePendingSyncShape();
+    state.pendingSync.expenses = state.pendingSync.expenses.filter((x) => String(x.id) !== String(exp.id));
+    state.pendingSync.expenses.push(cloudExpPayload);
+    saveState(false);
+  }
+
+  recordAuditLog({
+    category: 'EDIT',
+    action: 'EDIT_EXPENSE',
+    title: '✏️ កែចំណាយ POS ក្នុងផ្ទាំងបិទវេន',
+    target: `${exp.desc} (${exp.unit})`,
+    details: `${fmtUSD(oldAmt)} (${oldUnit}) ➔ ${fmtUSD(nextAmt)} (${nextUnit} • ${nextPay})`,
+    amount: nextAmt,
+    actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+  });
+
+  cancelShiftPosExpenseEdit();
+  rebuildShiftReportText();
+  if (ui.activeTab === 'expenses' && typeof renderExpenses === 'function') renderExpenses();
+  if (ui.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
+  showToast(`✅ បានកែចំណាយ "${exp.desc}" ទៅ ${Math.round(nextAmt * rate).toLocaleString('en-US')} ៛ (${fmtUSD(nextAmt)}) រួចរាល់!`, 'success');
+}
+
+function deleteShiftPosExpense(expId) {
+  const id = String(expId || '');
+  const exp = (Array.isArray(state.expenses) ? state.expenses : []).find((e) => String(e.id) === id);
+  if (!exp) return;
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  const khrTxt = Math.round((Number(exp.amount) || 0) * rate).toLocaleString('en-US') + ' ៛';
+  showConfirm(
+    '🗑️ លុបចំណាយ POS នេះ?',
+    `លុប "${exp.desc}" (${khrTxt} / ${fmtUSD(exp.amount)}) ចេញទាំងក្នុងម៉ាស៊ីន និង Cloud?`,
+    async () => {
+      if (String(ui.editingShiftPosExpId || '') === id) cancelShiftPosExpenseEdit();
+      deletedExpenseIds.add(id);
+      ensurePendingSyncShape();
+      const wasOnlyOfflineExp = state.pendingSync.expenses.some((e) => String(e.id) === id);
+      state.pendingSync.expenses = state.pendingSync.expenses.filter((e) => String(e.id) !== id);
+      state.expenses = state.expenses.filter((e) => String(e.id) !== id);
+      saveState(false);
+      rebuildShiftReportText();
+      if (ui.activeTab === 'expenses' && typeof renderExpenses === 'function') renderExpenses();
+      if (ui.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
+
+      if (!wasOnlyOfflineExp) {
+        if (sb && navigator.onLine) {
+          const { error } = await sbSafe(sb.from('pos_expenses').delete().eq('id', id).eq('branch_id', BRANCH_ID).select('id'));
+          if (error) {
+            ensurePendingSyncShape();
+            if (!state.pendingSync.deletedExpenseIds.includes(id)) state.pendingSync.deletedExpenseIds.push(id);
+            saveState(false);
+          } else if (typeof enqueueBranchStoreSysUpdate === 'function') {
+            enqueueBranchStoreSysUpdate({
+              rpcParams: null,
+              fallbackMutate: (curSys) => {
+                const arr = Array.isArray(curSys.deletedExpenseIds2in1) ? curSys.deletedExpenseIds2in1.map(String) : [];
+                if (!arr.includes(id)) arr.unshift(id);
+                curSys.deletedExpenseIds2in1 = arr.slice(0, 60);
+                return true;
+              }
+            });
+          }
+        } else {
+          ensurePendingSyncShape();
+          if (!state.pendingSync.deletedExpenseIds.includes(id)) state.pendingSync.deletedExpenseIds.push(id);
+          saveState(false);
+        }
+      }
+      recordAuditLog({
+        category: 'VOID',
+        action: 'DELETE_EXPENSE',
+        title: '🗑️ លុបចំណាយ POS ក្នុងផ្ទាំងបិទវេន',
+        target: `${exp.desc} (${exp.unit})`,
+        details: `ថ្ងៃទី ${exp.date} • ${exp.payMethod || 'CASH'}`,
+        amount: Number(exp.amount) || 0,
+        actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+      });
+      showToast(`🗑️ បានលុបចំណាយ "${exp.desc}" រួចរាល់!`, 'info');
+    }
+  );
 }
 
 function commitShiftExternalExpenseToPos() {
@@ -12599,6 +12861,8 @@ function exportShiftCloseCsv() {
 
 function openShiftCloseModal() {
   toggleSidebar(false);
+  ui.shiftPosExpCollapsed = false;
+  cancelShiftPosExpenseEdit();
   ensureTodayShiftDraft();
   switchShiftPreviewTab('slip');
   setShiftCloseUnit('ALL');
@@ -16754,7 +17018,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v98'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v99'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
