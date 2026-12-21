@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v94</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v95</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1952,64 +1952,201 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: STAFF SHIFT CLOSE & TELEGRAM ==================== -->
-  <div id="modal-shift" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-bgCard border border-sky-400/30 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
+  <!-- ==================== MODAL: STAFF SHIFT CLOSE & TELEGRAM (PRO DAILY CLOSING) ==================== -->
+  <div id="modal-shift" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-bgCard border border-sky-400/35 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl max-h-[94vh] flex flex-col">
+      <!-- Fixed Modal Header -->
+      <div class="flex items-start justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10 shrink-0">
         <div>
-          <h3 class="font-bold text-sky-300 text-base">✈️ បិទបញ្ជីវេនប្រចាំថ្ងៃ (Staff Shift Close)</h3>
-          <p class="text-[11px] text-cream/60">បុគ្គលិកអាចរាប់លុយក្នុងថត ព្រីនបុងបិទវេន និងផ្ញើចូល Telegram ម្ចាស់ហាងបានភ្លាមៗ</p>
+          <h3 class="font-extrabold text-sky-300 text-base sm:text-lg flex items-center gap-1.5">
+            <span>✈️</span> <span>បិទបញ្ជីវេនប្រចាំថ្ងៃ (Staff Shift Close)</span>
+          </h3>
+          <p class="text-[11px] text-cream/65">បំពេញលុយ QR (ABA / ACLEDA), លុយចំណាយខាងក្រៅ និងរាប់លុយសល់ក្នុងថត — រួចព្រីន 80mm ឬផ្ញើ Telegram</p>
         </div>
-        <button onclick="closeModal('modal-shift')" class="text-cream/60 hover:text-white text-lg">✕</button>
-      </div>
-
-      <div id="shift-autoclose-banner" class="mb-3 px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span id="shift-autoclose-banner-text" class="text-sky-200 font-bold">⏰ បិទបញ្ជីអូតូប្រចាំថ្ងៃ៖ ម៉ោង 22:00 (បើក)</span>
-        <span class="text-cream/60">កែម៉ោងបានក្នុង ⚙️ ការកំណត់</span>
-      </div>
-
-      <!-- Cashier Name, Opening Cash Float & Actual Cash Count -->
-      <div class="bg-bgPanel rounded-xl p-3 border border-white/10 mb-3 flex flex-col gap-2.5">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-          <div>
-            <label class="block text-cream/65 mb-1">👤 ឈ្មោះបុគ្គលិកបិទវេន</label>
-            <input id="shift-staff-name" type="text" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ឧ. សុខា / Cashier 1"
-              class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-cream focus:outline-none focus:border-gold" />
-          </div>
-          <div>
-            <label class="block text-amber-300/90 mb-1">💼 លុយអាប់ដើមថត ($)</label>
-            <input id="shift-float-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0.00"
-              class="w-full bg-bgCard border border-amber-400/30 rounded-lg px-2.5 py-1.5 font-bold text-amber-300 focus:outline-none focus:border-gold" />
-          </div>
-          <div>
-            <label class="block text-amber-300/90 mb-1">💼 លុយអាប់ដើមថត (៛)</label>
-            <input id="shift-float-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0"
-              class="w-full bg-bgCard border border-amber-400/30 rounded-lg px-2.5 py-1.5 font-bold text-amber-200 focus:outline-none focus:border-gold" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <label class="block text-emerald-300/90 mb-1">💵 លុយរាប់ជាក់ស្តែងក្នុងថត ($)</label>
-            <input id="shift-counted-usd" type="number" step="0.01" min="0" oninput="rebuildShiftReportText()" placeholder="0.00"
-              class="w-full bg-bgCard border border-emerald-400/30 rounded-lg px-2.5 py-1.5 font-bold text-goldBright focus:outline-none focus:border-gold" />
-          </div>
-          <div>
-            <label class="block text-emerald-300/90 mb-1">💵 លុយរាប់ជាក់ស្តែងក្នុងថត (៛)</label>
-            <input id="shift-counted-khr" type="number" step="100" min="0" oninput="rebuildShiftReportText()" placeholder="0"
-              class="w-full bg-bgCard border border-emerald-400/30 rounded-lg px-2.5 py-1.5 font-bold text-cream focus:outline-none focus:border-gold" />
-          </div>
-        </div>
-        <div id="shift-drawer-diff-bar" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-bgCard/80 border border-white/5 flex flex-wrap items-center justify-between gap-1">
-          <span class="text-cream/65">សាច់ប្រាក់ត្រូវសល់ក្នុងថត (ដើមថត + លក់ Cash - ចំណាយ Cash)៖ <b id="shift-sys-cash-lbl" class="text-cream">$0.00</b></span>
-          <span id="shift-diff-lbl" class="font-bold text-cream/70">មិនទាន់បញ្ចូលលុយរាប់</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="clearShiftDailyDraft()" title="សម្អាតតួលេខថ្ងៃនេះ" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300 hover:bg-red-500/25 text-xs font-bold">🧹 សម្អាត</button>
+          <button type="button" onclick="closeModal('modal-shift')" class="w-8 h-8 rounded-lg bg-bgPanel text-cream/70 hover:text-white text-lg font-bold">✕</button>
         </div>
       </div>
 
-      <textarea id="shift-report-text" rows="12" readonly class="w-full bg-bgMain border border-white/10 rounded-xl p-3 text-xs font-mono text-cream mb-3 focus:outline-none"></textarea>
-      <div class="grid grid-cols-3 gap-2">
-        <button onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-bgPanel border border-gold/30 text-gold font-semibold text-xs">📋 ចម្លងសារ</button>
-        <button onclick="printShiftCloseReceipt()" class="py-2.5 rounded-xl bg-bgPanel border border-emerald-400/40 text-emerald-300 font-bold text-xs">🖨️ ព្រីន 80mm</button>
-        <button id="btn-send-shift-tg" onclick="sendShiftTelegram()" class="py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed">✈️ ផ្ញើ Telegram</button>
+      <!-- Scrollable Body -->
+      <div class="flex-1 overflow-y-auto pr-0.5 space-y-3">
+        <!-- Auto-Close Banner -->
+        <div id="shift-autoclose-banner" class="px-3 py-1.5 rounded-xl bg-sky-500/12 border border-sky-400/30 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span id="shift-autoclose-banner-text" class="text-sky-200 font-bold">⏰ បិទបញ្ជីអូតូប្រចាំថ្ងៃ៖ ម៉ោង 22:00 (បើក)</span>
+          <span id="shift-rate-badge" class="text-gold font-bold">អត្រា៖ $1 = 4,000 ៛</span>
+        </div>
+
+        <!-- 1. LIVE POS SALES KPI STRIP (INSTANT OVERVIEW) -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-gradient-to-br from-gold/20 to-bgPanel border border-gold/40">
+            <div class="text-[11px] text-cream/75 font-semibold">🏆 លក់សរុប (<span id="shift-kpi-orders">0</span> បុង)</div>
+            <div id="shift-kpi-total-usd" class="text-lg sm:text-xl font-extrabold text-goldBright leading-tight mt-0.5">$0.00</div>
+            <div id="shift-kpi-total-khr" class="text-[11px] font-bold text-cream/85">0 ៛</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-noodle/12 border border-noodle/35">
+            <div class="text-[11px] text-noodle font-bold">🌶️ មីហឹរ (<span id="shift-kpi-n-orders">0</span>)</div>
+            <div id="shift-kpi-n-usd" class="text-base sm:text-lg font-extrabold text-cream leading-tight mt-0.5">$0.00</div>
+            <div id="shift-kpi-n-khr" class="text-[10px] text-cream/65">0 ៛</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-hotpot/12 border border-hotpot/35">
+            <div class="text-[11px] text-hotpot font-bold">🍲 Hot Pot (<span id="shift-kpi-h-orders">0</span>)</div>
+            <div id="shift-kpi-h-usd" class="text-base sm:text-lg font-extrabold text-cream leading-tight mt-0.5">$0.00</div>
+            <div id="shift-kpi-h-khr" class="text-[10px] text-cream/65">0 ៛</div>
+          </div>
+        </div>
+
+        <!-- 2. STAFF NAME & OPENING FLOAT -->
+        <div class="bg-bgPanel/90 rounded-xl p-3 border border-white/10">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div>
+              <label class="block text-cream/70 font-semibold mb-1">👤 ឈ្មោះបុគ្គលិកបិទវេន</label>
+              <input id="shift-staff-name" type="text" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ឧ. សុខា / Cashier 1"
+                class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-2 text-cream font-semibold focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label class="block text-amber-300/90 font-semibold mb-1">💼 លុយអាប់ដើមថត (៛)</label>
+              <input id="shift-float-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0"
+                class="w-full bg-bgCard border border-amber-400/30 rounded-lg px-2.5 py-2 font-bold text-amber-200 focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label class="block text-amber-300/90 font-semibold mb-1">💼 លុយអាប់ដើមថត ($)</label>
+              <input id="shift-float-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0.00"
+                class="w-full bg-bgCard border border-amber-400/30 rounded-lg px-2.5 py-2 font-bold text-amber-300 focus:outline-none focus:border-gold" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. TWO-COLUMN INPUTS: QR / BANK (ABA + ACLEDA) & EXTERNAL EXPENSES -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- LEFT: QR / BANK TRANSFERS (ABA, ACLEDA, OTHER) -->
+          <div class="bg-sky-950/25 rounded-xl p-3 border border-sky-400/35 flex flex-col gap-2 text-xs">
+            <div class="flex items-center justify-between gap-1.5 border-b border-sky-400/20 pb-1.5">
+              <span class="font-extrabold text-sky-300">📱 ប្រាក់ទទួលតាម QR / ធនាគារ</span>
+              <button type="button" id="btn-shift-fill-pos-aba" onclick="fillShiftQrFromPos()" title="ទាញចំនួន ABA ដែលបានគិតក្នុង POS មកដាក់" class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 text-[10px] font-bold">↻ ទាញ ABA ពី POS</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-sky-200 font-bold mb-1">ABA ($)</label>
+                <input id="shift-aba-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0.00"
+                  class="w-full bg-bgCard border border-sky-400/35 rounded-lg px-2.5 py-2 font-extrabold text-sky-200 focus:outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="block text-sky-200 font-bold mb-1">ABA ខ្មែរ (៛)</label>
+                <input id="shift-aba-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0"
+                  class="w-full bg-bgCard border border-sky-400/35 rounded-lg px-2.5 py-2 font-extrabold text-cream focus:outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="block text-cyan-300 font-bold mb-1">ACLEDA ($)</label>
+                <input id="shift-ac-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0.00"
+                  class="w-full bg-bgCard border border-cyan-400/35 rounded-lg px-2.5 py-2 font-extrabold text-cyan-200 focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-cyan-300 font-bold mb-1">ACLEDA ខ្មែរ (៛)</label>
+                <input id="shift-ac-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0"
+                  class="w-full bg-bgCard border border-cyan-400/35 rounded-lg px-2.5 py-2 font-extrabold text-cream focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+            <!-- Optional Extra Bank / QR Row (Wing / Custom) -->
+            <details id="shift-other-qr-details" class="pt-1">
+              <summary class="cursor-pointer text-[11px] font-bold text-sky-300/80 hover:text-sky-200 select-none">+ បន្ថែម QR / ធនាគារផ្សេង (Wing / ផ្សេងៗ)</summary>
+              <div class="mt-2 grid grid-cols-3 gap-1.5">
+                <input id="shift-other-qr-label" type="text" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ឈ្មោះ (ឧ. Wing)"
+                  class="bg-bgCard border border-white/15 rounded-lg px-2 py-1.5 text-[11px] text-cream focus:outline-none focus:border-sky-400" />
+                <input id="shift-other-qr-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ដុល្លារ ($)"
+                  class="bg-bgCard border border-white/15 rounded-lg px-2 py-1.5 text-[11px] font-bold text-sky-200 focus:outline-none focus:border-sky-400" />
+                <input id="shift-other-qr-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="រៀល (៛)"
+                  class="bg-bgCard border border-white/15 rounded-lg px-2 py-1.5 text-[11px] font-bold text-cream focus:outline-none focus:border-sky-400" />
+              </div>
+            </details>
+            <div class="mt-auto pt-1.5 border-t border-sky-400/20 flex items-center justify-between text-[11px]">
+              <span class="text-cream/70">សរុប QR / ធនាគារ៖</span>
+              <span id="shift-qr-total-lbl" class="font-extrabold text-sky-300">$0.00 (0 ៛)</span>
+            </div>
+          </div>
+
+          <!-- RIGHT: EXTERNAL / DAILY EXPENSES -->
+          <div class="bg-rose-950/25 rounded-xl p-3 border border-rose-400/35 flex flex-col gap-2 text-xs">
+            <div class="flex items-center justify-between gap-1.5 border-b border-rose-400/20 pb-1.5">
+              <span class="font-extrabold text-rose-300">💸 លុយចំណាយ (បញ្ជីខាងក្រៅ + POS)</span>
+              <span id="shift-pos-exp-pill" class="px-2 py-0.5 rounded-md bg-bgCard border border-white/10 text-[10px] text-cream/75 font-bold">POS: $0.00</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-rose-200 font-bold mb-1">ចំណាយខាងក្រៅ (៛)</label>
+                <input id="shift-ext-exp-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ឧ. 518000"
+                  class="w-full bg-bgCard border border-rose-400/40 rounded-lg px-2.5 py-2 font-extrabold text-rose-200 focus:outline-none focus:border-rose-400" />
+              </div>
+              <div>
+                <label class="block text-rose-200 font-bold mb-1">ចំណាយខាងក្រៅ ($)</label>
+                <input id="shift-ext-exp-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0.00"
+                  class="w-full bg-bgCard border border-rose-400/40 rounded-lg px-2.5 py-2 font-extrabold text-rose-300 focus:outline-none focus:border-rose-400" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-cream/70 font-semibold mb-1">📝 កំណត់ចំណាំ / បរិយាយចំណាយ</label>
+              <input id="shift-note" type="text" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ឧ. ទិញសាច់ បន្លែ ទឹកកក ឬវេនល្ងាច..."
+                class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-cream focus:outline-none focus:border-gold" />
+            </div>
+            <div class="mt-auto pt-1.5 border-t border-rose-400/20 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+              <span class="text-cream/70">សរុបចំណាយ៖ <b id="shift-exp-total-lbl" class="text-rose-300">$0.00 (0 ៛)</b></span>
+              <button type="button" onclick="commitShiftExternalExpenseToPos()" title="រក្សាទុកចំណាយខាងក្រៅនេះចូលប្រព័ន្ធចំណាយ POS" class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/40 text-rose-200 hover:bg-rose-500/30 text-[10px] font-bold">💾 កត់ចូល POS</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. EXPECTED REMAINING CASH & ACTUAL DRAWER COUNT -->
+        <div class="bg-emerald-950/25 rounded-xl p-3 border border-emerald-400/40 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-bgMain/70 px-3 py-2 rounded-xl border border-emerald-400/30">
+            <div>
+              <div class="text-[11px] text-emerald-300 font-bold">✅ លុយសាច់ប្រាក់ត្រូវសល់ក្នុងថត (តាមប្រព័ន្ធ)</div>
+              <div class="text-[10px] text-cream/55">= ដើមថត + លក់សរុប − QR/ធនាគារ − ចំណាយសាច់ប្រាក់</div>
+            </div>
+            <div class="text-right">
+              <div id="shift-sys-cash-khr-lbl" class="text-lg sm:text-xl font-extrabold text-goldBright leading-tight">0 ៛</div>
+              <div id="shift-sys-cash-lbl" class="text-xs font-bold text-emerald-300">$0.00</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-emerald-200 font-bold mb-1">💵 លុយខ្មែរសល់ជាក់ស្តែង (៛)</label>
+              <input id="shift-counted-khr" type="number" step="100" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="ឧ. 160000"
+                class="w-full bg-bgCard border border-emerald-400/40 rounded-lg px-2.5 py-2 text-sm font-extrabold text-cream focus:outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-emerald-200 font-bold mb-1">💵 លុយដុល្លារសល់ជាក់ស្តែង ($)</label>
+              <input id="shift-counted-usd" type="number" step="0.01" min="0" oninput="saveShiftDraftFields(); rebuildShiftReportText()" placeholder="0.00"
+                class="w-full bg-bgCard border border-emerald-400/40 rounded-lg px-2.5 py-2 text-sm font-extrabold text-goldBright focus:outline-none focus:border-emerald-400" />
+            </div>
+          </div>
+
+          <div id="shift-drawer-diff-bar" class="text-xs px-3 py-2 rounded-lg bg-bgCard/90 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-cream/75 font-semibold">លទ្ធផលផ្ទៀងផ្ទាត់ថតលុយ៖</span>
+            <span id="shift-diff-lbl" class="font-extrabold text-cream/70">មិនទាន់បញ្ចូលលុយរាប់</span>
+          </div>
+        </div>
+
+        <!-- 5. EASY-TO-READ PREVIEW (VISUAL TABLE SLIP vs TELEGRAM TEXT) -->
+        <div class="bg-bgPanel/70 rounded-xl border border-white/10 p-2.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold text-goldBright">👁️ មើលទម្រង់មុនព្រីន / ផ្ញើ៖</span>
+            <div class="inline-flex bg-bgMain p-0.5 rounded-lg border border-white/10 text-[11px] font-bold">
+              <button type="button" id="shift-prev-tab-slip" onclick="switchShiftPreviewTab('slip')" class="px-2.5 py-1 rounded-md bg-goldBright text-bgMain">📄 តារាងបុង 80mm</button>
+              <button type="button" id="shift-prev-tab-tg" onclick="switchShiftPreviewTab('tg')" class="px-2.5 py-1 rounded-md text-cream/75 hover:text-white">✈️ អត្ថបទ Telegram</button>
+            </div>
+          </div>
+          <div id="shift-visual-preview" class="bg-white text-black rounded-xl p-3 max-w-[320px] mx-auto shadow-inner"></div>
+          <textarea id="shift-report-text" rows="11" readonly class="hidden w-full bg-bgMain border border-white/10 rounded-xl p-3 text-xs font-mono text-cream focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <!-- Fixed Action Footer -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 mt-2.5 border-t border-white/10 shrink-0">
+        <button type="button" onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-bgPanel border border-gold/35 text-gold font-bold text-xs hover:bg-white/10">📋 ចម្លងសារ</button>
+        <button type="button" onclick="exportShiftCloseCsv()" class="py-2.5 rounded-xl bg-bgPanel border border-amber-400/40 text-amber-300 font-bold text-xs hover:bg-white/10">📊 Excel (.csv)</button>
+        <button type="button" onclick="printShiftCloseReceipt()" class="py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs hover:bg-emerald-500/30">🖨️ ព្រីន 80mm</button>
+        <button type="button" id="btn-send-shift-tg" onclick="sendShiftTelegram()" class="py-2.5 rounded-xl bg-sky-500 text-white font-extrabold text-xs hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed">✈️ ផ្ញើ Telegram</button>
       </div>
     </div>
   </div>
@@ -2317,6 +2454,7 @@
       shiftFloatUsd: 0,
       shiftFloatKhr: 0,
       shiftStaffName: '',
+      shiftDailyDraft: null,
       browserPrintKotFallback: false,
       soldOutIds: [],
       dailySeqDate: '',
@@ -2720,7 +2858,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 94;
+    const APP_VERSION_NUM = 95;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -2908,7 +3046,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=94', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=95', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -10821,7 +10959,9 @@ async function testAll5Printers() {
 // ==================== 5. SHIFT CLOSE 80MM PRINT ====================
 async function printShiftCloseReceipt() {
   const text = document.getElementById('shift-report-text')?.value || '';
-  const shiftHtml = `<pre style="white-space:pre-wrap; word-break:break-word; font-family:'Kantumruy Pro', 'Khmer OS Siemreap', sans-serif; font-size:11.5px; line-height:1.5; margin:0; color:#000;">${escHtml(text)}</pre>`;
+  const shiftHtml = (typeof buildShiftClosePrintHtml === 'function')
+    ? buildShiftClosePrintHtml()
+    : `<pre style="white-space:pre-wrap; word-break:break-word; font-family:'Kantumruy Pro', 'Khmer OS Siemreap', sans-serif; font-size:11.5px; line-height:1.5; margin:0; color:#000;">${escHtml(text)}</pre>`;
   if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
     await checkPrintBridge(false);
   }
@@ -11501,11 +11641,72 @@ function voidInvoice(id) {
   });
 }
 
+function readShiftRawInput(id) {
+  const el = document.getElementById(id);
+  return el ? String(el.value || '').trim() : '';
+}
+
 function saveShiftDraftFields() {
-  state.settings.shiftStaffName = (document.getElementById('shift-staff-name')?.value || '').trim();
-  state.settings.shiftFloatUsd = Math.max(0, parseFloat(document.getElementById('shift-float-usd')?.value) || 0);
-  state.settings.shiftFloatKhr = Math.max(0, parseFloat(document.getElementById('shift-float-khr')?.value) || 0);
+  const todayIso = getLocalIsoDate();
+  state.settings.shiftStaffName = readShiftRawInput('shift-staff-name');
+  state.settings.shiftFloatUsd = Math.max(0, parseFloat(readShiftRawInput('shift-float-usd')) || 0);
+  state.settings.shiftFloatKhr = Math.max(0, parseFloat(readShiftRawInput('shift-float-khr')) || 0);
+  state.settings.shiftDailyDraft = {
+    date: todayIso,
+    abaUsd: readShiftRawInput('shift-aba-usd'),
+    abaKhr: readShiftRawInput('shift-aba-khr'),
+    acUsd: readShiftRawInput('shift-ac-usd'),
+    acKhr: readShiftRawInput('shift-ac-khr'),
+    otherQrLabel: readShiftRawInput('shift-other-qr-label'),
+    otherQrUsd: readShiftRawInput('shift-other-qr-usd'),
+    otherQrKhr: readShiftRawInput('shift-other-qr-khr'),
+    extExpKhr: readShiftRawInput('shift-ext-exp-khr'),
+    extExpUsd: readShiftRawInput('shift-ext-exp-usd'),
+    note: readShiftRawInput('shift-note'),
+    countedKhr: readShiftRawInput('shift-counted-khr'),
+    countedUsd: readShiftRawInput('shift-counted-usd')
+  };
   saveState(false);
+}
+
+function clearShiftDailyDraft() {
+  const ids = [
+    'shift-aba-usd', 'shift-aba-khr', 'shift-ac-usd', 'shift-ac-khr',
+    'shift-other-qr-label', 'shift-other-qr-usd', 'shift-other-qr-khr',
+    'shift-ext-exp-khr', 'shift-ext-exp-usd', 'shift-note',
+    'shift-counted-khr', 'shift-counted-usd'
+  ];
+  ids.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  state.settings.shiftDailyDraft = { date: getLocalIsoDate() };
+  saveState(false);
+  rebuildShiftReportText();
+  showToast('🧹 បានសម្អាតតួលេខ QR, ចំណាយ និងលុយរាប់ថ្ងៃនេះរួចរាល់!', 'info');
+}
+
+function fillShiftQrFromPos() {
+  const s = computeTodayShiftStats();
+  const elUsd = document.getElementById('shift-aba-usd');
+  const elKhr = document.getElementById('shift-aba-khr');
+  if (elUsd) elUsd.value = s.abaRev > 0 ? s.abaRev.toFixed(2) : '';
+  if (elKhr) elKhr.value = '';
+  saveShiftDraftFields();
+  rebuildShiftReportText();
+  showToast(s.abaRev > 0 ? `↻ បានទាញ ABA ពី POS (${fmtUSD(s.abaRev)}) មកដាក់រួចរាល់!` : 'ℹ️ ថ្ងៃនេះមិនទាន់មានបុង ABA ក្នុង POS ទេ', 'info');
+}
+
+function switchShiftPreviewTab(mode) {
+  const isTg = mode === 'tg';
+  const slipEl = document.getElementById('shift-visual-preview');
+  const tgEl = document.getElementById('shift-report-text');
+  const btnSlip = document.getElementById('shift-prev-tab-slip');
+  const btnTg = document.getElementById('shift-prev-tab-tg');
+  if (slipEl) slipEl.classList.toggle('hidden', isTg);
+  if (tgEl) tgEl.classList.toggle('hidden', !isTg);
+  if (btnSlip) btnSlip.className = isTg ? 'px-2.5 py-1 rounded-md text-cream/75 hover:text-white' : 'px-2.5 py-1 rounded-md bg-goldBright text-bgMain';
+  if (btnTg) btnTg.className = isTg ? 'px-2.5 py-1 rounded-md bg-sky-400 text-bgMain' : 'px-2.5 py-1 rounded-md text-cream/75 hover:text-white';
 }
 
 function computeTodayShiftStats() {
@@ -11532,18 +11733,151 @@ function computeTodayShiftStats() {
   });
   const totalExp = nExp + hExp;
   const rate = state.settings.exchangeRate || 4000;
-  const floatUsdEl = document.getElementById('shift-float-usd');
-  const floatKhrEl = document.getElementById('shift-float-khr');
-  const floatUsd = Math.max(0, parseFloat((floatUsdEl && floatUsdEl.value !== '') ? floatUsdEl.value : (state.settings.shiftFloatUsd || 0)) || 0);
-  const floatKhr = Math.max(0, parseFloat((floatKhrEl && floatKhrEl.value !== '') ? floatKhrEl.value : (state.settings.shiftFloatKhr || 0)) || 0);
-  const openingFloatUsd = Number((floatUsd + floatKhr / rate).toFixed(2));
-  // Only deduct CASH expenses from the physical cash drawer (ABA expenses don't leave the cash drawer!)
-  const expectedDrawerCash = Math.max(0, Number((openingFloatUsd + cashRev - cashExp).toFixed(2)));
-  return {
-    nRev, hRev, totalRev: nRev + hRev, cashRev, abaRev, nOrders, hOrders, totalOrders: invs.length,
-    nExp, hExp, totalExp, cashExp, abaExp, nProfit: nRev - nExp, hProfit: hRev - hExp,
-    totalProfit: (nRev + hRev) - totalExp, openingFloatUsd, expectedDrawerCash
+  const draft = (state.settings.shiftDailyDraft && state.settings.shiftDailyDraft.date === todayIso)
+    ? state.settings.shiftDailyDraft
+    : {};
+
+  const getNumField = (id, fallbackVal) => {
+    const el = document.getElementById(id);
+    const raw = (el && document.getElementById('modal-shift') && !document.getElementById('modal-shift').classList.contains('hidden'))
+      ? el.value
+      : (el && el.value !== '' ? el.value : fallbackVal);
+    return { raw: String(raw == null ? '' : raw).trim(), num: Math.max(0, parseFloat(raw) || 0) };
   };
+
+  const floatUsdF = getNumField('shift-float-usd', state.settings.shiftFloatUsd || '');
+  const floatKhrF = getNumField('shift-float-khr', state.settings.shiftFloatKhr || '');
+  const openingFloatUsd = Number((floatUsdF.num + floatKhrF.num / rate).toFixed(2));
+
+  const abaUsdF = getNumField('shift-aba-usd', draft.abaUsd || '');
+  const abaKhrF = getNumField('shift-aba-khr', draft.abaKhr || '');
+  const acUsdF = getNumField('shift-ac-usd', draft.acUsd || '');
+  const acKhrF = getNumField('shift-ac-khr', draft.acKhr || '');
+  const otherQrUsdF = getNumField('shift-other-qr-usd', draft.otherQrUsd || '');
+  const otherQrKhrF = getNumField('shift-other-qr-khr', draft.otherQrKhr || '');
+  const otherQrLabel = (document.getElementById('shift-other-qr-label')?.value || draft.otherQrLabel || '').trim() || 'ផ្សេងៗ / Wing';
+
+  const hasManualQr = [abaUsdF, abaKhrF, acUsdF, acKhrF, otherQrUsdF, otherQrKhrF].some(f => f.raw !== '');
+  const abaTotalUsd = Number((abaUsdF.num + abaKhrF.num / rate).toFixed(2));
+  const acTotalUsd = Number((acUsdF.num + acKhrF.num / rate).toFixed(2));
+  const otherQrTotalUsd = Number((otherQrUsdF.num + otherQrKhrF.num / rate).toFixed(2));
+  const manualQrTotalUsd = Number((abaTotalUsd + acTotalUsd + otherQrTotalUsd).toFixed(2));
+  const effectiveQrUsd = hasManualQr ? manualQrTotalUsd : abaRev;
+
+  const extExpKhrF = getNumField('shift-ext-exp-khr', draft.extExpKhr || '');
+  const extExpUsdF = getNumField('shift-ext-exp-usd', draft.extExpUsd || '');
+  const hasExtExp = extExpKhrF.raw !== '' || extExpUsdF.raw !== '';
+  const extExpTotalUsd = Number((extExpUsdF.num + extExpKhrF.num / rate).toFixed(2));
+
+  const combinedTotalExp = Number((totalExp + extExpTotalUsd).toFixed(2));
+  const combinedCashExp = Number((cashExp + extExpTotalUsd).toFixed(2));
+  const totalRev = Number((nRev + hRev).toFixed(2));
+  const expectedCashSalesUsd = Number((totalRev - effectiveQrUsd).toFixed(2));
+  // Physical Cash Remaining = Opening Float + (Total Sales - QR/Bank) - Cash Expenses (POS + External)
+  const expectedDrawerCash = Number((openingFloatUsd + expectedCashSalesUsd - combinedCashExp).toFixed(2));
+
+  const countedUsdF = getNumField('shift-counted-usd', draft.countedUsd || '');
+  const countedKhrF = getNumField('shift-counted-khr', draft.countedKhr || '');
+  const hasCounted = countedUsdF.raw !== '' || countedKhrF.raw !== '';
+  const countedTotalUsd = Number((countedUsdF.num + countedKhrF.num / rate).toFixed(2));
+  const diffUsd = Number((countedTotalUsd - expectedDrawerCash).toFixed(2));
+  const note = (document.getElementById('shift-note')?.value || draft.note || '').trim();
+
+  return {
+    rate, nRev, hRev, totalRev, cashRev, abaRev, nOrders, hOrders, totalOrders: invs.length,
+    nExp, hExp, posTotalExp: totalExp, totalExp: combinedTotalExp,
+    posCashExp: cashExp, cashExp: combinedCashExp, abaExp,
+    extExpKhr: extExpKhrF.num, extExpUsd: extExpUsdF.num, extExpTotalUsd, hasExtExp,
+    abaUsd: abaUsdF.num, abaKhr: abaKhrF.num, abaTotalUsd,
+    acUsd: acUsdF.num, acKhr: acKhrF.num, acTotalUsd,
+    otherQrLabel, otherQrUsd: otherQrUsdF.num, otherQrKhr: otherQrKhrF.num, otherQrTotalUsd,
+    hasManualQr, manualQrTotalUsd, effectiveQrUsd,
+    openingFloatUsd, floatUsd: floatUsdF.num, floatKhr: floatKhrF.num,
+    expectedCashSalesUsd, expectedDrawerCash,
+    countedUsd: countedUsdF.num, countedKhr: countedKhrF.num, hasCounted, countedTotalUsd, diffUsd,
+    nProfit: nRev - nExp, hProfit: hRev - hExp,
+    totalProfit: Number((totalRev - combinedTotalExp).toFixed(2)),
+    note
+  };
+}
+
+function fmtSignedKHR(usd) {
+  const n = calcRoundedKHR(usd);
+  return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' ៛';
+}
+
+function buildShiftClosePrintHtml() {
+  const s = computeTodayShiftStats();
+  const today = new Date().toLocaleDateString('en-GB');
+  const nowTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const staffName = (document.getElementById('shift-staff-name')?.value || state.settings.shiftStaffName || '').trim();
+  const logoSrc = (state.settings.showReceiptLogo !== false) ? (state.settings.receiptLogo || (typeof DEFAULT_RECEIPT_LOGO !== 'undefined' ? DEFAULT_RECEIPT_LOGO : '')) : '';
+  const hasOtherQr = s.otherQrUsd > 0 || s.otherQrKhr > 0;
+  const totalExpKhrExact = calcRoundedKHR(s.posTotalExp) + Math.round(s.extExpKhr) + calcRoundedKHR(s.extExpUsd);
+
+  const row = (label, val, bold = false, bg = '') => `
+    <tr style="${bg ? 'background:' + bg + ';' : ''}">
+      <td style="border:1.4px solid #000; padding:5px 6px; font-size:${bold ? '13.5px' : '12.5px'}; font-weight:${bold ? '900' : '700'};">${label}</td>
+      <td style="border:1.4px solid #000; padding:5px 6px; text-align:right; font-size:${bold ? '14px' : '12.5px'}; font-weight:${bold ? '900' : '800'}; white-space:nowrap;">${val}</td>
+    </tr>`;
+
+  const fmtOptUsd = (v) => v > 0 ? fmtUSD(v) : '-';
+  const fmtOptKhr = (v) => v > 0 ? (Math.round(v).toLocaleString('en-US') + ' ៛') : '-';
+
+  let diffHtml = '';
+  if (s.hasCounted) {
+    const diffText = Math.abs(s.diffUsd) < 0.01
+      ? 'គ្រប់ល្មម ✓ ($0.00)'
+      : (s.diffUsd > 0 ? ('លើស +' + fmtUSD(s.diffUsd)) : ('ខ្វះ -' + fmtUSD(Math.abs(s.diffUsd))));
+    diffHtml = `
+      ${row('• លុយខ្មែររាប់ជាក់ស្តែង', fmtOptKhr(s.countedKhr))}
+      ${s.countedUsd > 0 ? row('• លុយដុល្លាររាប់ជាក់ស្តែង', fmtUSD(s.countedUsd)) : ''}
+      ${row('• ផ្ទៀងផ្ទាត់ក្នុងថត', diffText, true, '#f3f4f6')}
+    `;
+  }
+
+  const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
+  const audBits = [];
+  if (aud && aud.voidCount > 0) audBits.push(`លុបម្ហូប/តុ៖ ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})`);
+  if (aud && aud.voidInvCount > 0) audBits.push(`លុបបុង៖ ${aud.voidInvCount} (${fmtUSD(aud.voidInvAmount)})`);
+  if (aud && aud.discountAmount > 0) audBits.push(`បញ្ចុះតម្លៃ៖ ${fmtUSD(aud.discountAmount)}`);
+
+  return `
+    <div style="font-family:'Kantumruy Pro','Khmer OS Siemreap',sans-serif; color:#000; background:#fff; width:100%;">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:6px; border-bottom:2px solid #000; padding-bottom:6px;">
+        ${logoSrc ? `<img src="${logoSrc}" alt="" style="width:42px; height:42px; object-fit:contain;" />` : ''}
+        <div style="text-align:center;">
+          <div style="font-size:15px; font-weight:900; line-height:1.25;">${escHtml(state.settings.shopName)}</div>
+          <div style="font-size:12px; font-weight:800;">បញ្ជីបិទវេនប្រចាំថ្ងៃ • ${escHtml(today)} (${escHtml(nowTime)})</div>
+          ${staffName ? `<div style="font-size:11.5px; font-weight:700;">អ្នកបិទវេន៖ ${escHtml(staffName)}</div>` : ''}
+        </div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:6px;">
+        <tbody>
+          ${row(`• លក់មីហឹរ (${s.nOrders} បុង)`, fmtUSD(s.nRev))}
+          ${row(`• លក់ Hot Pot (${s.hOrders} បុង)`, fmtUSD(s.hRev))}
+          ${row(`Total លក់សរុប (${s.totalOrders} បុង)`, `${fmtUSD(s.totalRev)}<div style="font-size:11px;font-weight:700;">${fmtKHR(s.totalRev)}</div>`, true, '#e5e7eb')}
+          ${s.openingFloatUsd > 0 ? row('• លុយអាប់ដើមថត', `${fmtUSD(s.openingFloatUsd)}`) : ''}
+          ${row('• ABA ($)', fmtOptUsd(s.hasManualQr ? s.abaUsd : s.abaRev))}
+          ${row('• ABA ខ្មែរ (៛)', fmtOptKhr(s.abaKhr))}
+          ${row('• ACLEDA ($)', fmtOptUsd(s.acUsd))}
+          ${row('• ACLEDA ខ្មែរ (៛)', fmtOptKhr(s.acKhr))}
+          ${hasOtherQr ? row('• ' + escHtml(s.otherQrLabel), `${s.otherQrUsd > 0 ? fmtUSD(s.otherQrUsd) : ''}${s.otherQrUsd > 0 && s.otherQrKhr > 0 ? ' + ' : ''}${s.otherQrKhr > 0 ? fmtOptKhr(s.otherQrKhr) : ''}`) : ''}
+          ${row('• លុយចំណាយសរុប', totalExpKhrExact > 0 ? `${totalExpKhrExact.toLocaleString('en-US')} ៛<div style="font-size:10.5px;font-weight:700;">(${fmtUSD(s.totalExp)})</div>` : '-')}
+          ${row('• លុយសល់ក្នុងថត (ត្រូវសល់)', `${fmtSignedKHR(s.expectedDrawerCash)}<div style="font-size:11px;font-weight:800;">(${fmtUSD(s.expectedDrawerCash)})</div>`, true, '#e5e7eb')}
+          ${diffHtml}
+        </tbody>
+      </table>
+
+      ${s.note ? `<div style="font-size:11.5px; font-weight:700; border:1px dashed #000; padding:4px 6px; margin-bottom:5px;">📝 ចំណាំ៖ ${escHtml(s.note)}</div>` : ''}
+      ${audBits.length ? `<div style="font-size:10.5px; font-weight:700; margin-bottom:5px;">📜 ត្រួតពិនិត្យ៖ ${escHtml(audBits.join(' • '))}</div>` : ''}
+
+      <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-top:12px; padding-top:6px; border-top:1px dashed #000;">
+        <span>អ្នកបិទវេន៖ __________</span>
+        <span>ម្ចាស់ហាង៖ __________</span>
+      </div>
+    </div>`;
 }
 
 function rebuildShiftReportText() {
@@ -11551,54 +11885,96 @@ function rebuildShiftReportText() {
   const today = new Date().toLocaleDateString('en-GB');
   const nowTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const staffName = (document.getElementById('shift-staff-name')?.value || '').trim();
-  const cUsd = Math.max(0, parseFloat(document.getElementById('shift-counted-usd')?.value) || 0);
-  const cKhr = Math.max(0, parseFloat(document.getElementById('shift-counted-khr')?.value) || 0);
-  const rate = state.settings.exchangeRate || 4000;
-  const hasCounted = (document.getElementById('shift-counted-usd')?.value !== '') || (document.getElementById('shift-counted-khr')?.value !== '');
-  const countedTotalUsd = Number((cUsd + cKhr / rate).toFixed(2));
-  const diffUsd = Number((countedTotalUsd - s.expectedDrawerCash).toFixed(2));
 
-  const sysCashLbl = document.getElementById('shift-sys-cash-lbl');
+  // Update Live KPI Strip & Badges
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt('shift-rate-badge', `អត្រា៖ $1 = ${s.rate.toLocaleString('en-US')} ៛`);
+  setTxt('shift-kpi-orders', String(s.totalOrders));
+  setTxt('shift-kpi-total-usd', fmtUSD(s.totalRev));
+  setTxt('shift-kpi-total-khr', fmtKHR(s.totalRev));
+  setTxt('shift-kpi-n-orders', `${s.nOrders} បុង`);
+  setTxt('shift-kpi-n-usd', fmtUSD(s.nRev));
+  setTxt('shift-kpi-n-khr', fmtKHR(s.nRev));
+  setTxt('shift-kpi-h-orders', `${s.hOrders} បុង`);
+  setTxt('shift-kpi-h-usd', fmtUSD(s.hRev));
+  setTxt('shift-kpi-h-khr', fmtKHR(s.hRev));
+
+  const qrDispUsd = s.effectiveQrUsd;
+  setTxt('shift-qr-total-lbl', `${fmtUSD(qrDispUsd)} (${fmtKHR(qrDispUsd)})${!s.hasManualQr && s.abaRev > 0 ? ' • POS' : ''}`);
+  setTxt('shift-pos-exp-pill', `POS: ${fmtUSD(s.posTotalExp)}`);
+  setTxt('shift-exp-total-lbl', `${fmtUSD(s.totalExp)} (${fmtKHR(s.totalExp)})`);
+
+  setTxt('shift-sys-cash-khr-lbl', fmtSignedKHR(s.expectedDrawerCash));
+  setTxt('shift-sys-cash-lbl', fmtUSD(s.expectedDrawerCash));
+
   const diffLbl = document.getElementById('shift-diff-lbl');
-  if (sysCashLbl) sysCashLbl.textContent = fmtUSD(s.expectedDrawerCash);
   if (diffLbl) {
-    if (!hasCounted) {
+    if (!s.hasCounted) {
       diffLbl.textContent = 'មិនទាន់បញ្ចូលលុយរាប់';
       diffLbl.className = 'font-bold text-cream/60';
-    } else if (Math.abs(diffUsd) < 0.01) {
+    } else if (Math.abs(s.diffUsd) < 0.01) {
       diffLbl.textContent = '✅ គ្រប់ចំនួនល្មម ($0.00)';
-      diffLbl.className = 'font-bold text-hotpot';
-    } else if (diffUsd > 0) {
-      diffLbl.textContent = `លើស +${fmtUSD(diffUsd)}`;
-      diffLbl.className = 'font-bold text-sky-300';
+      diffLbl.className = 'font-extrabold text-hotpot';
+    } else if (s.diffUsd > 0) {
+      diffLbl.textContent = `🔵 លើស +${fmtUSD(s.diffUsd)} (+${fmtKHR(s.diffUsd)})`;
+      diffLbl.className = 'font-extrabold text-sky-300';
     } else {
-      diffLbl.textContent = `⚠️ ខ្វះ -${fmtUSD(Math.abs(diffUsd))}`;
-      diffLbl.className = 'font-bold text-red-400';
+      diffLbl.textContent = `🚨 ខ្វះ -${fmtUSD(Math.abs(s.diffUsd))} (-${fmtKHR(Math.abs(s.diffUsd))})`;
+      diffLbl.className = 'font-extrabold text-red-400';
     }
   }
+
+  // Update visual 80mm slip preview
+  const visEl = document.getElementById('shift-visual-preview');
+  if (visEl) visEl.innerHTML = buildShiftClosePrintHtml();
+
+  // Build crisp, easy-to-scan Telegram message
+  const qrLines = [];
+  if (s.hasManualQr) {
+    qrLines.push(`  • ABA ($): ${fmtUSD(s.abaUsd)} | ABA ខ្មែរ: ${Math.round(s.abaKhr).toLocaleString('en-US')} ៛`);
+    qrLines.push(`  • ACLEDA ($): ${fmtUSD(s.acUsd)} | ACLEDA ខ្មែរ: ${Math.round(s.acKhr).toLocaleString('en-US')} ៛`);
+    if (s.otherQrUsd > 0 || s.otherQrKhr > 0) {
+      qrLines.push(`  • ${s.otherQrLabel}: ${fmtUSD(s.otherQrUsd)} | ${Math.round(s.otherQrKhr).toLocaleString('en-US')} ៛`);
+    }
+    qrLines.push(`  ➔ សរុប QR/ធនាគារ: ${fmtUSD(s.manualQrTotalUsd)} (${fmtKHR(s.manualQrTotalUsd)})`);
+  } else {
+    qrLines.push(`  • ABA/QR ក្នុង POS: ${fmtUSD(s.abaRev)} (${fmtKHR(s.abaRev)})`);
+  }
+
+  const expLines = [];
+  if (s.posTotalExp > 0) expLines.push(`  • ចំណាយក្នុង POS: ${fmtUSD(s.posTotalExp)} (សាច់ប្រាក់ ${fmtUSD(s.posCashExp)} | ABA ${fmtUSD(s.abaExp)})`);
+  if (s.hasExtExp) {
+    const extParts = [];
+    if (s.extExpKhr > 0) extParts.push(`${Math.round(s.extExpKhr).toLocaleString('en-US')} ៛`);
+    if (s.extExpUsd > 0) extParts.push(fmtUSD(s.extExpUsd));
+    expLines.push(`  • ចំណាយបញ្ជីខាងក្រៅ: ${extParts.join(' + ') || '0 ៛'} (${fmtUSD(s.extExpTotalUsd)})`);
+  }
+  expLines.push(`  ➔ សរុបលុយចំណាយ: ${fmtUSD(s.totalExp)} (${fmtKHR(s.totalExp)})`);
 
   const lines = [
     `📊 របាយការណ៍បិទវេន — ${state.settings.shopName}`,
     `📅 ថ្ងៃទី: ${today} ម៉ោង ${nowTime} (${BRANCH_ID})`,
     staffName ? `👤 បុគ្គលិកបិទវេន: ${staffName}` : '',
+    `════════════════════`,
+    `🏆 សរុបលក់ប្រចាំថ្ងៃ (${s.totalOrders} បុង):`,
+    `  💰 លក់សរុប: ${fmtUSD(s.totalRev)} (${fmtKHR(s.totalRev)})`,
+    `  🌶️ ហាងមីហឹរ: ${fmtUSD(s.nRev)} (${s.nOrders} បុង)`,
+    `  🍲 ហាង Hot Pot: ${fmtUSD(s.hRev)} (${s.hOrders} បុង)`,
     `────────────────────`,
-    `🌶️ ហាងមីហឹរ (Spicy Noodles):`,
-    `  • ចំណូល: ${fmtUSD(s.nRev)} (${s.nOrders} បុង)`,
-    `  • ចំណាយ: ${fmtUSD(s.nExp)}`,
-    `  • ចំណេញសុទ្ធ: ${fmtUSD(s.nProfit)}`,
-    ``,
-    `🍲 ហាង Hot Pot (ហតផត):`,
-    `  • ចំណូល: ${fmtUSD(s.hRev)} (${s.hOrders} បុង)`,
-    `  • ចំណាយ: ${fmtUSD(s.hExp)}`,
-    `  • ចំណេញសុទ្ធ: ${fmtUSD(s.hProfit)}`,
+    `📱 ទូទាត់តាម QR / ធនាគារ:`,
+    ...qrLines,
     `────────────────────`,
-    `🏆 សរុបទាំង ២ ហាង (${s.totalOrders} បុង):`,
-    `  • ចំណូលសរុប: ${fmtUSD(s.totalRev)} (${fmtKHR(s.totalRev)})`,
-    `  • សាច់ប្រាក់: ${fmtUSD(s.cashRev)} | ABA: ${fmtUSD(s.abaRev)}`,
-    `  • ចំណាយសរុប: ${fmtUSD(s.totalExp)} (សាច់ប្រាក់ ${fmtUSD(s.cashExp)} | ABA ${fmtUSD(s.abaExp)})`,
-    s.openingFloatUsd > 0 ? `  • លុយអាប់ដើមថត: ${fmtUSD(s.openingFloatUsd)}` : '',
-    `  • សាច់ប្រាក់ត្រូវសល់ក្នុងថត: ${fmtUSD(s.expectedDrawerCash)}`,
-    hasCounted ? `  • លុយរាប់ជាក់ស្តែង: ${fmtUSD(countedTotalUsd)} (${Math.abs(diffUsd) < 0.01 ? 'គ្រប់ល្មម ✓' : (diffUsd > 0 ? 'លើស +' + fmtUSD(diffUsd) : 'ខ្វះ -' + fmtUSD(Math.abs(diffUsd)))})` : '',
+    `💸 លុយចំណាយប្រចាំថ្ងៃ:`,
+    ...expLines,
+    `────────────────────`,
+    `💵 សាច់ប្រាក់សល់ក្នុងថត:`,
+    s.openingFloatUsd > 0 ? `  • លុយអាប់ដើមថត: ${fmtUSD(s.openingFloatUsd)} (${fmtKHR(s.openingFloatUsd)})` : '',
+    `  • ត្រូវសល់ក្នុងថត: ${fmtSignedKHR(s.expectedDrawerCash)} (${fmtUSD(s.expectedDrawerCash)})`,
+    s.hasCounted ? `  • រាប់ជាក់ស្តែង: ${Math.round(s.countedKhr).toLocaleString('en-US')} ៛${s.countedUsd > 0 ? ' + ' + fmtUSD(s.countedUsd) : ''} = ${fmtUSD(s.countedTotalUsd)}` : '',
+    s.hasCounted ? `  • ផ្ទៀងផ្ទាត់ថត: ${Math.abs(s.diffUsd) < 0.01 ? '✅ គ្រប់ចំនួនល្មម ($0.00)' : (s.diffUsd > 0 ? '🔵 លើស +' + fmtUSD(s.diffUsd) : '🚨 ខ្វះ -' + fmtUSD(Math.abs(s.diffUsd)))}` : '',
+    `════════════════════`,
+    `📈 ចំណេញសុទ្ធប៉ាន់ស្មាន: ${fmtUSD(s.totalProfit)} (${fmtSignedKHR(s.totalProfit)})`,
+    s.note ? `📝 កំណត់ចំណាំ: ${s.note}` : '',
     (() => {
       const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
       if (!aud) return '';
@@ -11614,14 +11990,127 @@ function rebuildShiftReportText() {
   document.getElementById('shift-report-text').value = lines.join('\n');
 }
 
+function commitShiftExternalExpenseToPos() {
+  const s = computeTodayShiftStats();
+  if (s.extExpTotalUsd <= 0) {
+    showToast('⚠️ សូមបញ្ចូលចំនួនលុយចំណាយខាងក្រៅ (៛ ឬ $) ជាមុនសិន!', 'info');
+    return;
+  }
+  const desc = s.note ? `ចំណាយបញ្ជីខាងក្រៅ (${s.note})` : 'ចំណាយបញ្ជីខាងក្រៅ (បិទវេន)';
+  const today = getLocalIsoDate();
+  const exp = {
+    id: 'EXP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+    date: today,
+    desc,
+    amount: s.extExpTotalUsd,
+    unit: 'SHARED',
+    payMethod: 'CASH'
+  };
+  state.expenses.unshift(exp);
+  const elKhr = document.getElementById('shift-ext-exp-khr');
+  const elUsd = document.getElementById('shift-ext-exp-usd');
+  if (elKhr) elKhr.value = '';
+  if (elUsd) elUsd.value = '';
+  saveShiftDraftFields();
+  const cloudExpPayload = {
+    id: exp.id, branch_id: BRANCH_ID, category: exp.unit, amount: exp.amount,
+    note: `${exp.desc} [${exp.unit}|CASH]`, timestamp: Date.now(), date: exp.date
+  };
+  if (sb && navigator.onLine) {
+    sbSafe(sb.from('pos_expenses').upsert(cloudExpPayload, { onConflict: 'id' })).then(({ error }) => {
+      if (error) {
+        ensurePendingSyncShape();
+        state.pendingSync.expenses.push(cloudExpPayload);
+        saveState(false);
+      }
+    });
+  } else {
+    ensurePendingSyncShape();
+    state.pendingSync.expenses.push(cloudExpPayload);
+    saveState(false);
+  }
+  rebuildShiftReportText();
+  if (ui.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
+  if (ui.activeTab === 'expenses' && typeof renderExpenses === 'function') renderExpenses();
+  showToast(`✅ បានរក្សាទុកចំណាយ ${fmtUSD(exp.amount)} ចូលបញ្ជី POS រួចរាល់ (មិនរាប់ជាន់គ្នាទេ)!`, 'success');
+}
+
+function exportShiftCloseCsv() {
+  const s = computeTodayShiftStats();
+  const todayIso = getLocalIsoDate();
+  const staffName = (document.getElementById('shift-staff-name')?.value || '').trim();
+  const rows = [
+    ['ថ្ងៃខែ', todayIso, 'ហាង', state.settings.shopName || 'WuKong'],
+    ['អ្នកបិទវេន', staffName, 'អត្រាប្តូរប្រាក់', s.rate],
+    [''],
+    ['បរិយាយ', 'ដុល្លារ ($)', 'ប្រាក់រៀល (៛)', 'ចំណាំ'],
+    ['លក់ហាងមីហឹរ', s.nRev.toFixed(2), calcRoundedKHR(s.nRev), `${s.nOrders} បុង`],
+    ['លក់ហាង Hot Pot', s.hRev.toFixed(2), calcRoundedKHR(s.hRev), `${s.hOrders} បុង`],
+    ['សរុបលក់ប្រចាំថ្ងៃ (Total)', s.totalRev.toFixed(2), calcRoundedKHR(s.totalRev), `${s.totalOrders} បុង`],
+    ['លុយអាប់ដើមថត', s.floatUsd.toFixed(2), Math.round(s.floatKhr), ''],
+    ['ABA ($)', s.abaUsd.toFixed(2), calcRoundedKHR(s.abaUsd), ''],
+    ['ABA ខ្មែរ (៛)', (s.abaKhr / s.rate).toFixed(2), Math.round(s.abaKhr), ''],
+    ['ACLEDA ($)', s.acUsd.toFixed(2), calcRoundedKHR(s.acUsd), ''],
+    ['ACLEDA ខ្មែរ (៛)', (s.acKhr / s.rate).toFixed(2), Math.round(s.acKhr), ''],
+    [s.otherQrLabel, s.otherQrUsd.toFixed(2), Math.round(s.otherQrKhr), ''],
+    ['សរុប QR / ធនាគារ', s.effectiveQrUsd.toFixed(2), calcRoundedKHR(s.effectiveQrUsd), ''],
+    ['ចំណាយក្នុង POS', s.posTotalExp.toFixed(2), calcRoundedKHR(s.posTotalExp), ''],
+    ['ចំណាយបញ្ជីខាងក្រៅ', s.extExpUsd.toFixed(2), Math.round(s.extExpKhr), s.note],
+    ['សរុបលុយចំណាយ', s.totalExp.toFixed(2), calcRoundedKHR(s.totalExp), ''],
+    ['សាច់ប្រាក់ត្រូវសល់ក្នុងថត', s.expectedDrawerCash.toFixed(2), calcRoundedKHR(s.expectedDrawerCash), ''],
+    ['លុយរាប់ជាក់ស្តែងក្នុងថត', s.countedUsd.toFixed(2), Math.round(s.countedKhr), s.hasCounted ? `សរុប ${fmtUSD(s.countedTotalUsd)}` : 'មិនទាន់បញ្ចូល'],
+    ['ផ្ទៀងផ្ទាត់ (លើស/ខ្វះ)', s.hasCounted ? s.diffUsd.toFixed(2) : '', s.hasCounted ? calcRoundedKHR(s.diffUsd) : '', '']
+  ];
+  const safeCell = (v) => {
+    const str = String(v == null ? '' : v);
+    const guarded = /^[=+\-@\t\r]/.test(str) ? ("'" + str) : str;
+    return `"${guarded.replace(/"/g, '""')}"`;
+  };
+  const csv = '\uFEFF' + rows.map(r => r.map(safeCell).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `WuKong_ShiftClose_${todayIso}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`📊 បាន Export តារាងបិទវេន (${todayIso}.csv) រួចរាល់!`, 'success');
+}
+
 function openShiftCloseModal() {
   toggleSidebar(false);
+  const todayIso = getLocalIsoDate();
   const sn = document.getElementById('shift-staff-name');
   const fu = document.getElementById('shift-float-usd');
   const fk = document.getElementById('shift-float-khr');
   if (sn && !sn.value && state.settings.shiftStaffName) sn.value = state.settings.shiftStaffName;
   if (fu && fu.value === '' && state.settings.shiftFloatUsd) fu.value = state.settings.shiftFloatUsd;
   if (fk && fk.value === '' && state.settings.shiftFloatKhr) fk.value = state.settings.shiftFloatKhr;
+
+  const draft = (state.settings.shiftDailyDraft && state.settings.shiftDailyDraft.date === todayIso)
+    ? state.settings.shiftDailyDraft
+    : {};
+  const draftMap = {
+    'shift-aba-usd': draft.abaUsd || '',
+    'shift-aba-khr': draft.abaKhr || '',
+    'shift-ac-usd': draft.acUsd || '',
+    'shift-ac-khr': draft.acKhr || '',
+    'shift-other-qr-label': draft.otherQrLabel || '',
+    'shift-other-qr-usd': draft.otherQrUsd || '',
+    'shift-other-qr-khr': draft.otherQrKhr || '',
+    'shift-ext-exp-khr': draft.extExpKhr || '',
+    'shift-ext-exp-usd': draft.extExpUsd || '',
+    'shift-note': draft.note || '',
+    'shift-counted-khr': draft.countedKhr || '',
+    'shift-counted-usd': draft.countedUsd || ''
+  };
+  Object.keys(draftMap).forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = draftMap[id];
+  });
+  const otherDet = document.getElementById('shift-other-qr-details');
+  if (otherDet && (draft.otherQrUsd || draft.otherQrKhr)) otherDet.open = true;
+
+  switchShiftPreviewTab('slip');
 
   if (sb && navigator.onLine && (Date.now() - (ui.lastCloudSyncTs || 0)) > 30000) {
     syncWuKongCloudData(false, 'today_full').then(() => {
@@ -15134,6 +15623,12 @@ function importBackupJSON(e) {
             <label class="block text-xs">• ABA KHMER (៛)
               <input id="cl-aba-khr" type="number" value="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-white font-bold" />
             </label>
+            <label class="block text-xs">• ACLEDA ($)
+              <input id="cl-ac-usd" type="number" step="0.01" value="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-cyan-200 font-bold" />
+            </label>
+            <label class="block text-xs">• ACLEDA ខ្មែរ (៛)
+              <input id="cl-ac-khr" type="number" value="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-cyan-200 font-bold" />
+            </label>
             <label class="block text-xs">• លុយចំណាយសាច់ប្រាក់ពីថត (៛)
               <input id="cl-exp-khr" type="number" value="${st.cashExpKhr}" class="w-full mt-1 px-3 py-2 rounded-lg bg-black/60 border border-white/15 text-red-300 font-bold" />
             </label>
@@ -15167,11 +15662,13 @@ function importBackupJSON(e) {
       const usd = Number(modal.body.querySelector('#cl-usd').value) || 0;
       const abaUsd = Number(modal.body.querySelector('#cl-aba-usd').value) || 0;
       const abaKhr = Number(modal.body.querySelector('#cl-aba-khr').value) || 0;
+      const acUsd = Number(modal.body.querySelector('#cl-ac-usd').value) || 0;
+      const acKhr = Number(modal.body.querySelector('#cl-ac-khr').value) || 0;
       const expKhr = Number(modal.body.querySelector('#cl-exp-khr').value) || 0;
       const note = (modal.body.querySelector('#cl-note').value || '').trim();
-      const totalUsd = usd + abaUsd + ((khr + abaKhr) / st.rate);
+      const totalUsd = usd + abaUsd + acUsd + ((khr + abaKhr + acKhr) / st.rate);
       const khrLeft = khr - expKhr;
-      return { khr, usd, abaUsd, abaKhr, expKhr, note, totalUsd, khrLeft };
+      return { khr, usd, abaUsd, abaKhr, acUsd, acKhr, expKhr, note, totalUsd, khrLeft };
     }
 
     function recalc() {
@@ -15180,7 +15677,7 @@ function importBackupJSON(e) {
       modal.body.querySelector('#cl-khr-left').textContent = fmtKhr(v.khrLeft);
     }
 
-    ['#cl-khr', '#cl-usd', '#cl-aba-usd', '#cl-aba-khr', '#cl-exp-khr'].forEach(function (sel) {
+    ['#cl-khr', '#cl-usd', '#cl-aba-usd', '#cl-aba-khr', '#cl-ac-usd', '#cl-ac-khr', '#cl-exp-khr'].forEach(function (sel) {
       modal.body.querySelector(sel).oninput = recalc;
     });
     recalc();
@@ -15193,6 +15690,8 @@ function importBackupJSON(e) {
         ['• លុយដុល្លារ', v.usd.toFixed(2)],
         ['ABA ($)', v.abaUsd.toFixed(2)],
         ['• ABA KHMER', v.abaKhr],
+        ['• ACLEDA ($)', v.acUsd.toFixed(2)],
+        ['• ACLEDA ខ្មែរ', v.acKhr],
         ['Total ($)', v.totalUsd.toFixed(2)],
         ['• លុយចំណាយ', v.expKhr],
         ['• លុយខ្មែរសល់', v.khrLeft],
@@ -15219,6 +15718,8 @@ function importBackupJSON(e) {
         '• លុយដុល្លារ៖ ' + fmtUsd(v.usd),
         '• ABA ($)៖ ' + fmtUsd(v.abaUsd),
         '• ABA KHMER៖ ' + fmtKhr(v.abaKhr),
+        '• ACLEDA ($)៖ ' + fmtUsd(v.acUsd),
+        '• ACLEDA ខ្មែរ៖ ' + fmtKhr(v.acKhr),
         '✅ Total៖ ' + fmtUsd(v.totalUsd),
         '• លុយចំណាយ៖ ' + fmtKhr(v.expKhr),
         '• លុយខ្មែរសល់៖ ' + fmtKhr(v.khrLeft),
@@ -15267,6 +15768,8 @@ function importBackupJSON(e) {
           <tr><td>• លុយដុល្លារ</td><td style="text-align:right;">${fmtUsd(v.usd)}</td></tr>
           <tr><td>• ABA ($)</td><td style="text-align:right;">${fmtUsd(v.abaUsd)}</td></tr>
           <tr><td>• ABA KHMER</td><td style="text-align:right;">${fmtKhr(v.abaKhr)}</td></tr>
+          <tr><td>• ACLEDA ($)</td><td style="text-align:right;">${fmtUsd(v.acUsd)}</td></tr>
+          <tr><td>• ACLEDA ខ្មែរ</td><td style="text-align:right;">${fmtKhr(v.acKhr)}</td></tr>
           <tr style="border-top:1.5px dashed #000;"><td><b>Total ($)</b></td><td style="text-align:right;"><b>${fmtUsd(v.totalUsd)}</b></td></tr>
           <tr><td>• លុយចំណាយ</td><td style="text-align:right;">${fmtKhr(v.expKhr)}</td></tr>
           <tr style="border-top:2px solid #000;"><td><b>• លុយខ្មែរសល់</b></td><td style="text-align:right;"><b>${fmtKhr(v.khrLeft)}</b></td></tr>
@@ -15726,7 +16229,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v94'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v95'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
