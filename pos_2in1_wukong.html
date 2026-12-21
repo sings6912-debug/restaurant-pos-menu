@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v99</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v100</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -893,16 +893,124 @@
             </form>
           </div>
 
-          <div class="lg:col-span-8 bg-bgCard rounded-2xl border border-white/10 overflow-hidden">
-            <div class="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <h3 class="font-bold text-sm text-goldBright">📋 បញ្ជីចំណាយទាំងអស់</h3>
-              <select id="exp-filter-unit" onchange="renderExpenses()" class="bg-bgPanel border border-white/10 rounded-lg px-3 py-1.5 text-xs text-cream">
-                <option value="ALL">ទាំងអស់</option>
-                <option value="NOODLES">🌶️ មីហឹរ</option>
-                <option value="HOTPOT">🍲 Hot Pot</option>
-                <option value="SHARED">⚖️ ចំណាយរួម (50/50)</option>
-              </select>
+          <div class="lg:col-span-8 bg-bgCard rounded-2xl border border-white/10 overflow-hidden flex flex-col">
+            <!-- Header + Unit Filter -->
+            <div class="p-3.5 sm:p-4 border-b border-white/10 flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base text-goldBright">📋 បញ្ជីចំណាយ</h3>
+                  <p class="text-[11px] text-cream/55">បុគ្គលិកអាចកែ / លុបចំណាយ <b>ថ្ងៃនេះ</b> បាន — ហួស ១ ថ្ងៃចាក់សោ 🔒 (សម្រាប់ម្ចាស់ហាង)</p>
+                </div>
+                <select id="exp-filter-unit" onchange="renderExpenses()" class="bg-bgPanel border border-white/15 rounded-lg px-3 py-1.5 text-xs font-bold text-cream">
+                  <option value="ALL">ផ្នែកទាំងអស់</option>
+                  <option value="NOODLES">🌶️ មីហឹរ</option>
+                  <option value="HOTPOT">🍲 Hot Pot</option>
+                  <option value="SHARED">⚖️ ចំណាយរួម (50/50)</option>
+                </select>
+              </div>
+
+              <!-- Quick Date Range Buttons -->
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-bold">
+                <button type="button" onclick="setExpenseDateFilter('today')" data-edf="today" class="edf-btn px-2.5 py-1.5 rounded-lg bg-goldBright text-bgMain">ថ្ងៃនេះ</button>
+                <button type="button" onclick="setExpenseDateFilter('yesterday')" data-edf="yesterday" class="edf-btn px-2.5 py-1.5 rounded-lg bg-bgPanel text-cream/80 border border-white/10">ម្សិលមិញ</button>
+                <button type="button" onclick="setExpenseDateFilter('7d')" data-edf="7d" class="edf-btn px-2.5 py-1.5 rounded-lg bg-bgPanel text-cream/80 border border-white/10">១ អាទិត្យ</button>
+                <button type="button" onclick="setExpenseDateFilter('1m')" data-edf="1m" class="edf-btn px-2.5 py-1.5 rounded-lg bg-bgPanel text-cream/80 border border-white/10">១ ខែ</button>
+                <button type="button" onclick="setExpenseDateFilter('3m')" data-edf="3m" class="edf-btn px-2.5 py-1.5 rounded-lg bg-bgPanel text-cream/80 border border-white/10">៣ ខែ</button>
+                <button type="button" onclick="setExpenseDateFilter('1y')" data-edf="1y" class="edf-btn px-2.5 py-1.5 rounded-lg bg-bgPanel text-cream/80 border border-white/10">១ ឆ្នាំ</button>
+                <button type="button" onclick="setExpenseDateFilter('all')" data-edf="all" class="edf-btn px-2.5 py-1.5 rounded-lg bg-bgPanel text-cream/80 border border-white/10">ទាំងអស់</button>
+                <button type="button" onclick="setExpenseDateFilter('custom')" data-edf="custom" class="edf-btn px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-400/35">📅 រើសថ្ងៃ/ខែ/ឆ្នាំ</button>
+              </div>
+
+              <!-- Custom Date / Month / Year Picker Panel -->
+              <div id="exp-custom-date-panel" class="hidden p-2.5 rounded-xl bg-bgPanel/90 border border-sky-400/35 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                  <span class="text-sky-300">រើសតាម៖</span>
+                  <button type="button" id="exp-cmode-range" onclick="setExpenseCustomMode('range')" class="px-2.5 py-1 rounded-lg bg-sky-500 text-bgMain">📅 ថ្ងៃ (ពី-ដល់)</button>
+                  <button type="button" id="exp-cmode-month" onclick="setExpenseCustomMode('month')" class="px-2.5 py-1 rounded-lg bg-bgCard text-cream/80 border border-white/10">🗓️ ខែ / ឆ្នាំ</button>
+                  <button type="button" id="exp-cmode-year" onclick="setExpenseCustomMode('year')" class="px-2.5 py-1 rounded-lg bg-bgCard text-cream/80 border border-white/10">📆 ឆ្នាំ</button>
+                </div>
+                <div id="exp-custom-range-wrap" class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10.5px] text-cream/65 mb-0.5">ពីថ្ងៃទី (From)</label>
+                    <input id="exp-custom-from" type="date" onchange="onExpenseCustomDateChange()" class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-cream" />
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] text-cream/65 mb-0.5">ដល់ថ្ងៃទី (To)</label>
+                    <input id="exp-custom-to" type="date" onchange="onExpenseCustomDateChange()" class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-cream" />
+                  </div>
+                </div>
+                <div id="exp-custom-month-wrap" class="hidden">
+                  <label class="block text-[10.5px] text-cream/65 mb-0.5">ជ្រើសខែ និងឆ្នាំ (Month / Year)</label>
+                  <input id="exp-custom-month" type="month" onchange="onExpenseCustomDateChange()" class="w-full sm:w-56 bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-cream" />
+                </div>
+                <div id="exp-custom-year-wrap" class="hidden">
+                  <label class="block text-[10.5px] text-cream/65 mb-0.5">ជ្រើសឆ្នាំ (Year)</label>
+                  <select id="exp-custom-year" onchange="onExpenseCustomDateChange()" class="w-full sm:w-44 bg-bgCard border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-bold text-cream"></select>
+                </div>
+              </div>
+
+              <!-- Filtered Summary Strip -->
+              <div class="px-3 py-2 rounded-xl bg-bgMain/75 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="exp-range-label" class="text-cream/70 font-semibold">ថ្ងៃនេះ</span>
+                  <span class="text-cream/40">•</span>
+                  <span id="exp-filtered-count" class="text-cream/80 font-bold">0 មុខ</span>
+                  <span id="exp-cloud-loading-pill" class="hidden px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">⏳ កំពុងទាញពី Cloud...</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span id="exp-filtered-split" class="text-[11px] text-cream/65"></span>
+                  <span id="exp-filtered-total" class="font-extrabold text-rose-300">$0.00 (0 ៛)</span>
+                </div>
+              </div>
+
+              <!-- Inline Expense Editor (Shown when clicking ✏️) -->
+              <div id="exp-inline-editor" class="hidden p-3 rounded-xl bg-bgPanel border-2 border-amber-400/55 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-amber-300">✏️ កែសម្រួលចំណាយ</span>
+                  <button type="button" onclick="cancelEditExpense()" class="px-2 py-0.5 rounded bg-bgCard text-cream/70 hover:text-white font-bold">✕ បិទ</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] text-cream/70 mb-0.5">បរិយាយចំណាយ</label>
+                    <input id="exp-edit-desc" type="text" class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-2 text-cream font-semibold focus:outline-none focus:border-amber-400" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-cream/70 mb-0.5">កាលបរិច្ឆេទ</label>
+                    <input id="exp-edit-date" type="date" class="w-full bg-bgCard border border-white/15 rounded-lg px-2.5 py-2 text-cream focus:outline-none focus:border-amber-400" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label class="block text-[11px] text-rose-200 font-bold mb-0.5">ប្រាក់រៀល (៛)</label>
+                    <input id="exp-edit-khr" type="number" step="100" min="0" inputmode="numeric" oninput="onExpEditKhrInput()" placeholder="0" class="w-full bg-bgCard border border-rose-400/40 rounded-lg px-2.5 py-2 font-bold text-rose-200 focus:outline-none focus:border-amber-400" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-rose-300 font-bold mb-0.5">ដុល្លារ ($)</label>
+                    <input id="exp-edit-usd" type="number" step="0.01" min="0" inputmode="decimal" oninput="onExpEditUsdInput()" placeholder="0.00" class="w-full bg-bgCard border border-rose-400/40 rounded-lg px-2.5 py-2 font-bold text-rose-300 focus:outline-none focus:border-amber-400" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-cream/70 mb-0.5">ផ្នែកហាង</label>
+                    <select id="exp-edit-unit" class="w-full bg-bgCard border border-white/15 rounded-lg px-2 py-2 text-cream">
+                      <option value="NOODLES">🌶️ មីហឹរ</option>
+                      <option value="HOTPOT">🍲 Hot Pot</option>
+                      <option value="SHARED">⚖️ រួម 50/50</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-cream/70 mb-0.5">ប្រភពលុយ</label>
+                    <select id="exp-edit-pay" class="w-full bg-bgCard border border-white/15 rounded-lg px-2 py-2 text-cream">
+                      <option value="CASH">💵 សាច់ប្រាក់</option>
+                      <option value="ABA">📱 ABA</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button type="button" onclick="cancelEditExpense()" class="px-3.5 py-2 rounded-lg bg-bgCard text-cream/80 font-bold">បោះបង់</button>
+                  <button type="button" onclick="saveEditedExpense()" class="px-4 py-2 rounded-lg bg-amber-400 text-bgMain font-extrabold">💾 រក្សាទុកការកែ</button>
+                </div>
+              </div>
             </div>
+
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs sm:text-sm">
                 <thead class="bg-bgPanel text-cream/60 text-xs">
@@ -911,7 +1019,7 @@
                     <th class="p-3">បរិយាយ</th>
                     <th class="p-3">ផ្នែកហាង</th>
                     <th class="p-3">ទឹកប្រាក់</th>
-                    <th class="p-3 text-right">លុប</th>
+                    <th class="p-3 text-right">កែ / លុប</th>
                   </tr>
                 </thead>
                 <tbody id="expenses-tbody" class="divide-y divide-white/5"></tbody>
@@ -2619,7 +2727,11 @@
       shiftCloseUnit: 'ALL',
       shiftFormUnit: 'NOODLES',
       shiftPosExpCollapsed: false,
-      editingShiftPosExpId: ''
+      editingShiftPosExpId: '',
+      expDateFilter: 'today',
+      expCustomMode: 'range',
+      editingExpenseId: '',
+      expCloudFetchedSinceMs: null
     };
 
     const deletedOrderIds = new Set();
@@ -2951,7 +3063,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 99;
+    const APP_VERSION_NUM = 100;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3139,7 +3251,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=99', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=100', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -8286,7 +8398,7 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
       expRes.data.forEach(row => {
         const eid = String(row.id);
         if (deletedExpenseIds.has(eid)) return;
-        if (!expById.has(eid)) {
+        if (!pendingExpIds.has(eid)) {
           const noteStr = String(row.note || '');
           let unit = String(row.category || 'SHARED').toUpperCase();
           if (/\[HOTPOT(?:\|(?:CASH|ABA))?\]|hot\s*pot|ហតផត/i.test(noteStr)) unit = 'HOTPOT';
@@ -13230,12 +13342,223 @@ function addExpense(e) {
   showToast('✅ បានកត់ត្រាចំណាយជោគជ័យ!', 'success');
 }
 
+function canModifyExpense(exp) {
+  if (!exp) return false;
+  if (AdminAuth.isUnlocked()) return true;
+  const expIso = getLocalIsoDate(exp.date);
+  const todayIso = getLocalIsoDate();
+  return Boolean(expIso && expIso >= todayIso);
+}
+
+function populateExpenseCustomYearSelect() {
+  const sel = document.getElementById('exp-custom-year');
+  if (!sel) return;
+  const curY = new Date().getFullYear();
+  const years = new Set([curY - 2, curY - 1, curY, curY + 1]);
+  (Array.isArray(state.expenses) ? state.expenses : []).forEach((e) => {
+    const iso = getLocalIsoDate(e && e.date);
+    if (iso && iso.length >= 4) {
+      const y = parseInt(iso.slice(0, 4), 10);
+      if (y >= 2020 && y <= 2100) years.add(y);
+    }
+  });
+  const sorted = Array.from(years).sort((a, b) => b - a);
+  const prev = sel.value || String(curY);
+  sel.innerHTML = sorted.map((y) => `<option value="${y}" ${String(y) === String(prev) ? 'selected' : ''}>ឆ្នាំ ${y}</option>`).join('');
+}
+
+function getExpenseFilterDateBounds() {
+  const mode = ui.expDateFilter || 'today';
+  const todayIso = getLocalIsoDate();
+  if (mode === 'today') return { from: todayIso, to: todayIso, label: 'ថ្ងៃនេះ' };
+  if (mode === 'yesterday') {
+    const y = getOffsetLocalIsoDate(-1);
+    return { from: y, to: y, label: 'ម្សិលមិញ' };
+  }
+  if (mode === '7d') return { from: getOffsetLocalIsoDate(-6), to: todayIso, label: '១ អាទិត្យចុងក្រោយ' };
+  if (mode === '1m') return { from: getOffsetLocalIsoDate(-29), to: todayIso, label: '១ ខែចុងក្រោយ' };
+  if (mode === '3m') return { from: getOffsetLocalIsoDate(-89), to: todayIso, label: '៣ ខែចុងក្រោយ' };
+  if (mode === '1y') return { from: getOffsetLocalIsoDate(-364), to: todayIso, label: '១ ឆ្នាំចុងក្រោយ' };
+  if (mode === 'custom') {
+    const cm = ui.expCustomMode || 'range';
+    if (cm === 'month') {
+      const ym = (document.getElementById('exp-custom-month')?.value || todayIso.slice(0, 7)).trim();
+      if (/^\d{4}-\d{2}$/.test(ym)) {
+        const [yy, mm] = ym.split('-').map(Number);
+        const lastDay = new Date(yy, mm, 0).getDate();
+        return { from: `${ym}-01`, to: `${ym}-${String(lastDay).padStart(2, '0')}`, label: `ខែ ${String(mm).padStart(2, '0')}/${yy}` };
+      }
+    } else if (cm === 'year') {
+      const yy = (document.getElementById('exp-custom-year')?.value || String(new Date().getFullYear())).trim();
+      if (/^\d{4}$/.test(yy)) {
+        return { from: `${yy}-01-01`, to: `${yy}-12-31`, label: `ឆ្នាំ ${yy}` };
+      }
+    } else {
+      const f = (document.getElementById('exp-custom-from')?.value || '').trim();
+      const t = (document.getElementById('exp-custom-to')?.value || '').trim();
+      const fromIso = f || t || todayIso;
+      const toIso = t || f || todayIso;
+      const lo = fromIso <= toIso ? fromIso : toIso;
+      const hi = fromIso <= toIso ? toIso : fromIso;
+      return { from: lo, to: hi, label: lo === hi ? `ថ្ងៃទី ${lo}` : `${lo} ➔ ${hi}` };
+    }
+  }
+  return { from: '', to: '', label: 'ទាំងអស់' };
+}
+
+async function maybeFetchHistoricalExpensesFromCloud(fromIso) {
+  if (!sb || !navigator.onLine) return;
+  const targetMs = fromIso ? (new Date(fromIso + 'T00:00:00').getTime() || 0) : 0;
+  // Already fetched at least this far back during this session
+  if (ui.expCloudFetchedSinceMs !== null && ui.expCloudFetchedSinceMs <= targetMs) return;
+  const pill = document.getElementById('exp-cloud-loading-pill');
+  if (pill) pill.classList.remove('hidden');
+  try {
+    let q = sb.from('pos_expenses')
+      .select('id, category, amount, note, timestamp, date')
+      .eq('branch_id', BRANCH_ID)
+      .order('timestamp', { ascending: false })
+      .limit(1000);
+    if (targetMs > 0) {
+      q = q.gte('timestamp', Math.max(0, targetMs - 86400000));
+    }
+    const { data, error } = await sbSafe(q);
+    if (!error && Array.isArray(data)) {
+      ui.expCloudFetchedSinceMs = targetMs;
+      ensurePendingSyncShape();
+      const pendingIds = new Set((state.pendingSync.expenses || []).map(e => String(e.id)));
+      const expById = new Map();
+      state.expenses.forEach((e) => {
+        if (e && e.id && !deletedExpenseIds.has(String(e.id))) expById.set(String(e.id), e);
+      });
+      data.forEach((row) => {
+        const eid = String(row.id);
+        if (deletedExpenseIds.has(eid) || pendingIds.has(eid)) return;
+        const noteStr = String(row.note || '');
+        let unit = String(row.category || 'SHARED').toUpperCase();
+        if (/\[HOTPOT(?:\|(?:CASH|ABA))?\]|hot\s*pot|ហតផត/i.test(noteStr)) unit = 'HOTPOT';
+        else if (/\[NOODLES(?:\|(?:CASH|ABA))?\]|មីហឹរ/i.test(noteStr)) unit = 'NOODLES';
+        else if (unit !== 'NOODLES' && unit !== 'HOTPOT') unit = 'SHARED';
+        const payMethod = /\|ABA\]|\[ABA\]/i.test(noteStr) ? 'ABA' : 'CASH';
+        expById.set(eid, {
+          id: eid,
+          date: row.date || (row.timestamp ? getLocalIsoDate(new Date(Number(row.timestamp))) : getLocalIsoDate()),
+          desc: noteStr.replace(/\s*\[(NOODLES|HOTPOT|SHARED)(?:\|(?:CASH|ABA))?\]\s*$/i, '').trim() || row.category || 'ចំណាយ',
+          amount: Number(row.amount) || 0,
+          unit,
+          payMethod
+        });
+      });
+      state.expenses = Array.from(expById.values()).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 2000);
+      saveState(false);
+    }
+  } finally {
+    if (pill) pill.classList.add('hidden');
+  }
+}
+
+function setExpenseDateFilter(mode) {
+  ui.expDateFilter = mode || 'today';
+  const todayIso = getLocalIsoDate();
+  const panel = document.getElementById('exp-custom-date-panel');
+  if (panel) panel.classList.toggle('hidden', ui.expDateFilter !== 'custom');
+  if (ui.expDateFilter === 'custom') {
+    const fEl = document.getElementById('exp-custom-from');
+    const tEl = document.getElementById('exp-custom-to');
+    const mEl = document.getElementById('exp-custom-month');
+    if (fEl && !fEl.value) fEl.value = todayIso;
+    if (tEl && !tEl.value) tEl.value = todayIso;
+    if (mEl && !mEl.value) mEl.value = todayIso.slice(0, 7);
+    populateExpenseCustomYearSelect();
+  }
+  renderExpenses();
+  if (['3m', '1y', 'all', 'custom'].includes(ui.expDateFilter)) {
+    const b = getExpenseFilterDateBounds();
+    maybeFetchHistoricalExpensesFromCloud(b.from).then(() => {
+      if (ui.activeTab === 'expenses') renderExpenses();
+    });
+  }
+}
+
+function setExpenseCustomMode(cm) {
+  ui.expCustomMode = (cm === 'month' || cm === 'year') ? cm : 'range';
+  ['range', 'month', 'year'].forEach((k) => {
+    const btn = document.getElementById('exp-cmode-' + k);
+    const wrap = document.getElementById('exp-custom-' + k + '-wrap');
+    if (btn) {
+      btn.className = k === ui.expCustomMode
+        ? 'px-2.5 py-1 rounded-lg bg-sky-500 text-bgMain'
+        : 'px-2.5 py-1 rounded-lg bg-bgCard text-cream/80 border border-white/10';
+    }
+    if (wrap) wrap.classList.toggle('hidden', k !== ui.expCustomMode);
+  });
+  if (ui.expCustomMode === 'year') populateExpenseCustomYearSelect();
+  onExpenseCustomDateChange();
+}
+
+function onExpenseCustomDateChange() {
+  renderExpenses();
+  const b = getExpenseFilterDateBounds();
+  maybeFetchHistoricalExpensesFromCloud(b.from).then(() => {
+    if (ui.activeTab === 'expenses') renderExpenses();
+  });
+}
+
 function renderExpenses() {
-  const filter = document.getElementById('exp-filter-unit').value;
-  const list = state.expenses.filter(e => filter === 'ALL' || e.unit === filter);
+  const mode = ui.expDateFilter || 'today';
+  document.querySelectorAll('.edf-btn').forEach((btn) => {
+    const active = btn.dataset.edf === mode;
+    if (active) {
+      btn.className = btn.dataset.edf === 'custom'
+        ? 'edf-btn px-2.5 py-1.5 rounded-lg bg-sky-500 text-bgMain font-extrabold shadow'
+        : 'edf-btn px-2.5 py-1.5 rounded-lg bg-goldBright text-bgMain font-extrabold shadow';
+    } else {
+      btn.className = btn.dataset.edf === 'custom'
+        ? 'edf-btn px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-400/35 hover:bg-sky-500/25'
+        : 'edf-btn px-2.5 py-1.5 rounded-lg bg-bgPanel text-cream/80 border border-white/10 hover:border-gold/40';
+    }
+  });
+
+  const bounds = getExpenseFilterDateBounds();
+  const unitFilter = document.getElementById('exp-filter-unit')?.value || 'ALL';
+  const list = (Array.isArray(state.expenses) ? state.expenses : []).filter((e) => {
+    if (!e) return false;
+    if (unitFilter !== 'ALL' && e.unit !== unitFilter) return false;
+    const dIso = getLocalIsoDate(e.date);
+    if (bounds.from && dIso < bounds.from) return false;
+    if (bounds.to && dIso > bounds.to) return false;
+    return true;
+  }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  let totUsd = 0, nUsd = 0, hUsd = 0, shUsd = 0;
+  list.forEach((e) => {
+    const a = Number(e.amount) || 0;
+    totUsd += a;
+    if (e.unit === 'NOODLES') nUsd += a;
+    else if (e.unit === 'HOTPOT') hUsd += a;
+    else shUsd += a;
+  });
+
+  const lblEl = document.getElementById('exp-range-label');
+  const cntEl = document.getElementById('exp-filtered-count');
+  const splitEl = document.getElementById('exp-filtered-split');
+  const totEl = document.getElementById('exp-filtered-total');
+  if (lblEl) lblEl.textContent = bounds.label;
+  if (cntEl) cntEl.textContent = `${list.length} មុខ`;
+  if (splitEl) {
+    const parts = [];
+    if (nUsd > 0) parts.push(`🌶️ ${fmtUSD(nUsd)}`);
+    if (hUsd > 0) parts.push(`🍲 ${fmtUSD(hUsd)}`);
+    if (shUsd > 0) parts.push(`⚖️ ${fmtUSD(shUsd)}`);
+    splitEl.textContent = parts.join(' • ');
+  }
+  if (totEl) totEl.textContent = `${fmtUSD(totUsd)} (${Math.round(totUsd * rate).toLocaleString('en-US')} ៛)`;
+
   const tbody = document.getElementById('expenses-tbody');
+  if (!tbody) return;
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-cream/40">មិនមានទិន្នន័យចំណាយទេ</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-cream/40">មិនមានទិន្នន័យចំណាយក្នុងកំឡុងពេល (${escHtml(bounds.label)}) ទេ</td></tr>`;
     return;
   }
   const labels = {
@@ -13243,34 +13566,179 @@ function renderExpenses() {
     HOTPOT: '<span class="text-hotpot">🍲 Hot Pot</span>',
     SHARED: '<span class="text-gold">⚖️ រួម 50/50</span>'
   };
-  tbody.innerHTML = list.map(e => {
+  tbody.innerHTML = list.map((e) => {
     const pm = String(e.payMethod || 'CASH').toUpperCase();
     const pmBadge = pm === 'ABA'
       ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">ABA</span>'
       : '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">សាច់ប្រាក់</span>';
+    const editable = canModifyExpense(e);
+    const isEditingRow = String(ui.editingExpenseId || '') === String(e.id);
+    const amtKhr = Math.round((Number(e.amount) || 0) * rate).toLocaleString('en-US');
     return `
-    <tr class="hover:bg-white/5">
-      <td class="p-3 text-cream/60">${escHtml(e.date)}</td>
+    <tr class="${isEditingRow ? 'bg-amber-500/10' : 'hover:bg-white/5'}">
+      <td class="p-3 text-cream/65 whitespace-nowrap">${escHtml(e.date)}</td>
       <td class="p-3 text-cream font-medium">${escHtml(e.desc)}</td>
-      <td class="p-3 text-xs">${labels[e.unit] || escHtml(e.unit)} ${pmBadge}</td>
-      <td class="p-3 font-bold text-red-400">${fmtUSD(e.amount)}</td>
-      <td class="p-3 text-right">
-        ${AdminAuth.isUnlocked()
-          ? `<button onclick="deleteExpense('${escJs(e.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>`
-          : `<span class="text-[11px] text-cream/35" title="ត្រូវការ PIN ម្ចាស់ហាង">🔒</span>`}
+      <td class="p-3 text-xs whitespace-nowrap">${labels[e.unit] || escHtml(e.unit)} ${pmBadge}</td>
+      <td class="p-3 whitespace-nowrap">
+        <div class="font-bold text-red-400">${fmtUSD(e.amount)}</div>
+        <div class="text-[10px] text-cream/55">${amtKhr} ៛</div>
+      </td>
+      <td class="p-3 text-right whitespace-nowrap">
+        ${editable
+          ? `<div class="inline-flex items-center gap-1">
+               <button type="button" onclick="openEditExpense('${escJs(e.id)}')" title="កែចំណាយ" class="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 hover:bg-amber-500/25 text-xs font-bold">✏️</button>
+               <button type="button" onclick="deleteExpense('${escJs(e.id)}')" title="លុបចំណាយ" class="px-2 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-red-400 hover:bg-red-500/25 text-xs font-bold">🗑️</button>
+             </div>`
+          : `<span class="text-[11px] text-cream/35" title="ហួស ១ ថ្ងៃហើយ — ត្រូវការ PIN ម្ចាស់ហាង">🔒</span>`}
       </td>
     </tr>`;
   }).join('');
 }
 
+function openEditExpense(id) {
+  const exp = state.expenses.find((e) => String(e.id) === String(id));
+  if (!exp) return;
+  if (!canModifyExpense(exp)) {
+    showToast('🔒 ចំណាយនេះហួស ១ ថ្ងៃហើយ — ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែប្រែ!', 'error');
+    return;
+  }
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  ui.editingExpenseId = String(exp.id);
+  const ed = document.getElementById('exp-inline-editor');
+  const descEl = document.getElementById('exp-edit-desc');
+  const dateEl = document.getElementById('exp-edit-date');
+  const khrEl = document.getElementById('exp-edit-khr');
+  const usdEl = document.getElementById('exp-edit-usd');
+  const unitEl = document.getElementById('exp-edit-unit');
+  const payEl = document.getElementById('exp-edit-pay');
+  const amt = Math.max(0, Number(exp.amount) || 0);
+  if (descEl) descEl.value = exp.desc || '';
+  if (dateEl) {
+    dateEl.value = getLocalIsoDate(exp.date) || getLocalIsoDate();
+    dateEl.disabled = !AdminAuth.isUnlocked();
+  }
+  if (usdEl) usdEl.value = amt > 0 ? amt.toFixed(2) : '';
+  if (khrEl) khrEl.value = amt > 0 ? String(Math.round(amt * rate)) : '';
+  if (unitEl) unitEl.value = String(exp.unit || 'SHARED').toUpperCase();
+  if (payEl) payEl.value = String(exp.payMethod || 'CASH').toUpperCase();
+  if (ed) {
+    ed.classList.remove('hidden');
+    ed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  renderExpenses();
+  if (khrEl) khrEl.focus();
+}
+
+function cancelEditExpense() {
+  ui.editingExpenseId = '';
+  const ed = document.getElementById('exp-inline-editor');
+  if (ed) ed.classList.add('hidden');
+  renderExpenses();
+}
+
+function onExpEditKhrInput() {
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  const khr = parseShiftNonNegNum(readShiftRawInput('exp-edit-khr'));
+  const usdEl = document.getElementById('exp-edit-usd');
+  if (usdEl) usdEl.value = khr > 0 ? (khr / rate).toFixed(2) : '';
+}
+
+function onExpEditUsdInput() {
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  const usd = parseShiftNonNegNum(readShiftRawInput('exp-edit-usd'));
+  const khrEl = document.getElementById('exp-edit-khr');
+  if (khrEl) khrEl.value = usd > 0 ? String(Math.round(usd * rate)) : '';
+}
+
+function saveEditedExpense() {
+  const id = String(ui.editingExpenseId || '');
+  if (!id) return;
+  const exp = state.expenses.find((e) => String(e.id) === id);
+  if (!exp) { cancelEditExpense(); return; }
+  if (!canModifyExpense(exp)) {
+    showToast('🔒 ចំណាយនេះហួស ១ ថ្ងៃហើយ — ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
+    cancelEditExpense();
+    return;
+  }
+  const rate = Math.max(1, Number(state.settings.exchangeRate) || 4000);
+  const desc = readShiftRawInput('exp-edit-desc') || exp.desc || 'ចំណាយ';
+  const khr = parseShiftNonNegNum(readShiftRawInput('exp-edit-khr'));
+  const usd = parseShiftNonNegNum(readShiftRawInput('exp-edit-usd'));
+  const nextAmt = usd > 0 ? Number(usd.toFixed(2)) : (khr > 0 ? Number((khr / rate).toFixed(2)) : 0);
+  if (nextAmt <= 0) {
+    showToast('⚠️ សូមបញ្ចូលទឹកប្រាក់ចំណាយឱ្យធំជាង 0!', 'error');
+    return;
+  }
+  const dateEl = document.getElementById('exp-edit-date');
+  const nextDate = (AdminAuth.isUnlocked() && dateEl && dateEl.value) ? dateEl.value : exp.date;
+  const nextUnit = (document.getElementById('exp-edit-unit')?.value || exp.unit || 'SHARED').toUpperCase();
+  const nextPay = (document.getElementById('exp-edit-pay')?.value || exp.payMethod || 'CASH').toUpperCase();
+
+  const oldAmt = Number(exp.amount) || 0;
+  const oldUnit = exp.unit || 'SHARED';
+  exp.desc = desc;
+  exp.date = nextDate;
+  exp.amount = nextAmt;
+  exp.unit = nextUnit;
+  exp.payMethod = nextPay;
+  saveState(false);
+
+  const cloudExpPayload = {
+    id: exp.id,
+    branch_id: BRANCH_ID,
+    category: exp.unit,
+    amount: exp.amount,
+    note: `${exp.desc} [${exp.unit}|${exp.payMethod}]`,
+    timestamp: Date.now(),
+    date: exp.date
+  };
+  if (sb && navigator.onLine) {
+    sbSafe(sb.from('pos_expenses').upsert(cloudExpPayload, { onConflict: 'id' })).then(({ error }) => {
+      if (error) {
+        ensurePendingSyncShape();
+        state.pendingSync.expenses = state.pendingSync.expenses.filter((x) => String(x.id) !== String(exp.id));
+        state.pendingSync.expenses.push(cloudExpPayload);
+        saveState(false);
+      }
+    });
+  } else {
+    ensurePendingSyncShape();
+    state.pendingSync.expenses = state.pendingSync.expenses.filter((x) => String(x.id) !== String(exp.id));
+    state.pendingSync.expenses.push(cloudExpPayload);
+    saveState(false);
+  }
+
+  recordAuditLog({
+    category: 'EDIT',
+    action: 'EDIT_EXPENSE',
+    title: '✏️ កែសម្រួលចំណាយ',
+    target: `${exp.desc} (${exp.unit})`,
+    details: `${fmtUSD(oldAmt)} (${oldUnit}) ➔ ${fmtUSD(nextAmt)} (${nextUnit} • ${nextPay})`,
+    amount: nextAmt,
+    actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
+  });
+
+  ui.editingExpenseId = '';
+  const ed = document.getElementById('exp-inline-editor');
+  if (ed) ed.classList.add('hidden');
+  renderExpenses();
+  if (ui.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
+  showToast(`✅ បានកែចំណាយ "${exp.desc}" ទៅ ${fmtUSD(nextAmt)} (${Math.round(nextAmt * rate).toLocaleString('en-US')} ៛) រួចរាល់!`, 'success');
+}
+
 function deleteExpense(id) {
   const exp = state.expenses.find(e => String(e.id) === String(id));
   if (!exp) return;
-  if (!AdminAuth.isUnlocked()) {
-    showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបចំណាយ!', 'error');
+  if (!canModifyExpense(exp)) {
+    showToast('🔒 ចំណាយនេះហួស ១ ថ្ងៃហើយ — ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុប!', 'error');
     return;
   }
   showConfirm('លុបចំណាយ?', `តើអ្នកចង់លុប "${exp.desc}" (${fmtUSD(exp.amount)}) ចេញទាំងក្នុងម៉ាស៊ីន និង Cloud មែនទេ?`, async () => {
+    if (String(ui.editingExpenseId || '') === String(id)) {
+      ui.editingExpenseId = '';
+      const ed = document.getElementById('exp-inline-editor');
+      if (ed) ed.classList.add('hidden');
+    }
     deletedExpenseIds.add(String(id));
     ensurePendingSyncShape();
     const wasOnlyOfflineExp = state.pendingSync.expenses.some(e => String(e.id) === String(id));
@@ -13312,7 +13780,7 @@ function deleteExpense(id) {
       target: `${exp.desc} (${exp.unit})`,
       details: `ថ្ងៃទី ${exp.date} • ${exp.payMethod || 'CASH'}`,
       amount: Number(exp.amount) || 0,
-      actor: 'ADMIN_PIN'
+      actor: AdminAuth.isUnlocked() ? 'ADMIN_PIN' : 'STAFF'
     });
     showToast('🗑️ បានលុបចំណាយទាំងក្នុងម៉ាស៊ីន និង Cloud រួចរាល់', 'info');
   });
@@ -17018,7 +17486,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v99'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v100'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
