@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v95</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v96</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2858,7 +2858,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 95;
+    const APP_VERSION_NUM = 96;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3046,7 +3046,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=95', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=96', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3945,7 +3945,7 @@
                 items: [{ name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty }],
                 reason
               });
-              showToast(`🚨 បានដក "${ad.name}" ក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!`, 'info');
+              showToast(`🗑️ បានដក "${ad.name}" ចេញរួចរាល់`, 'info');
             } else {
               showToast(`🗑️ បានដក "${ad.name}" ចេញ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
             }
@@ -4026,7 +4026,7 @@
               items: [{ name: `${ad.name} (ក្នុង ${bowl.name})`, qty: removedAdQty }],
               reason
             });
-            showToast(`🚨 បានលុប "${ad.name}" ក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!`, 'info');
+            showToast(`🗑️ បានលុប "${ad.name}" ចេញរួចរាល់`, 'info');
           } else {
             showToast(`🗑️ បានលុប "${ad.name}" ចេញ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
           }
@@ -4640,7 +4640,7 @@
         snapshotItem.qty = removedQty;
         openDeletePinModal({
           title: '❌ លុប / ដកមុខម្ហូប (Void PIN)',
-          msg: `ដក "${it.name}" ×${removedQty}${it.note ? ' (' + it.note + ')' : ''} ពី ${table.name}${voidSentQty > 0 ? ` — នឹងព្រីនបុងឈូតចោល (VOID ×${voidSentQty}) ទៅចុងភៅ!` : (wasBillPrinted ? ' — ⚠️ តុនេះបានព្រីន Check Bill រួចហើយ (នឹងផ្ញើដំណឹង Telegram ជូនម្ចាស់ហាង)!' : ' — មិនទាន់ផ្ញើផ្ទះបាយទេ (មិនព្រីនបុងឈូតចោលឡើយ)។')}`,
+          msg: `ដក "${it.name}" ×${removedQty}${it.note ? ' (' + it.note + ')' : ''} ពី ${table.name}${voidSentQty > 0 ? ` — នឹងព្រីនបុងឈូតចោល (VOID ×${voidSentQty}) ទៅចុងភៅ!` : (wasBillPrinted ? ' — តុនេះបានព្រីនបុងភ្ញៀវរួចហើយ' : ' — មិនទាន់ផ្ញើផ្ទះបាយទេ (មិនព្រីនបុងឈូតចោលឡើយ)។')}`,
           showReason: true,
           pinScope: 'VOID',
           onApproved: async (reason, pinRole) => {
@@ -4706,7 +4706,7 @@
                 items: [{ name: snapshotItem.name, qty: removedQty, note: snapshotItem.note || '' }],
                 reason
               });
-              showToast(`🚨 បានដក "${snapshotItem.name}" ×${removedQty} ក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!`, 'info');
+              showToast(`🗑️ បានដក "${snapshotItem.name}" ×${removedQty} ចេញពីកន្ត្រករួចរាល់`, 'info');
             } else {
               showToast(`🗑️ បានដក "${snapshotItem.name}" ×${removedQty} ចេញពីកន្ត្រក (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
             }
@@ -5138,7 +5138,7 @@
       const wasBillPrinted = Boolean(table && table.billPrinted);
       openDeletePinModal({
         title: '❌ លុបកន្ត្រកតុទាំងមូល (Void PIN)',
-        msg: `លុបមុខម្ហូបទាំងអស់ (${snapshotItems.length} មុខ) ក្នុង ${table.name}${sentItemsPreview.length ? ` — នឹងព្រីនបុងឈូតចោល (VOID) សម្រាប់ ${sentItemsPreview.length} មុខដែលបានផ្ញើផ្ទះបាយរួច!` : (wasBillPrinted ? ' — ⚠️ តុនេះបានព្រីន Check Bill រួចហើយ (នឹងផ្ញើដំណឹង Telegram ជូនម្ចាស់ហាង)!' : ' — មិនទាន់ផ្ញើផ្ទះបាយទេ (មិនព្រីនបុងឈូតចោលឡើយ)។')}`,
+        msg: `លុបមុខម្ហូបទាំងអស់ (${snapshotItems.length} មុខ) ក្នុង ${table.name}${sentItemsPreview.length ? ` — នឹងព្រីនបុងឈូតចោល (VOID) សម្រាប់ ${sentItemsPreview.length} មុខដែលបានផ្ញើផ្ទះបាយរួច!` : (wasBillPrinted ? ' — តុនេះបានព្រីនបុងភ្ញៀវរួចហើយ' : ' — មិនទាន់ផ្ញើផ្ទះបាយទេ (មិនព្រីនបុងឈូតចោលឡើយ)។')}`,
         showReason: true,
         pinScope: 'VOID',
         onApproved: async (reason, pinRole) => {
@@ -5197,7 +5197,7 @@
               items: snapshotItems,
               reason
             });
-            showToast('🚨 បានលុបកន្ត្រកតុក្រោយព្រីន Check Bill & កត់ត្រាទុករួចរាល់!', 'info');
+            showToast('🗑️ បានលុបកន្ត្រកតុរួចរាល់', 'info');
           } else {
             showToast('🗑️ បានលុបកន្ត្រកតុរួចរាល់ (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)', 'info');
           }
@@ -11836,12 +11836,6 @@ function buildShiftClosePrintHtml() {
     `;
   }
 
-  const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
-  const audBits = [];
-  if (aud && aud.voidCount > 0) audBits.push(`លុបម្ហូប/តុ៖ ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})`);
-  if (aud && aud.voidInvCount > 0) audBits.push(`លុបបុង៖ ${aud.voidInvCount} (${fmtUSD(aud.voidInvAmount)})`);
-  if (aud && aud.discountAmount > 0) audBits.push(`បញ្ចុះតម្លៃ៖ ${fmtUSD(aud.discountAmount)}`);
-
   return `
     <div style="font-family:'Kantumruy Pro','Khmer OS Siemreap',sans-serif; color:#000; background:#fff; width:100%;">
       <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:6px; border-bottom:2px solid #000; padding-bottom:6px;">
@@ -11871,7 +11865,6 @@ function buildShiftClosePrintHtml() {
       </table>
 
       ${s.note ? `<div style="font-size:11.5px; font-weight:700; border:1px dashed #000; padding:4px 6px; margin-bottom:5px;">📝 ចំណាំ៖ ${escHtml(s.note)}</div>` : ''}
-      ${audBits.length ? `<div style="font-size:10.5px; font-weight:700; margin-bottom:5px;">📜 ត្រួតពិនិត្យ៖ ${escHtml(audBits.join(' • '))}</div>` : ''}
 
       <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-top:12px; padding-top:6px; border-top:1px dashed #000;">
         <span>អ្នកបិទវេន៖ __________</span>
@@ -11974,20 +11967,21 @@ function rebuildShiftReportText() {
     s.hasCounted ? `  • ផ្ទៀងផ្ទាត់ថត: ${Math.abs(s.diffUsd) < 0.01 ? '✅ គ្រប់ចំនួនល្មម ($0.00)' : (s.diffUsd > 0 ? '🔵 លើស +' + fmtUSD(s.diffUsd) : '🚨 ខ្វះ -' + fmtUSD(Math.abs(s.diffUsd)))}` : '',
     `════════════════════`,
     `📈 ចំណេញសុទ្ធប៉ាន់ស្មាន: ${fmtUSD(s.totalProfit)} (${fmtSignedKHR(s.totalProfit)})`,
-    s.note ? `📝 កំណត់ចំណាំ: ${s.note}` : '',
-    (() => {
-      const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
-      if (!aud) return '';
-      const parts = [];
-      if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុពិតថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើផ្ទះបាយ]` : ''}`);
-      if (aud.testVoidCount > 0) parts.push(`  • 🧪 លុបតេស្តប្រព័ន្ធ (Test): ${aud.testVoidCount} ដង (${fmtUSD(aud.testVoidAmount)})`);
-      if (aud.voidInvCount > 0) parts.push(`  • 🗑️ លុបវិក្កយបត្រ: ${aud.voidInvCount} បុង (${fmtUSD(aud.voidInvAmount)})`);
-      if (aud.discountAmount > 0) parts.push(`  • 🏷️ បញ្ចុះតម្លៃសរុប: ${fmtUSD(aud.discountAmount)} (${aud.discountCount} បុង)`);
-      return parts.length ? (`────────────────────\n📜 សង្ខេបប្រវត្តិត្រួតពិនិត្យ:\n` + parts.join('\n')) : '';
-    })()
+    s.note ? `📝 កំណត់ចំណាំ: ${s.note}` : ''
   ].filter(Boolean);
 
   document.getElementById('shift-report-text').value = lines.join('\n');
+}
+
+function buildSilentOwnerAuditSummaryBlock() {
+  const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
+  if (!aud) return '';
+  const parts = [];
+  if (aud.voidCount > 0) parts.push(`  • ❌ លុបម្ហូប/តុពិតថ្ងៃនេះ: ${aud.voidCount} ដង (${fmtUSD(aud.voidAmount)})${aud.afterKitchenCount ? ` [⚠️ ${aud.afterKitchenCount} ដងក្រោយផ្ញើផ្ទះបាយ]` : ''}`);
+  if (aud.testVoidCount > 0) parts.push(`  • 🧪 លុបតេស្តប្រព័ន្ធ (Test): ${aud.testVoidCount} ដង (${fmtUSD(aud.testVoidAmount)})`);
+  if (aud.voidInvCount > 0) parts.push(`  • 🗑️ លុបវិក្កយបត្រ: ${aud.voidInvCount} បុង (${fmtUSD(aud.voidInvAmount)})`);
+  if (aud.discountAmount > 0) parts.push(`  • 🏷️ បញ្ចុះតម្លៃសរុប: ${fmtUSD(aud.discountAmount)} (${aud.discountCount} បុង)`);
+  return parts.length ? (`────────────────────\n📜 សង្ខេបប្រវត្តិត្រួតពិនិត្យ (ម្ចាស់ហាង):\n` + parts.join('\n')) : '';
 }
 
 function commitShiftExternalExpenseToPos() {
@@ -12142,8 +12136,10 @@ async function sendShiftTelegram() {
   if (ui.isSendingTelegram) return;
   const token = String(state.settings.telegramToken || '').trim();
   const chatId = String(state.settings.telegramChatId || '').trim();
-  const text = document.getElementById('shift-report-text').value;
+  const baseText = document.getElementById('shift-report-text').value;
   if (!token || !chatId) return showToast('⚠️ សូមបញ្ចូល Telegram Bot Token & Chat ID ក្នុងការកំណត់ជាមុន!', 'error');
+  const silentAudit = (typeof buildSilentOwnerAuditSummaryBlock === 'function') ? buildSilentOwnerAuditSummaryBlock() : '';
+  const ownerTelegramText = silentAudit ? (baseText + '\n' + silentAudit) : baseText;
   ui.isSendingTelegram = true;
   const btn = document.getElementById('btn-send-shift-tg');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ កំពុងផ្ញើ...'; }
@@ -12152,7 +12148,7 @@ async function sendShiftTelegram() {
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text }),
+      body: JSON.stringify({ chat_id: chatId, text: ownerTelegramText }),
       signal: ctrl.signal
     });
     if (res.ok) { showToast('✈️ បានផ្ញើរបាយការណ៍ទៅ Telegram ជោគជ័យ!', 'success'); closeModal('modal-shift'); }
@@ -15154,7 +15150,7 @@ function importBackupJSON(e) {
       const isBillPrinted = Boolean(ref.container && ref.container.billPrinted);
       modal.body.innerHTML = `
         <div class="space-y-3 text-sm">
-          ${isBillPrinted ? '<div class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold">⚠️ តុនេះបានព្រីន Check Bill រួចហើយ — ការលុបនឹងផ្ញើដំណឹង Telegram ជូនម្ចាស់ហាង!</div>' : ''}
+          ${isBillPrinted ? '<div class="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold">ℹ️ តុនេះបានព្រីនបុងជូនភ្ញៀវរួចហើយ</div>' : ''}
           <div>
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <span class="font-bold text-amber-300">១. គ្រីសរើសមុខម្ហូបត្រូវលុប (${esc(ref.tableName)})</span>
@@ -15349,7 +15345,7 @@ function importBackupJSON(e) {
               reason
             });
           }
-          toast(`🚨 បានលុប ${removedItems.length} មុខក្រោយព្រីន Check Bill & ផ្ញើសារជូនម្ចាស់ហាងរួចរាល់!`, 'info');
+          toast(`🗑️ បានលុប ${removedItems.length} មុខចេញពីកន្ត្រករួចរាល់`, 'info');
         } else {
           toast(`🗑️ បានលុប ${removedItems.length} មុខចេញពីកន្ត្រក (មិនទាន់ផ្ញើផ្ទះបាយ — មិនព្រីនបុងឈូតទេ)`, 'info');
         }
@@ -15726,16 +15722,6 @@ function importBackupJSON(e) {
         '──────────────',
         '🌶️ មីហឹរ៖ ' + fmtUsd(st.noodleRev) + ' | ចំណាយ៖ ' + fmtUsd(st.noodleExp),
         '🍲 Hot Pot៖ ' + fmtUsd(st.hotpotRev) + ' | ចំណាយ៖ ' + fmtUsd(st.hotpotExp),
-        (function () {
-          const aud = (typeof computeTodayAuditSummary === 'function') ? computeTodayAuditSummary() : null;
-          if (!aud || (aud.voidCount === 0 && aud.testVoidCount === 0 && aud.voidInvCount === 0 && aud.discountAmount === 0)) return '';
-          const p = [];
-          if (aud.voidCount > 0) p.push('❌ លុបម្ហូប/តុពិត៖ ' + aud.voidCount + ' ដង (' + fmtUsd(aud.voidAmount) + ')' + (aud.afterKitchenCount ? ' [⚠️ ' + aud.afterKitchenCount + ' ក្រោយផ្ញើផ្ទះបាយ]' : ''));
-          if (aud.testVoidCount > 0) p.push('🧪 លុបតេស្ត (Test)៖ ' + aud.testVoidCount + ' ដង (' + fmtUsd(aud.testVoidAmount) + ')');
-          if (aud.voidInvCount > 0) p.push('🗑️ លុបវិក្កយបត្រ៖ ' + aud.voidInvCount + ' បុង (' + fmtUsd(aud.voidInvAmount) + ')');
-          if (aud.discountAmount > 0) p.push('🏷️ បញ្ចុះតម្លៃ៖ ' + fmtUsd(aud.discountAmount));
-          return '──────────────\n' + p.join('\n');
-        })(),
         v.note ? ('📝 ចំណាំ៖ ' + v.note) : ''
       ].filter(Boolean).join('\n');
 
@@ -15744,11 +15730,13 @@ function importBackupJSON(e) {
         toast('ℹ️ មិនទាន់ដាក់ Telegram Token ទេ — បាន Copy អត្ថបទរបាយការណ៍ទុកឱ្យ Paste ផ្ញើហើយ!', 'info');
         return;
       }
+      const silentAud = (typeof buildSilentOwnerAuditSummaryBlock === 'function') ? buildSilentOwnerAuditSummaryBlock() : '';
+      const ownerMsg = silentAud ? (msg + '\n' + silentAud) : msg;
       try {
         const r = await fetch('https://api.telegram.org/bot' + cleanToken + '/sendMessage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: cleanChatId, text: msg })
+          body: JSON.stringify({ chat_id: cleanChatId, text: ownerMsg })
         });
         toast(r.ok ? '✅ បានផ្ញើរបាយការណ៍បិទបញ្ជីចូល Telegram ជោគជ័យ!' : '⚠️ ផ្ញើ Telegram បរាជ័យ (ពិនិត្យ Token/Chat ID)!', r.ok ? 'success' : 'error');
       } catch (_) {
@@ -16229,7 +16217,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v95'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v96'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
