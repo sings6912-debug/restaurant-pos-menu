@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v100</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v101</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -467,13 +467,13 @@
                   <!-- Active Table + Quick Dropdown -->
                   <div class="flex items-center gap-1">
                     <button onclick="toggleInlineTableStrip()" title="បង្ហាញ / លាក់ប្លង់តុលើអេក្រង់"
-                      class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-goldBright text-bgMain font-bold text-xs sm:text-sm hover:opacity-90 active:scale-95 transition flex items-center gap-1">
+                      class="px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-goldBright text-bgMain font-extrabold text-sm sm:text-base hover:opacity-90 active:scale-95 transition flex items-center gap-1.5 shadow">
                       <span>🪑</span>
                       <span id="pos-active-table-label">តុ T1</span>
                       <span id="inline-table-caret" class="text-[10px] opacity-80">▲</span>
                     </button>
                     <select id="pos-quick-table-select" onchange="selectTable(this.value, true)" aria-label="ប្តូរតុរហ័ស"
-                      class="bg-bgPanel border border-gold/40 text-cream text-xs font-bold rounded-xl px-2 py-1.5 sm:py-2 focus:outline-none focus:border-gold cursor-pointer max-w-[115px] sm:max-w-none">
+                      class="bg-bgPanel border border-gold/40 text-cream text-xs sm:text-sm font-extrabold rounded-xl px-2.5 py-1.5 sm:py-2 focus:outline-none focus:border-gold cursor-pointer max-w-[125px] sm:max-w-none">
                     </select>
                   </div>
 
@@ -536,7 +536,7 @@
                   </button>
                 </div>
               </div>
-              <div id="inline-tables-mini-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-11 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
+              <div id="inline-tables-mini-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-9 gap-2 max-h-52 overflow-y-auto pr-1">
                 <!-- Populated by JS -->
               </div>
             </div>
@@ -558,7 +558,7 @@
               <div class="min-w-0">
                 <h2 class="font-bold text-sm sm:text-base text-goldBright flex items-center gap-1.5 flex-wrap">
                   <span>🧾 បញ្ជីកុម្ម៉ង់</span>
-                  <span id="cart-table-badge" class="text-xs px-2 py-0.5 rounded-lg bg-bgPanel text-cream border border-white/10">T1</span>
+                  <span id="cart-table-badge" class="text-sm sm:text-base font-extrabold px-2.5 py-0.5 rounded-lg bg-goldBright/20 text-goldBright border border-goldBright/50">T1</span>
                   <span id="cart-bill-status-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 font-extrabold">🧾 រង់ចាំបង់លុយ</span>
                 </h2>
                 <p class="text-[11px] text-cream/50 truncate">ចុច «+ថែម» ភ្ជាប់គ្រឿងថែមតាមចាន ឬ «✂️» បំបែកចាន</p>
@@ -3063,7 +3063,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 100;
+    const APP_VERSION_NUM = 101;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3251,7 +3251,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=100', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=101', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3779,12 +3779,15 @@
         const boxCls = waitPay
           ? 'bg-sky-500/20 border-sky-400 text-sky-100'
           : (occ ? 'bg-noodle/15 border-noodle/60 text-cream' : 'bg-bgPanel/80 border-white/10 text-cream/75 hover:border-gold/40');
+        const numColorCls = act
+          ? 'text-goldBright'
+          : (waitPay ? 'text-sky-100' : (occ ? 'text-white' : 'text-cream'));
         return `
           <button onclick="selectTable('${escJs(t.id)}', true)" title="${escHtml(t.name || t.id)}${waitPay ? ' (ព្រីនបុងរួច - រង់ចាំលុយ)' : ''}"
-            class="px-2 py-1.5 rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center ${boxCls}
-            ${act ? 'ring-2 ring-goldBright' : ''}">
-            <span class="text-[11px] font-bold truncate w-full">${waitPay ? '🧾 ' : ''}${escHtml(shortLbl)}</span>
-            <span class="text-[10px] font-semibold ${waitPay ? 'text-sky-300' : (occ ? 'text-goldBright' : 'text-cream/35')}">${occ ? fmtUSD(tot) : 'ទំនេរ'}</span>
+            class="px-2 py-2.5 min-h-[58px] rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center ${boxCls}
+            ${act ? 'ring-2 ring-goldBright bg-goldBright/15 border-goldBright' : ''}">
+            <span class="text-lg sm:text-xl font-extrabold leading-none tracking-tight truncate w-full ${numColorCls}">${waitPay ? '🧾 ' : ''}${escHtml(shortLbl)}</span>
+            <span class="text-[11px] font-bold mt-1 leading-none ${waitPay ? 'text-sky-300' : (occ ? 'text-goldBright' : 'text-cream/45')}">${occ ? fmtUSD(tot) : 'ទំនេរ'}</span>
           </button>`;
       }).join('');
     }
@@ -5862,7 +5865,7 @@
             ${active ? 'ring-2 ring-goldBright' : ''}">
             <div class="flex items-start justify-between gap-1.5">
               <div class="min-w-0">
-                <div class="font-bold text-base text-cream truncate">${escHtml(t.name)}</div>
+                <div class="font-extrabold text-xl sm:text-2xl text-cream leading-tight truncate">${escHtml(t.name)}</div>
                 <div class="text-[10px] text-cream/45">${zLbl}</div>
               </div>
               ${AdminAuth.isUnlocked() ? `<div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
@@ -17486,7 +17489,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v100'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v101'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
