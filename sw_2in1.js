@@ -1,5 +1,5 @@
-const CACHE_NAME = 'wukong-pos-2in1-v103';
-const CDN_CACHE_NAME = 'wukong-pos-cdn-v103';
+const CACHE_NAME = 'wukong-pos-2in1-v105';
+const CDN_CACHE_NAME = 'wukong-pos-cdn-v105';
 const CORE_ASSETS = [
   './pos_2in1_wukong.html',
   './wukong_order_sheet_a4.html',

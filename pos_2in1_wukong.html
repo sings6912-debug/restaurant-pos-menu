@@ -330,7 +330,7 @@
           <button onclick="toggleSidebar(false)" class="lg:hidden px-2 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/80 hover:text-white text-xs font-bold shrink-0">✕ បិទ</button>
         </div>
 
-        <!-- Cloud & Print Status -->
+        <!-- Cloud Status -->
         <div class="flex flex-col gap-1.5">
           <div class="px-3 py-1.5 rounded-xl bg-bgPanel border border-white/5 flex items-center justify-between text-xs">
             <div class="flex items-center gap-2">
@@ -338,13 +338,6 @@
               <span id="cloud-status-text" class="text-cream/80">Cloud: WuKong</span>
             </div>
             <button onclick="syncWuKongCloudData(true)" class="text-gold hover:underline text-[11px]">Sync</button>
-          </div>
-          <div class="px-3 py-1.5 rounded-xl bg-bgPanel border border-white/5 flex items-center justify-between text-xs">
-            <div class="flex items-center gap-2">
-              <span id="bridge-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span id="bridge-status-text" class="text-cream/80">Print: Simulation</span>
-            </div>
-            <button onclick="checkPrintBridge(true)" class="text-gold hover:underline text-[11px]">តេស្ត</button>
           </div>
         </div>
 
@@ -388,6 +381,9 @@
             <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
             </button>
+            <button onclick="switchTab('monthly')" data-tab="monthly" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+              <span>📅</span> <span>របាយការណ៍ប្រចាំខែ (Excel)</span>
+            </button>
             <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>🍲</span> <span>មុខម្ហូប & ស្តុក (Menu)</span>
             </button>
@@ -405,7 +401,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v103</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v105</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -694,6 +690,9 @@
               <button onclick="setDashFilter('month')" data-df="month" class="df-btn px-3 py-1.5 rounded-lg font-medium">ខែនេះ</button>
               <button onclick="setDashFilter('all')" data-df="all" class="df-btn px-3 py-1.5 rounded-lg font-medium">៣៥ ថ្ងៃ / ទាំងអស់</button>
             </div>
+            <button onclick="switchTab('monthly')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 font-bold text-xs hover:bg-emerald-500/30 transition flex items-center gap-1.5">
+              <span>📅</span> <span>របាយការណ៍ខែ (Excel)</span>
+            </button>
             <button onclick="openShiftCloseModal()" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 font-semibold text-xs hover:bg-sky-500/30 transition flex items-center gap-1.5">
               <span>✈️</span> <span>បិទវេន & ផ្ញើ Telegram</span>
             </button>
@@ -844,6 +843,169 @@
               <tbody id="dash-void-tbody" class="divide-y divide-white/5"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4B: MONTHLY REPORT PREVIEW & EXCEL EXPORT (ADMIN) ==================== -->
+      <section id="view-monthly" class="view-section hidden">
+        <!-- STEP 1: PRE-VIEW PICKER (Pick Month + Unit + Data Type BEFORE loading/viewing) -->
+        <div id="mr-step-picker" class="max-w-4xl mx-auto flex flex-col gap-4">
+          <div class="bg-bgCard rounded-2xl p-4 sm:p-5 border border-gold/30 flex flex-col gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-goldBright">📅 របាយការណ៍ប្រចាំខែ (មើលមុន &amp; Export Excel)</h2>
+                <p class="text-xs text-cream/65 mt-0.5">ជ្រើសរើសខែ, ផ្នែកហាង និងប្រភេទទិន្នន័យជាមុនសិន មុនចូលមើលតារាង (ជួយសន្សំកូតា Cloud និងទាញតែខែដែលត្រូវការ)</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold">🌿 សន្សំមេ &amp; ទាញតាមខែ</span>
+            </div>
+
+            <!-- 1. Month / Year Picker -->
+            <div class="flex flex-col gap-2">
+              <div class="text-xs font-extrabold text-gold">១. ជ្រើសរើសខែ និងឆ្នាំ (Month / Year)</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="mr-month-input" type="month" onchange="onMonthlyPickerChange()"
+                  class="bg-bgPanel border border-gold/40 rounded-xl px-3.5 py-2 text-sm font-extrabold text-goldBright focus:outline-none focus:border-gold" />
+                <button type="button" onclick="pickMonthlyQuickOffset(0)" data-mqm="0" class="mr-qm-btn px-3 py-2 rounded-xl bg-bgPanel border border-white/15 text-xs font-bold text-cream/85 hover:border-gold">ខែនេះ</button>
+                <button type="button" onclick="pickMonthlyQuickOffset(-1)" data-mqm="-1" class="mr-qm-btn px-3 py-2 rounded-xl bg-bgPanel border border-white/15 text-xs font-bold text-cream/85 hover:border-gold">ខែមុន</button>
+                <button type="button" onclick="pickMonthlyQuickOffset(-2)" data-mqm="-2" class="mr-qm-btn px-3 py-2 rounded-xl bg-bgPanel border border-white/15 text-xs font-bold text-cream/85 hover:border-gold">២ ខែមុន</button>
+              </div>
+            </div>
+
+            <!-- 2. Business Unit Picker -->
+            <div class="flex flex-col gap-2">
+              <div class="text-xs font-extrabold text-gold">២. ជ្រើសរើសផ្នែកហាង (Business Unit)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs sm:text-sm font-extrabold">
+                <button type="button" onclick="setMonthlyPickerUnit('NOODLES')" data-mru="NOODLES"
+                  class="mr-unit-btn p-3 rounded-xl border text-left transition flex items-center gap-2.5 bg-bgPanel border-white/15 text-cream">
+                  <span class="text-xl">🌶️</span>
+                  <div>
+                    <div>ហាងមីហឹរ (Spicy Noodles)</div>
+                    <div class="text-[11px] font-normal opacity-75">ចំណូល • ចំណាយ • ABA មីហឹរ</div>
+                  </div>
+                </button>
+                <button type="button" onclick="setMonthlyPickerUnit('HOTPOT')" data-mru="HOTPOT"
+                  class="mr-unit-btn p-3 rounded-xl border text-left transition flex items-center gap-2.5 bg-bgPanel border-white/15 text-cream">
+                  <span class="text-xl">🍲</span>
+                  <div>
+                    <div>ហាង Hot Pot (ស៊ីឈ័ន)</div>
+                    <div class="text-[11px] font-normal opacity-75">ចំណូល • ចំណាយ • ABA Hot Pot</div>
+                  </div>
+                </button>
+                <button type="button" onclick="setMonthlyPickerUnit('ALL')" data-mru="ALL"
+                  class="mr-unit-btn p-3 rounded-xl border text-left transition flex items-center gap-2.5 bg-bgPanel border-white/15 text-cream">
+                  <span class="text-xl">🏆</span>
+                  <div>
+                    <div>សរុបទាំង ២ ហាង</div>
+                    <div class="text-[11px] font-normal opacity-75">បូករួមមីហឹរ + Hot Pot ទាំងអស់</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. Data Type / Report Template Picker -->
+            <div class="flex flex-col gap-2">
+              <div class="text-xs font-extrabold text-gold">៣. ជ្រើសរើសប្រភេទទិន្នន័យមុនចូលមើល (Report Type)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+                <button type="button" onclick="setMonthlyPickerType('FOUR_TABLES')" data-mrt="FOUR_TABLES"
+                  class="mr-type-btn p-3.5 rounded-2xl border transition flex flex-col gap-1 bg-bgPanel border-white/15">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm text-goldBright">📊 ទម្រង់ ៤ តារាងទន្ទឹមគ្នា (ដូចរូបគំរូ)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold">ណែនាំ</span>
+                  </div>
+                  <div class="text-xs text-cream/70">បំបែក ៤ តារាងថ្ងៃទី 01–31៖ <b>ចំណាយ (៛)</b> • <b>ចំណូល ($)</b> • <b>ABA ($)</b> • <b>ABA ប្រាក់រៀល (៛)</b> + ជួរ Total</div>
+                </button>
+
+                <button type="button" onclick="setMonthlyPickerType('DAILY_REVENUE')" data-mrt="DAILY_REVENUE"
+                  class="mr-type-btn p-3.5 rounded-2xl border transition flex flex-col gap-1 bg-bgPanel border-white/15">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm text-sky-300">📋 របាយការណ៍លក់ប្រចាំថ្ងៃ (ទម្រង់ Excel)</span>
+                  </div>
+                  <div class="text-xs text-cream/70">តារាងថ្ងៃទី 01–31 ដូចរបាយការណ៍ចាស់៖ <b>ល.រ</b> • <b>ថ្ងៃខែ</b> • <b>ចំនួនបុង</b> • <b>ចំនួនមុខ</b> • <b>Total</b> • <b>Discount</b> • <b>សរុបចុងក្រោយ</b></div>
+                </button>
+
+                <button type="button" onclick="setMonthlyPickerType('EXPENSES_ONLY')" data-mrt="EXPENSES_ONLY"
+                  class="mr-type-btn p-3.5 rounded-2xl border transition flex flex-col gap-1 bg-bgPanel border-white/15">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm text-rose-300">💸 តែតារាងចំណាយប្រចាំខែ (៛ / $)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">ស្រាលបំផុត</span>
+                  </div>
+                  <div class="text-xs text-cream/70">ទាញតែទិន្នន័យចំណាយប្រចាំថ្ងៃ (ថ្ងៃទី 01–31) និងសរុបចំណាយប្រចាំខែ</div>
+                </button>
+
+                <button type="button" onclick="setMonthlyPickerType('ABA_ONLY')" data-mrt="ABA_ONLY"
+                  class="mr-type-btn p-3.5 rounded-2xl border transition flex flex-col gap-1 bg-bgPanel border-white/15">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm text-cyan-300">📱 តែតារាង ABA ប្រចាំខែ ($ &amp; ៛)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">0 Request</span>
+                  </div>
+                  <div class="text-xs text-cream/70">ទាញពីកំណត់ត្រា <b>បិទបញ្ជីវេន (Shift Close)</b> ដាច់រវាង ABA ($) និង ABA ប្រាក់រៀល (៛) ព្រមទាំងអាចចុចកែតាមថ្ងៃបាន</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-bgMain/75 border border-white/10 text-[11px] text-cream/70 flex flex-wrap items-center justify-between gap-2">
+              <span>💡 <b>ប្រភព ABA ($ &amp; ៛)៖</b> យកស្វ័យប្រវត្តិពីការបញ្ចូលក្នុងផ្ទាំង <b>✈️ បិទបញ្ជីវេន</b> ប្រចាំថ្ងៃ (អាចចុចកែបន្ថែមថ្ងៃចាស់ៗក្នុងតារាងបានដែរ)</span>
+            </div>
+
+            <button id="mr-enter-btn" type="button" onclick="enterMonthlyReportPreview(false)"
+              class="w-full py-3.5 rounded-xl bg-gradient-to-r from-goldBright to-emerald-500 text-bgMain font-extrabold text-sm sm:text-base hover:opacity-95 active:scale-[0.99] transition shadow-lg">
+              🔍 ទាញទិន្នន័យ &amp; ចូលមើលតារាង
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: REPORT PREVIEW & EXCEL EXPORT -->
+        <div id="mr-step-preview" class="hidden flex flex-col gap-3.5">
+          <!-- Top Bar -->
+          <div class="bg-bgCard rounded-2xl p-3 sm:p-4 border border-gold/30 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <button type="button" onclick="backToMonthlyPicker()"
+                class="px-3 py-2 rounded-xl bg-bgPanel border border-white/15 text-cream hover:border-gold text-xs font-extrabold transition">
+                ← រើសប្រភេទផ្សេង
+              </button>
+              <div class="min-w-0">
+                <div id="mr-preview-title" class="font-extrabold text-sm sm:text-base text-goldBright truncate">របាយការណ៍ប្រចាំខែ</div>
+                <div id="mr-preview-sub" class="text-[11px] text-cream/65 truncate"></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="mr-refresh-btn" type="button" onclick="enterMonthlyReportPreview(true)"
+                class="px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/40 text-sky-300 text-xs font-bold hover:bg-white/10 transition">
+                🔄 ទាញពី Cloud ថ្មី
+              </button>
+              <button type="button" onclick="exportMonthlyReportXlsx()"
+                class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-bgMain font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+                <span>📊</span> <span>Export Excel (.xlsx)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Summary KPI Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <div class="bg-bgCard rounded-2xl p-3 border border-rose-400/30">
+              <div class="text-rose-300 font-bold text-[11px]">💸 សរុបចំណាយ (៛)</div>
+              <div id="mr-kpi-exp-khr" class="text-lg sm:text-xl font-extrabold text-rose-200 mt-0.5">0 ៛</div>
+              <div id="mr-kpi-exp-usd" class="text-[11px] text-cream/60">$0.00</div>
+            </div>
+            <div class="bg-bgCard rounded-2xl p-3 border border-gold/35">
+              <div class="text-goldBright font-bold text-[11px]">💰 សរុបចំណូល ($)</div>
+              <div id="mr-kpi-rev-usd" class="text-lg sm:text-xl font-extrabold text-goldBright mt-0.5">$0.00</div>
+              <div id="mr-kpi-rev-meta" class="text-[11px] text-cream/60">0 បុង</div>
+            </div>
+            <div class="bg-bgCard rounded-2xl p-3 border border-sky-400/35">
+              <div class="text-sky-300 font-bold text-[11px]">📱 សរុប ABA ($)</div>
+              <div id="mr-kpi-aba-usd" class="text-lg sm:text-xl font-extrabold text-sky-200 mt-0.5">$0.00</div>
+              <div class="text-[11px] text-cream/55">ពីបិទវេនប្រចាំថ្ងៃ</div>
+            </div>
+            <div class="bg-bgCard rounded-2xl p-3 border border-cyan-400/35">
+              <div class="text-cyan-300 font-bold text-[11px]">📱 សរុប ABA ប្រាក់រៀល (៛)</div>
+              <div id="mr-kpi-aba-khr" class="text-lg sm:text-xl font-extrabold text-cyan-200 mt-0.5">0 ៛</div>
+              <div class="text-[11px] text-cream/55">ចុចលើថ្ងៃណាមួយដើម្បីកែ ABA</div>
+            </div>
+          </div>
+
+          <!-- Dynamic Preview Table Content -->
+          <div id="mr-preview-content"></div>
         </div>
       </section>
 
@@ -2553,6 +2715,37 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: EDIT DAILY ABA ($ / ៛) IN MONTHLY REPORT ==================== -->
+  <div id="modal-mr-aba-edit" class="fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-sky-400/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="mr-aba-edit-title" class="font-bold text-sky-300 text-sm sm:text-base">📱 កែតួលេខ ABA ប្រចាំថ្ងៃ</h3>
+          <p id="mr-aba-edit-sub" class="text-[11px] text-cream/60">រក្សាទុកក្នុងកំណត់ត្រាបិទវេន &amp; Sync Cloud</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-mr-aba-edit')" class="text-cream/60 hover:text-white text-lg">✕</button>
+      </div>
+      <form onsubmit="saveMonthlyDayAbaEdit(event)" class="flex flex-col gap-3">
+        <input id="mr-aba-edit-date" type="hidden" />
+        <input id="mr-aba-edit-unit" type="hidden" />
+        <div>
+          <label class="block text-xs text-sky-200 font-bold mb-1">ABA ដុល្លារ ($ USD)</label>
+          <input id="mr-aba-edit-usd" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"
+            class="w-full bg-bgPanel border border-sky-400/40 rounded-xl px-3 py-2.5 text-base font-extrabold text-sky-200 focus:outline-none focus:border-gold" />
+        </div>
+        <div>
+          <label class="block text-xs text-cyan-200 font-bold mb-1">ABA ប្រាក់រៀល (៛ KHR)</label>
+          <input id="mr-aba-edit-khr" type="number" step="100" min="0" inputmode="numeric" placeholder="0"
+            class="w-full bg-bgPanel border border-cyan-400/40 rounded-xl px-3 py-2.5 text-base font-extrabold text-goldBright focus:outline-none focus:border-gold" />
+        </div>
+        <div class="flex gap-2 mt-1">
+          <button type="button" onclick="closeModal('modal-mr-aba-edit')" class="flex-1 py-2.5 rounded-xl bg-bgPanel text-cream/80 text-xs font-bold">បោះបង់</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-bgMain font-extrabold text-xs">💾 រក្សាទុក</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CUSTOM CONFIRM ==================== -->
   <div id="modal-confirm" class="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-red-500/30 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
@@ -2706,6 +2899,7 @@
         HOTPOT: { staffName: '', floatUsd: '', floatKhr: '' }
       },
       shiftDailyDraft: null,
+      shiftMonthlyLedger: {},
       browserPrintKotFallback: false,
       soldOutIds: [],
       dailySeqDate: '',
@@ -3117,7 +3311,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 103;
+    const APP_VERSION_NUM = 105;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3305,7 +3499,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=103', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=105', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3367,6 +3561,7 @@
           state.settings.printers = Object.assign({}, DEFAULT_SETTINGS.printers, (parsed.settings && parsed.settings.printers) || {});
           state.settings.hotpotNoodleDiffs = Object.assign({}, (parsed.settings && parsed.settings.hotpotNoodleDiffs) || {});
           if (!Number.isFinite(Number(state.settings.hotpotHandmadeExtraKhr))) state.settings.hotpotHandmadeExtraKhr = 2000;
+          state.settings.shiftMonthlyLedger = Object.assign({}, (parsed.settings && parsed.settings.shiftMonthlyLedger) || {});
           const ps = parsed.pendingSync || {};
           state.pendingSync = {
             orders: Array.isArray(ps.orders) ? ps.orders : [],
@@ -3704,7 +3899,7 @@
     }
 
     function switchTab(tab) {
-      const adminTabs = ['dashboard', 'audit', 'menu', 'settings'];
+      const adminTabs = ['dashboard', 'monthly', 'audit', 'menu', 'settings'];
       if (adminTabs.includes(tab) && !AdminAuth.isUnlocked()) {
         ui.pendingAdminTab = tab;
         document.getElementById('pin-input').value = '';
@@ -3742,7 +3937,7 @@
         AdminAuth.lock();
         showToast('បានចាក់សោត្រឡប់ទៅផ្ទាំងបុគ្គលិកវិញ', 'info');
         updateRoleUI();
-        if (['dashboard', 'audit', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
+        if (['dashboard', 'monthly', 'audit', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
       } else {
         toggleSidebar(false);
         ui.pendingAdminTab = 'dashboard';
@@ -6754,6 +6949,7 @@
       if (ui.activeTab === 'tables') renderTables();
       if (ui.activeTab === 'kitchen') renderKitchen();
       if (ui.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
+      if (ui.activeTab === 'monthly' && typeof initMonthlyReportView === 'function') initMonthlyReportView();
       if (ui.activeTab === 'audit' && typeof renderAuditLogView === 'function') renderAuditLogView();
       if (ui.activeTab === 'expenses' && typeof renderExpenses === 'function') {
         const expDateInp = document.getElementById('exp-date');
@@ -7434,6 +7630,25 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   if (sSet.hotpotNoodleDiffs2in1 && typeof sSet.hotpotNoodleDiffs2in1 === 'object' && !Array.isArray(sSet.hotpotNoodleDiffs2in1)) {
     if (JSON.stringify(state.settings.hotpotNoodleDiffs || {}) !== JSON.stringify(sSet.hotpotNoodleDiffs2in1)) {
       state.settings.hotpotNoodleDiffs = Object.assign({}, sSet.hotpotNoodleDiffs2in1);
+      changed = true;
+    }
+  }
+  if (sSet.shiftMonthlyLedger2in1 && typeof sSet.shiftMonthlyLedger2in1 === 'object' && !Array.isArray(sSet.shiftMonthlyLedger2in1)) {
+    const mergedLedger = Object.assign({}, state.settings.shiftMonthlyLedger || {});
+    let ledgerDiff = false;
+    Object.keys(sSet.shiftMonthlyLedger2in1).forEach((dKey) => {
+      const remDay = sSet.shiftMonthlyLedger2in1[dKey];
+      if (!remDay || typeof remDay !== 'object') return;
+      const locDay = mergedLedger[dKey];
+      const remTs = Number(remDay.ts) || 0;
+      const locTs = (locDay && Number(locDay.ts)) || 0;
+      if (!locDay || remTs > locTs) {
+        mergedLedger[dKey] = remDay;
+        ledgerDiff = true;
+      }
+    });
+    if (ledgerDiff) {
+      state.settings.shiftMonthlyLedger = mergedLedger;
       changed = true;
     }
   }
@@ -8650,7 +8865,7 @@ async function syncWuKongCloudData(notify = false, syncScope = 'auto') {
     } else {
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
       const ultraTag = (state.settings && state.settings.singlePcUltraSaver) ? ' 🧊' : (lowEg ? ' 🌿' : '');
-      if (txt) txt.textContent = `Cloud: ${BRANCH_ID} (${state.menu.length})${ultraTag}`;
+      if (txt) txt.textContent = `Cloud: ${BRANCH_ID}${ultraTag}`;
       if (notify) showToast(`☁️ Sync ទិន្នន័យសាខា ${BRANCH_ID} ជោគជ័យ!`, 'success');
     }
   } catch (err) {
@@ -11346,6 +11561,7 @@ async function testAll5Printers() {
 async function printShiftCloseReceipt() {
   const unitMode = (ui.shiftCloseUnit === 'NOODLES' || ui.shiftCloseUnit === 'HOTPOT') ? ui.shiftCloseUnit : 'ALL';
   if (unitMode !== 'ALL') saveShiftDraftFields();
+  if (typeof syncTodayShiftDraftToMonthlyLedger === 'function') syncTodayShiftDraftToMonthlyLedger(true);
   const unitsToPrint = unitMode === 'ALL' ? ['NOODLES', 'HOTPOT'] : [unitMode];
   const slips = unitsToPrint.map((u) => ({
     unit: u,
@@ -12227,6 +12443,9 @@ function saveShiftDraftFields() {
     state.settings.shiftStaffName = staffName;
     state.settings.shiftFloatKhr = parseShiftNonNegNum(floatKhr);
     state.settings.shiftFloatUsd = parseShiftNonNegNum(floatUsd);
+  }
+  if (typeof syncTodayShiftDraftToMonthlyLedger === 'function') {
+    syncTodayShiftDraftToMonthlyLedger(false);
   }
   saveState(false);
 }
@@ -13197,6 +13416,7 @@ async function sendShiftTelegram() {
   if (!token || !chatId) return showToast('⚠️ សូមបញ្ចូល Telegram Bot Token & Chat ID ក្នុងការកំណត់ជាមុន!', 'error');
   const unitMode = (ui.shiftCloseUnit === 'NOODLES' || ui.shiftCloseUnit === 'HOTPOT') ? ui.shiftCloseUnit : 'ALL';
   if (unitMode !== 'ALL') saveShiftDraftFields();
+  if (typeof syncTodayShiftDraftToMonthlyLedger === 'function') syncTodayShiftDraftToMonthlyLedger(true);
 
   const silentAudit = (typeof buildSilentOwnerAuditSummaryBlock === 'function') ? buildSilentOwnerAuditSummaryBlock() : '';
   const jobs = unitMode === 'ALL'
@@ -15107,6 +15327,7 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
     exchangeRate: state.settings.exchangeRate,
     hotpotHandmadeExtraKhr: getHotPotHandmadeDefaultExtraKhr(),
     hotpotNoodleDiffs2in1: (state.settings.hotpotNoodleDiffs && typeof state.settings.hotpotNoodleDiffs === 'object') ? state.settings.hotpotNoodleDiffs : {},
+    shiftMonthlyLedger2in1: (state.settings.shiftMonthlyLedger && typeof state.settings.shiftMonthlyLedger === 'object') ? state.settings.shiftMonthlyLedger : {},
     storePinHash2in1: state.settings.adminPinHash || '',
     voidPinHash2in1: state.settings.voidPinHash || '',
     bakongId: state.settings.bakongId,
@@ -16511,7 +16732,7 @@ function importBackupJSON(e) {
 
   async function installRecommended2UnitMenu() {
     if (!isAdminUnlocked()) {
-      toast('🔒 ត្រូវការបើកសោ Admin PIN ជាមុនសិនដើម្បីរៀបចំម៉ឺនុយ ៥២ មុខ!', 'error');
+      toast('🔒 ត្រូវការបើកសោ Admin PIN ជាមុនសិនដើម្បីបញ្ចូលម៉ឺនុយដើមទៅ Cloud!', 'error');
       return;
     }
     const st = getState();
@@ -16519,7 +16740,7 @@ function importBackupJSON(e) {
       toast('⚠️ រកមិនឃើញបញ្ជីម៉ឺនុយក្នុង POS ទេ!', 'error');
       return;
     }
-    if (!confirm('រៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខឡើងវិញតាមស្តង់ដារ ២ ផ្នែក (មីហឹរ + Hot Pot)?\n\n• លុបមុខម្ហូបចាស់ៗដែលអត់មានចេញទាំងក្នុងម៉ាស៊ីន និងលើ Cloud\n• រក្សារូបភាពមុខម្ហូបណាដែលអ្នកធ្លាប់ដាក់ទុកដោយស្វ័យប្រវត្តិ\n• បែងចែកម៉ាស៊ីនព្រីន ៥ ស្ថានីយ៍ និងតម្លៃត្រឹមត្រូវ ១០០%')) {
+    if (!confirm('បញ្ចូលម៉ឺនុយផ្លូវការឡើងវិញតាមស្តង់ដារ ២ ផ្នែក (មីហឹរ + Hot Pot) ទៅ Cloud?\n\n• លុបមុខម្ហូបចាស់ៗដែលអត់មានចេញទាំងក្នុងម៉ាស៊ីន និងលើ Cloud\n• រក្សារូបភាពមុខម្ហូបណាដែលអ្នកធ្លាប់ដាក់ទុកដោយស្វ័យប្រវត្តិ\n• បែងចែកម៉ាស៊ីនព្រីន ៥ ស្ថានីយ៍ និងតម្លៃត្រឹមត្រូវ ១០០%')) {
       return;
     }
 
@@ -16587,7 +16808,7 @@ function importBackupJSON(e) {
       }
     };
     if (sbClient && navigator.onLine) {
-      toast('⏳ កំពុងបញ្ចូលម៉ឺនុយផ្លូវការ ៥២ មុខ និងសម្អាតមុខចាស់លើ Cloud...', 'info');
+      toast('⏳ កំពុងបញ្ចូលម៉ឺនុយផ្លូវការ និងសម្អាតមុខចាស់លើ Cloud...', 'info');
       try {
         for (let i = 0; i < cloudRows.length; i += 25) {
           const upRes = await sbClient.from('pos_products').upsert(cloudRows.slice(i, i + 25), { onConflict: 'id' });
@@ -16607,7 +16828,7 @@ function importBackupJSON(e) {
             fallbackMutate: function (curSys) { curSys.menuUpdatedAt2in1 = Date.now(); curSys.soldOutIds2in1 = []; return true; }
           });
         }
-        toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខ និង Sync ឡើង Cloud ជោគជ័យ!', 'success');
+        toast('✅ បានបញ្ចូលម៉ឺនុយផ្លូវការ និង Sync ឡើង Cloud ជោគជ័យ!', 'success');
       } catch (err) {
         queueAllForSync();
         toast('⚠️ បានរៀបចំក្នុងម៉ាស៊ីនហើយ (នឹង Sync ឡើង Cloud អូតូពេលក្រោយ): ' + (err && err.message || ''), 'error');
@@ -16615,7 +16836,7 @@ function importBackupJSON(e) {
     } else {
       queueAllForSync();
       if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
-      toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការ ៥២ មុខរួចរាល់ (Offline — នឹង Sync ពេលភ្ជាប់អ៊ីនធឺណិត)!', 'success');
+      toast('✅ បានរៀបចំម៉ឺនុយផ្លូវការរួចរាល់ (Offline — នឹង Sync ពេលភ្ជាប់អ៊ីនធឺណិត)!', 'success');
     }
   }
 
@@ -17778,7 +17999,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v103'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v105'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -17795,7 +18016,7 @@ function importBackupJSON(e) {
             <button type="button" data-wk-act="screen2" style="padding:7px;border-radius:9px;border:1px solid rgba(16,185,129,0.3);background:#152c24;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🖥️ អេក្រង់ទី ២</button>
           </div>
           <button type="button" data-wk-act="tables70" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(16,185,129,0.45);background:transparent;color:#6ee7b7;font-weight:700;font-size:11px;cursor:pointer;">🪑 រៀបតុ 1–50 + ខ្ចប់ MV1–20</button>
-          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🔒 រៀបចំម៉ឺនុយ ៥២ មុខ (Admin)</button>
+          <button type="button" data-wk-act="menu2unit" style="text-align:left;padding:7px 10px;border-radius:9px;border:1px dashed rgba(251,191,36,0.35);background:transparent;color:#fbbf24;font-weight:700;font-size:11px;cursor:pointer;">🔒 បញ្ចូលម៉ឺនុយដើមទៅ Cloud (Admin)</button>
         </div>
       </div>
       <button type="button" id="wk-v50-toggle" title="ចុចដើម្បីបើក ឬ អូសដើម្បីរំកិលទីតាំង" style="padding:8px 13px;border-radius:999px;border:2px solid #f59e0b;background:rgba(36,28,23,0.94);color:#fbbf24;font-weight:800;font-size:12.5px;cursor:grab;box-shadow:0 6px 20px rgba(0,0,0,0.5);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">
@@ -18009,6 +18230,1234 @@ function importBackupJSON(e) {
       clearInterval(proMountTimer);
     }
   }, 1000);
+})();
+  </script>
+  <script id="mod-monthly-report-v105">
+/* ==========================================================================
+ * SKM POS 2-in-1 (WuKong) — Monthly Report Preview & Native Excel (.xlsx) v105
+ *  - Pre-view picker (Month/Year + Business Unit + Report Type) before loading
+ *  - On-demand per-month Cloud fetch with pagination (minimal Supabase egress)
+ *  - 4-Table Photo Template (Expense KHR | Revenue USD | ABA USD | ABA KHR)
+ *  - Daily Revenue Management Report (matching ខែ១០/១១.xls)
+ *  - Pure offline native .xlsx generator with real =SUM() formulas & styling
+ * ========================================================================== */
+(function () {
+  const mrState = {
+    step: 'PICKER',
+    monthYm: '',
+    unit: 'NOODLES',
+    reportType: 'FOUR_TABLES',
+    loading: false,
+    cache: {},
+    lastComputed: null
+  };
+
+  let shiftLedgerPushTimer = null;
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function getCurrentYm() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+  }
+
+  function getOffsetYm(monthDelta) {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + Number(monthDelta || 0));
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+  }
+
+  function getDaysInMonth(year, month1) {
+    return new Date(year, month1, 0).getDate();
+  }
+
+  function pruneShiftMonthlyLedger(ledger) {
+    const keys = Object.keys(ledger || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+    if (keys.length > 1100) {
+      keys.slice(0, keys.length - 1100).forEach(k => delete ledger[k]);
+    }
+    return ledger;
+  }
+
+  function syncTodayShiftDraftToMonthlyLedger(pushNow = false) {
+    if (!state || !state.settings) return;
+    if (!state.settings.shiftMonthlyLedger || typeof state.settings.shiftMonthlyLedger !== 'object') {
+      state.settings.shiftMonthlyLedger = {};
+    }
+    const draft = (typeof ensureTodayShiftDraft === 'function') ? ensureTodayShiftDraft() : state.settings.shiftDailyDraft;
+    if (!draft || !draft.date) return;
+    const dKey = String(draft.date);
+    const num = (v) => {
+      const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '').trim());
+      return (!isNaN(n) && n > 0) ? n : 0;
+    };
+    const packUnit = (ud) => {
+      const u = ud || {};
+      const au = Number((num(u.abaUsd) + num(u.acUsd) + num(u.otherQrUsd)).toFixed(2));
+      const ak = Math.round(num(u.abaKhr) + num(u.acKhr) + num(u.otherQrKhr));
+      const eu = Number(num(u.extExpUsd).toFixed(2));
+      const ek = Math.round(num(u.extExpKhr));
+      return { au, ak, eu, ek };
+    };
+    const nPack = packUnit(draft.NOODLES);
+    const hPack = packUnit(draft.HOTPOT);
+    const hasAny = (nPack.au + nPack.ak + nPack.eu + nPack.ek + hPack.au + hPack.ak + hPack.eu + hPack.ek) > 0;
+    if (!hasAny && !state.settings.shiftMonthlyLedger[dKey]) return;
+    state.settings.shiftMonthlyLedger[dKey] = {
+      N: nPack,
+      H: hPack,
+      ts: Date.now()
+    };
+    pruneShiftMonthlyLedger(state.settings.shiftMonthlyLedger);
+    if (pushNow) {
+      clearTimeout(shiftLedgerPushTimer);
+      if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+    } else {
+      clearTimeout(shiftLedgerPushTimer);
+      shiftLedgerPushTimer = setTimeout(() => {
+        if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+      }, 2500);
+    }
+  }
+
+  function updateMonthlyPickerUI() {
+    const mInp = document.getElementById('mr-month-input');
+    if (mInp && !mInp.value) mInp.value = mrState.monthYm || getCurrentYm();
+    if (mInp) mrState.monthYm = mInp.value || getCurrentYm();
+
+    document.querySelectorAll('.mr-qm-btn').forEach(btn => {
+      const off = parseInt(btn.getAttribute('data-mqm'), 10) || 0;
+      const isAct = mrState.monthYm === getOffsetYm(off);
+      btn.className = isAct
+        ? 'mr-qm-btn px-3 py-2 rounded-xl bg-goldBright text-bgMain border border-goldBright text-xs font-extrabold shadow'
+        : 'mr-qm-btn px-3 py-2 rounded-xl bg-bgPanel border border-white/15 text-xs font-bold text-cream/85 hover:border-gold';
+    });
+
+    document.querySelectorAll('.mr-unit-btn').forEach(btn => {
+      const u = btn.getAttribute('data-mru');
+      const isAct = u === mrState.unit;
+      if (isAct) {
+        const cls = u === 'NOODLES'
+          ? 'bg-noodle/20 border-2 border-noodle text-cream shadow-lg'
+          : (u === 'HOTPOT' ? 'bg-hotpot/20 border-2 border-hotpot text-cream shadow-lg' : 'bg-goldBright/20 border-2 border-goldBright text-cream shadow-lg');
+        btn.className = `mr-unit-btn p-3 rounded-xl text-left transition flex items-center gap-2.5 ${cls}`;
+      } else {
+        btn.className = 'mr-unit-btn p-3 rounded-xl border border-white/10 bg-bgPanel/80 text-cream/75 hover:border-gold/40 text-left transition flex items-center gap-2.5';
+      }
+    });
+
+    document.querySelectorAll('.mr-type-btn').forEach(btn => {
+      const t = btn.getAttribute('data-mrt');
+      const isAct = t === mrState.reportType;
+      btn.className = isAct
+        ? 'mr-type-btn p-3.5 rounded-2xl border-2 border-goldBright bg-goldBright/15 shadow-lg transition flex flex-col gap-1'
+        : 'mr-type-btn p-3.5 rounded-2xl border border-white/10 bg-bgPanel/80 hover:border-gold/45 transition flex flex-col gap-1';
+    });
+  }
+
+  function initMonthlyReportView() {
+    if (!mrState.monthYm) mrState.monthYm = getCurrentYm();
+    const mInp = document.getElementById('mr-month-input');
+    if (mInp) mInp.value = mrState.monthYm;
+    const stepPicker = document.getElementById('mr-step-picker');
+    const stepPreview = document.getElementById('mr-step-preview');
+    if (stepPicker) stepPicker.classList.toggle('hidden', mrState.step !== 'PICKER');
+    if (stepPreview) stepPreview.classList.toggle('hidden', mrState.step !== 'PREVIEW');
+    updateMonthlyPickerUI();
+    if (mrState.step === 'PREVIEW' && mrState.lastComputed) {
+      renderMonthlyPreviewDOM(mrState.lastComputed);
+    }
+  }
+
+  function onMonthlyPickerChange() {
+    const mInp = document.getElementById('mr-month-input');
+    if (mInp && mInp.value) mrState.monthYm = mInp.value;
+    updateMonthlyPickerUI();
+  }
+
+  function pickMonthlyQuickOffset(delta) {
+    mrState.monthYm = getOffsetYm(delta);
+    const mInp = document.getElementById('mr-month-input');
+    if (mInp) mInp.value = mrState.monthYm;
+    updateMonthlyPickerUI();
+  }
+
+  function setMonthlyPickerUnit(u) {
+    mrState.unit = u;
+    updateMonthlyPickerUI();
+  }
+
+  function setMonthlyPickerType(t) {
+    mrState.reportType = t;
+    updateMonthlyPickerUI();
+  }
+
+  function backToMonthlyPicker() {
+    mrState.step = 'PICKER';
+    initMonthlyReportView();
+  }
+
+  function parseCloudOrderRowForMonthly(row) {
+    const oid = String(row.id);
+    const noteStr = String(row.note || '');
+    const splitMatch = noteStr.match(/Noodles:([\d.]+)\s*\|\s*HotPot:([\d.]+)/i);
+    let nSub = 0, hSub = 0;
+    let items = [];
+    if (Array.isArray(row.order_data)) items = row.order_data;
+    else if (typeof row.order_data === 'string' && row.order_data.trim().startsWith('[')) {
+      try { items = JSON.parse(row.order_data); } catch (_) { items = []; }
+    }
+    let totalQty = 0;
+    let nQty = 0, hQty = 0;
+    items.forEach(it => {
+      const q = Number(it.qty || it.cartQty) || 1;
+      const isHp = it.businessUnit === 'HOTPOT' || /hot\s*pot|ហតផត/i.test(String(it.category || it.name || ''));
+      totalQty += q;
+      if (isHp) hQty += q; else nQty += q;
+    });
+    if (splitMatch) {
+      nSub = parseFloat(splitMatch[1]) || 0;
+      hSub = parseFloat(splitMatch[2]) || 0;
+    } else {
+      items.forEach(it => {
+        const qty = Number(it.qty || it.cartQty) || 1;
+        const base = Number(it.price) || 0;
+        const addonSum = Array.isArray(it.addons)
+          ? it.addons.reduce((s, a) => s + ((Number(a.price) || 0) * (Number(a.qty) || 1)), 0)
+          : 0;
+        const sub = (base + addonSum) * qty;
+        const isHp = it.businessUnit === 'HOTPOT' || /hot\s*pot|ហតផត/i.test(String(it.category || it.name || ''));
+        if (isHp) hSub += sub; else nSub += sub;
+      });
+    }
+    const rawRowTot = (row.total_amount !== null && row.total_amount !== undefined && row.total_amount !== '') ? Number(row.total_amount) : NaN;
+    const tot = !isNaN(rawRowTot) ? Math.max(0, rawRowTot) : (nSub + hSub);
+    if (nSub + hSub === 0 && tot > 0) nSub = tot;
+    const discMatch = noteStr.match(/Disc:([\d.]+)/i);
+    const parsedDisc = discMatch ? (parseFloat(discMatch[1]) || 0) : 0;
+    const dt = row.timestamp ? new Date(Number(row.timestamp)) : new Date();
+    return {
+      id: oid,
+      isoDate: getLocalIsoDate(dt),
+      noodlesTotal: Number(nSub.toFixed(2)),
+      hotpotTotal: Number(hSub.toFixed(2)),
+      total: Number(tot.toFixed(2)),
+      discount: Number(parsedDisc.toFixed(2)),
+      totalQty,
+      nQty,
+      hQty
+    };
+  }
+
+  function parseCloudExpenseRowForMonthly(row) {
+    const eid = String(row.id);
+    const noteStr = String(row.note || '');
+    let unit = String(row.category || 'SHARED').toUpperCase();
+    if (/\[HOTPOT(?:\|(?:CASH|ABA))?\]|hot\s*pot|ហតផត/i.test(noteStr)) unit = 'HOTPOT';
+    else if (/\[NOODLES(?:\|(?:CASH|ABA))?\]|មីហឹរ/i.test(noteStr)) unit = 'NOODLES';
+    else if (unit !== 'NOODLES' && unit !== 'HOTPOT') unit = 'SHARED';
+    const isoDate = row.date || (row.timestamp ? getLocalIsoDate(new Date(Number(row.timestamp))) : getLocalIsoDate());
+    return {
+      id: eid,
+      isoDate: getLocalIsoDate(isoDate),
+      amount: Number(row.amount) || 0,
+      unit
+    };
+  }
+
+  async function fetchMonthlyDataFromCloud(ym, needOrders, needExpenses, needQty = false, forceRefresh = false) {
+    const parts = String(ym).split('-');
+    const year = parseInt(parts[0], 10) || new Date().getFullYear();
+    const month1 = parseInt(parts[1], 10) || (new Date().getMonth() + 1);
+    const startMs = new Date(year, month1 - 1, 1, 0, 0, 0, 0).getTime();
+    const endMs = new Date(year, month1, 1, 0, 0, 0, 0).getTime();
+
+    if (!mrState.cache[ym]) {
+      mrState.cache[ym] = { orders: [], expenses: [], ordersLoaded: false, ordersHaveQty: false, expensesLoaded: false, fetchedAt: 0 };
+    }
+    const bucket = mrState.cache[ym];
+    const shouldFetchOrders = needOrders && (forceRefresh || !bucket.ordersLoaded || (needQty && !bucket.ordersHaveQty));
+    const shouldFetchExpenses = needExpenses && (forceRefresh || !bucket.expensesLoaded);
+
+    if (sb && navigator.onLine && (shouldFetchOrders || shouldFetchExpenses)) {
+      if (shouldFetchOrders) {
+        const allOrders = [];
+        let page = 0;
+        const pageSize = 1000;
+        const selectCols = needQty
+          ? 'id, total_amount, note, timestamp, order_data'
+          : 'id, total_amount, note, timestamp';
+        while (page < 6) {
+          const fromIdx = page * pageSize;
+          const toIdx = fromIdx + pageSize - 1;
+          const { data, error } = await sbSafe(
+            sb.from('pos_orders')
+              .select(selectCols)
+              .eq('branch_id', BRANCH_ID)
+              .eq('status', 'paid')
+              .gte('timestamp', startMs)
+              .lt('timestamp', endMs)
+              .order('timestamp', { ascending: true })
+              .range(fromIdx, toIdx)
+          );
+          if (error || !Array.isArray(data)) break;
+          data.forEach(r => allOrders.push(parseCloudOrderRowForMonthly(r)));
+          if (data.length < pageSize) break;
+          page++;
+        }
+        bucket.orders = allOrders;
+        bucket.ordersLoaded = true;
+        bucket.ordersHaveQty = Boolean(needQty);
+      }
+
+      if (shouldFetchExpenses) {
+        const allExps = [];
+        const { data, error } = await sbSafe(
+          sb.from('pos_expenses')
+            .select('id, category, amount, note, timestamp, date')
+            .eq('branch_id', BRANCH_ID)
+            .gte('timestamp', startMs - 24 * 3600 * 1000)
+            .lt('timestamp', endMs + 24 * 3600 * 1000)
+            .order('timestamp', { ascending: true })
+            .limit(2000)
+        );
+        if (!error && Array.isArray(data)) {
+          data.forEach(r => {
+            const parsed = parseCloudExpenseRowForMonthly(r);
+            if (parsed.isoDate && parsed.isoDate.startsWith(ym)) allExps.push(parsed);
+          });
+        }
+        bucket.expenses = allExps;
+        bucket.expensesLoaded = true;
+      }
+      bucket.fetchedAt = Date.now();
+    }
+
+    const orderById = new Map();
+    bucket.orders.forEach(o => { if (!deletedOrderIds.has(o.id)) orderById.set(o.id, o); });
+    (Array.isArray(state.invoices) ? state.invoices : []).forEach(inv => {
+      const iso = getLocalIsoDate(inv.date);
+      if (!iso || !iso.startsWith(ym)) return;
+      const oid = String(inv.id);
+      if (deletedOrderIds.has(oid)) return;
+      let tq = 0, nq = 0, hq = 0;
+      (Array.isArray(inv.items) ? inv.items : []).forEach(it => {
+        const q = Number(it.qty) || 1;
+        tq += q;
+        if (it.businessUnit === 'HOTPOT') hq += q; else nq += q;
+      });
+      orderById.set(oid, {
+        id: oid,
+        isoDate: iso,
+        noodlesTotal: Number(inv.noodlesTotal) || 0,
+        hotpotTotal: Number(inv.hotpotTotal) || 0,
+        total: Number(inv.total) || 0,
+        discount: Number(inv.discount) || 0,
+        totalQty: tq,
+        nQty: nq,
+        hQty: hq
+      });
+    });
+
+    const expById = new Map();
+    bucket.expenses.forEach(e => { if (!deletedExpenseIds.has(e.id)) expById.set(e.id, e); });
+    (Array.isArray(state.expenses) ? state.expenses : []).forEach(e => {
+      const iso = getLocalIsoDate(e.date);
+      if (!iso || !iso.startsWith(ym)) return;
+      const eid = String(e.id);
+      if (deletedExpenseIds.has(eid)) return;
+      expById.set(eid, {
+        id: eid,
+        isoDate: iso,
+        amount: Number(e.amount) || 0,
+        unit: String(e.unit || 'SHARED').toUpperCase()
+      });
+    });
+
+    return {
+      orders: Array.from(orderById.values()),
+      expenses: Array.from(expById.values())
+    };
+  }
+
+  function buildMonthlyDataset(ym, unit, orders, expenses) {
+    const parts = String(ym).split('-');
+    const year = parseInt(parts[0], 10) || new Date().getFullYear();
+    const month1 = parseInt(parts[1], 10) || (new Date().getMonth() + 1);
+    const daysInMonth = getDaysInMonth(year, month1);
+    const rate = (state.settings && state.settings.exchangeRate) || 4000;
+    const ledger = (state.settings && state.settings.shiftMonthlyLedger) || {};
+
+    syncTodayShiftDraftToMonthlyLedger(false);
+
+    const days = [];
+    const byDay = {};
+    for (let d = 1; d <= 31; d++) {
+      const iso = `${year}-${pad2(month1)}-${pad2(d)}`;
+      const rec = {
+        dayNum: d,
+        validDay: d <= daysInMonth,
+        isoDate: iso,
+        dateLabel: `ថ្ងៃទី${pad2(d)}`,
+        slashDate: `${pad2(d)}/${pad2(month1)}/${year}`,
+        orderCount: 0,
+        totalQty: 0,
+        grossUsd: 0,
+        discountUsd: 0,
+        revUsd: 0,
+        expUsd: 0,
+        expKhr: 0,
+        expCount: 0,
+        abaUsd: 0,
+        abaKhr: 0
+      };
+      days.push(rec);
+      byDay[iso] = rec;
+    }
+
+    orders.forEach(o => {
+      const rec = byDay[o.isoDate];
+      if (!rec) return;
+      let rev = 0, qty = 0, disc = 0, counted = false;
+      if (unit === 'NOODLES') {
+        rev = Number(o.noodlesTotal) || 0;
+        qty = Number(o.nQty) || 0;
+        if (rev > 0) {
+          counted = true;
+          const share = (o.total > 0) ? (rev / o.total) : 1;
+          disc = (Number(o.discount) || 0) * share;
+        }
+      } else if (unit === 'HOTPOT') {
+        rev = Number(o.hotpotTotal) || 0;
+        qty = Number(o.hQty) || 0;
+        if (rev > 0) {
+          counted = true;
+          const share = (o.total > 0) ? (rev / o.total) : 1;
+          disc = (Number(o.discount) || 0) * share;
+        }
+      } else {
+        rev = Number(o.total) || 0;
+        qty = Number(o.totalQty) || 0;
+        disc = Number(o.discount) || 0;
+        counted = true;
+      }
+      if (counted) {
+        rec.orderCount += 1;
+        rec.totalQty += qty;
+        rec.revUsd += rev;
+        rec.discountUsd += disc;
+        rec.grossUsd += (rev + disc);
+      }
+    });
+
+    expenses.forEach(e => {
+      const rec = byDay[e.isoDate];
+      if (!rec) return;
+      let amtUsd = 0;
+      if (unit === 'NOODLES') {
+        if (e.unit === 'NOODLES') amtUsd = e.amount;
+        else if (e.unit === 'SHARED') amtUsd = e.amount / 2;
+      } else if (unit === 'HOTPOT') {
+        if (e.unit === 'HOTPOT') amtUsd = e.amount;
+        else if (e.unit === 'SHARED') amtUsd = e.amount / 2;
+      } else {
+        amtUsd = e.amount;
+      }
+      if (amtUsd > 0) {
+        rec.expUsd += amtUsd;
+        rec.expCount += 1;
+      }
+    });
+
+    days.forEach(rec => {
+      if (!rec.validDay) return;
+      const entry = ledger[rec.isoDate];
+      let abaU = 0, abaK = 0, extExpUsd = 0, extExpKhr = 0;
+      if (entry && typeof entry === 'object') {
+        const nObj = entry.N || {};
+        const hObj = entry.H || {};
+        if (unit === 'NOODLES') {
+          abaU = Number(nObj.au) || 0;
+          abaK = Math.round(Number(nObj.ak) || 0);
+          extExpUsd = Number(nObj.eu) || 0;
+          extExpKhr = Math.round(Number(nObj.ek) || 0);
+        } else if (unit === 'HOTPOT') {
+          abaU = Number(hObj.au) || 0;
+          abaK = Math.round(Number(hObj.ak) || 0);
+          extExpUsd = Number(hObj.eu) || 0;
+          extExpKhr = Math.round(Number(hObj.ek) || 0);
+        } else {
+          abaU = (Number(nObj.au) || 0) + (Number(hObj.au) || 0);
+          abaK = Math.round((Number(nObj.ak) || 0) + (Number(hObj.ak) || 0));
+          extExpUsd = (Number(nObj.eu) || 0) + (Number(hObj.eu) || 0);
+          extExpKhr = Math.round((Number(nObj.ek) || 0) + (Number(hObj.ek) || 0));
+        }
+      }
+      rec.abaUsd = Number(abaU.toFixed(2));
+      rec.abaKhr = abaK;
+      rec.revUsd = Number(rec.revUsd.toFixed(2));
+      rec.discountUsd = Number(rec.discountUsd.toFixed(2));
+      rec.grossUsd = Number(rec.grossUsd.toFixed(2));
+      const totalExpUsd = rec.expUsd + extExpUsd + (extExpKhr / rate);
+      rec.expUsd = Number(totalExpUsd.toFixed(2));
+      rec.expKhr = Math.round((rec.expUsd * rate) / 100) * 100;
+    });
+
+    const totals = days.reduce((acc, r) => {
+      acc.orderCount += r.orderCount;
+      acc.totalQty += r.totalQty;
+      acc.grossUsd += r.grossUsd;
+      acc.discountUsd += r.discountUsd;
+      acc.revUsd += r.revUsd;
+      acc.expUsd += r.expUsd;
+      acc.expKhr += r.expKhr;
+      acc.expCount += r.expCount;
+      acc.abaUsd += r.abaUsd;
+      acc.abaKhr += r.abaKhr;
+      return acc;
+    }, { orderCount: 0, totalQty: 0, grossUsd: 0, discountUsd: 0, revUsd: 0, expUsd: 0, expKhr: 0, expCount: 0, abaUsd: 0, abaKhr: 0 });
+
+    totals.grossUsd = Number(totals.grossUsd.toFixed(2));
+    totals.discountUsd = Number(totals.discountUsd.toFixed(2));
+    totals.revUsd = Number(totals.revUsd.toFixed(2));
+    totals.expUsd = Number(totals.expUsd.toFixed(2));
+    totals.abaUsd = Number(totals.abaUsd.toFixed(2));
+
+    const unitLabel = unit === 'NOODLES' ? 'មីហឹរ' : (unit === 'HOTPOT' ? 'Hot Pot' : 'ទាំង ២ ហាង');
+    const shopBase = String((state.settings && state.settings.shopName) || 'WuKong').replace(/^អាហារដ្ឋាន\s*/i, '').trim();
+    const headerTag = `${unitLabel} (${shopBase})`;
+
+    return { ym, year, month1, daysInMonth, unit, unitLabel, headerTag, rate, days, totals };
+  }
+
+  async function enterMonthlyReportPreview(forceRefresh = false) {
+    if (mrState.loading) return;
+    const mInp = document.getElementById('mr-month-input');
+    if (mInp && mInp.value) mrState.monthYm = mInp.value;
+    if (!mrState.monthYm) mrState.monthYm = getCurrentYm();
+
+    mrState.loading = true;
+    const enterBtn = document.getElementById('mr-enter-btn');
+    const refBtn = document.getElementById('mr-refresh-btn');
+    if (enterBtn) { enterBtn.disabled = true; enterBtn.textContent = '⏳ កំពុងទាញទិន្នន័យប្រចាំខែ...'; }
+    if (refBtn) { refBtn.disabled = true; refBtn.textContent = '⏳ កំពុងទាញ...'; }
+
+    try {
+      const needOrders = (mrState.reportType === 'FOUR_TABLES' || mrState.reportType === 'DAILY_REVENUE');
+      const needExpenses = (mrState.reportType === 'FOUR_TABLES' || mrState.reportType === 'EXPENSES_ONLY');
+      const needQty = (mrState.reportType === 'DAILY_REVENUE');
+      const { orders, expenses } = await fetchMonthlyDataFromCloud(mrState.monthYm, needOrders, needExpenses, needQty, forceRefresh);
+      const dataset = buildMonthlyDataset(mrState.monthYm, mrState.unit, orders, expenses);
+      mrState.lastComputed = dataset;
+      mrState.step = 'PREVIEW';
+      initMonthlyReportView();
+      if (forceRefresh) showToast(`☁️ បានទាញទិន្នន័យខែ ${pad2(dataset.month1)}/${dataset.year} ថ្មីរួចរាល់!`, 'success');
+    } catch (err) {
+      showToast('⚠️ មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ' + (err && err.message || err), 'error');
+    } finally {
+      mrState.loading = false;
+      if (enterBtn) { enterBtn.disabled = false; enterBtn.textContent = '🔍 ទាញទិន្នន័យ & ចូលមើលតារាង'; }
+      if (refBtn) { refBtn.disabled = false; refBtn.textContent = '🔄 ទាញពី Cloud ថ្មី'; }
+    }
+  }
+
+  function renderMonthlyPreviewDOM(ds) {
+    if (!ds) return;
+    const typeNames = {
+      FOUR_TABLES: '📊 ទម្រង់ ៤ តារាងទន្ទឹមគ្នា',
+      DAILY_REVENUE: '📋 របាយការណ៍លក់ប្រចាំថ្ងៃ',
+      EXPENSES_ONLY: '💸 តារាងចំណាយប្រចាំខែ',
+      ABA_ONLY: '📱 តារាង ABA ប្រចាំខែ'
+    };
+    const mStr = pad2(ds.month1);
+    const titleEl = document.getElementById('mr-preview-title');
+    const subEl = document.getElementById('mr-preview-sub');
+    if (titleEl) titleEl.textContent = `${typeNames[mrState.reportType] || ''} — ខែ ${mStr}/${ds.year}`;
+    if (subEl) subEl.textContent = `ផ្នែក៖ ${ds.unitLabel} • អត្រា $1 = ${ds.rate.toLocaleString('en-US')} ៛ • ចុច «📊 Export Excel (.xlsx)» ដើម្បីទាញយកឯកសារ Excel`;
+
+    const kExpK = document.getElementById('mr-kpi-exp-khr');
+    const kExpU = document.getElementById('mr-kpi-exp-usd');
+    const kRevU = document.getElementById('mr-kpi-rev-usd');
+    const kRevM = document.getElementById('mr-kpi-rev-meta');
+    const kAbaU = document.getElementById('mr-kpi-aba-usd');
+    const kAbaK = document.getElementById('mr-kpi-aba-khr');
+    if (kExpK) kExpK.textContent = `${ds.totals.expKhr.toLocaleString('en-US')} ៛`;
+    if (kExpU) kExpU.textContent = fmtUSD(ds.totals.expUsd);
+    if (kRevU) kRevU.textContent = fmtUSD(ds.totals.revUsd);
+    if (kRevM) kRevM.textContent = `${ds.totals.orderCount.toLocaleString('en-US')} បុង • ${fmtKHR(ds.totals.revUsd)}`;
+    if (kAbaU) kAbaU.textContent = fmtUSD(ds.totals.abaUsd);
+    if (kAbaK) kAbaK.textContent = `${ds.totals.abaKhr.toLocaleString('en-US')} ៛`;
+
+    const wrap = document.getElementById('mr-preview-content');
+    if (!wrap) return;
+
+    const canEditAba = (ds.unit === 'NOODLES' || ds.unit === 'HOTPOT');
+    const editHint = canEditAba ? ' (ចុចលើថ្ងៃណាមួយដើម្បីកែ)' : ' (រើសមីហឹរ ឬ Hot Pot ដើម្បីកែ)';
+
+    if (mrState.reportType === 'FOUR_TABLES') {
+      const renderColCard = (subTitle, valueFn, totalStr, accentCls, isAbaEditable) => `
+        <div class="bg-bgCard rounded-2xl border border-white/15 overflow-hidden flex flex-col">
+          <div class="bg-amber-400 text-bgMain px-3 py-1.5 text-center font-extrabold text-xs truncate">${escHtml(ds.headerTag)}</div>
+          <div class="bg-bgPanel px-3 py-1.5 text-center font-extrabold text-xs border-b border-white/10 ${accentCls}">${escHtml(subTitle)}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <tbody class="divide-y divide-white/5">
+                ${ds.days.map(r => {
+                  const val = valueFn(r);
+                  const rowCls = !r.validDay ? 'opacity-30' : (isAbaEditable && canEditAba ? 'hover:bg-sky-500/15 cursor-pointer' : 'hover:bg-white/5');
+                  const clickAttr = (r.validDay && isAbaEditable && canEditAba) ? `onclick="openMonthlyDayAbaEdit('${escJs(r.isoDate)}','${escJs(ds.unit)}')"` : '';
+                  return `<tr class="${rowCls}" ${clickAttr}>
+                    <td class="px-2.5 py-1 text-cream/75 whitespace-nowrap">${r.dateLabel}</td>
+                    <td class="px-2.5 py-1 text-right font-bold ${val ? 'text-cream' : 'text-cream/25'} whitespace-nowrap">${val || '—'}${r.validDay && isAbaEditable && canEditAba ? ' <span class="text-[10px] opacity-40">✏️</span>' : ''}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-bgPanel border-t-2 border-gold/40 font-extrabold">
+                  <td class="px-2.5 py-2 text-goldBright">Total</td>
+                  <td class="px-2.5 py-2 text-right text-goldBright whitespace-nowrap">${totalStr}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+
+      wrap.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          ${renderColCard(`ចំណាយខែ${mStr} (៛)`, r => r.expKhr > 0 ? r.expKhr.toLocaleString('en-US') : '', `${ds.totals.expKhr.toLocaleString('en-US')} ៛`, 'text-rose-300', false)}
+          ${renderColCard(`ចំណូលខែ${mStr} ($)`, r => r.revUsd > 0 ? fmtUSD(r.revUsd) : '', fmtUSD(ds.totals.revUsd), 'text-goldBright', false)}
+          ${renderColCard(`ABA ខែ${mStr} ($)`, r => r.abaUsd > 0 ? fmtUSD(r.abaUsd) : '', fmtUSD(ds.totals.abaUsd), 'text-sky-300', true)}
+          ${renderColCard(`ABA ខែ${mStr} ប្រាក់រៀល`, r => r.abaKhr > 0 ? r.abaKhr.toLocaleString('en-US') : '', `${ds.totals.abaKhr.toLocaleString('en-US')} ៛`, 'text-cyan-300', true)}
+        </div>
+        <div class="mt-2 text-[11px] text-cream/60 px-1">💡 ទម្រង់ ៤ តារាងនេះដូចរូបគំរូ Excel ១០០% • ប្រភព ABA ($ &amp; ៛) ទាញពីបិទវេនប្រចាំថ្ងៃ${editHint}</div>`;
+    } else if (mrState.reportType === 'DAILY_REVENUE') {
+      const activeDays = ds.days.filter(r => r.validDay);
+      wrap.innerHTML = `
+        <div class="bg-bgCard rounded-2xl border border-white/15 overflow-hidden">
+          <div class="p-3 bg-bgPanel border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-extrabold text-goldBright">DAILY REVENUE MANAGEMENT REPORT — ${escHtml(ds.headerTag)}</span>
+            <span class="text-cream/65">From: 01/${mStr}/${ds.year} To: ${pad2(ds.daysInMonth)}/${mStr}/${ds.year}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm">
+              <thead class="bg-bgPanel/70 text-cream/70 text-xs">
+                <tr>
+                  <th class="p-2.5 text-center">No</th>
+                  <th class="p-2.5">Date</th>
+                  <th class="p-2.5 text-center">ចំនួនបុង (Orders)</th>
+                  <th class="p-2.5 text-center">ចំនួនមុខ (Qty)</th>
+                  <th class="p-2.5 text-right">Total ($)</th>
+                  <th class="p-2.5 text-right">Discount ($)</th>
+                  <th class="p-2.5 text-right">Invoice Amount</th>
+                  <th class="p-2.5 text-right">Payment Amount</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5">
+                ${activeDays.map((r, i) => `
+                  <tr class="hover:bg-white/5 ${r.orderCount === 0 ? 'opacity-45' : ''}">
+                    <td class="p-2 text-center text-cream/60">${i + 1}</td>
+                    <td class="p-2 font-semibold text-cream">${r.slashDate}</td>
+                    <td class="p-2 text-center font-bold">${r.orderCount}</td>
+                    <td class="p-2 text-center text-cream/80">${r.totalQty || '—'}</td>
+                    <td class="p-2 text-right font-semibold">${fmtUSD(r.grossUsd)}</td>
+                    <td class="p-2 text-right text-amber-300">${r.discountUsd > 0 ? fmtUSD(r.discountUsd) : '$0.00'}</td>
+                    <td class="p-2 text-right font-bold text-goldBright">${fmtUSD(r.revUsd)}</td>
+                    <td class="p-2 text-right font-bold text-emerald-300">${fmtUSD(r.revUsd)}</td>
+                  </tr>`).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-bgPanel border-t-2 border-gold/40 font-extrabold text-goldBright">
+                  <td colspan="2" class="p-2.5">Total (${activeDays.length} ថ្ងៃ)</td>
+                  <td class="p-2.5 text-center">${ds.totals.orderCount}</td>
+                  <td class="p-2.5 text-center">${ds.totals.totalQty}</td>
+                  <td class="p-2.5 text-right">${fmtUSD(ds.totals.grossUsd)}</td>
+                  <td class="p-2.5 text-right">${fmtUSD(ds.totals.discountUsd)}</td>
+                  <td class="p-2.5 text-right">${fmtUSD(ds.totals.revUsd)}</td>
+                  <td class="p-2.5 text-right text-emerald-300">${fmtUSD(ds.totals.revUsd)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+    } else if (mrState.reportType === 'EXPENSES_ONLY') {
+      const activeDays = ds.days.filter(r => r.validDay);
+      wrap.innerHTML = `
+        <div class="bg-bgCard rounded-2xl border border-rose-400/30 overflow-hidden max-w-2xl mx-auto">
+          <div class="bg-amber-400 text-bgMain px-3 py-2 text-center font-extrabold text-sm">${escHtml(ds.headerTag)} — ចំណាយខែ${mStr}/${ds.year}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm">
+              <thead class="bg-bgPanel text-cream/70 text-xs">
+                <tr>
+                  <th class="p-2.5">ថ្ងៃទី</th>
+                  <th class="p-2.5 text-center">ចំនួនមុខចំណាយ</th>
+                  <th class="p-2.5 text-right">ចំណាយ (៛ KHR)</th>
+                  <th class="p-2.5 text-right">ចំណាយ ($ USD)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5">
+                ${activeDays.map(r => `
+                  <tr class="hover:bg-white/5 ${r.expKhr === 0 ? 'opacity-45' : ''}">
+                    <td class="p-2 font-semibold">${r.dateLabel} <span class="text-[11px] text-cream/45">(${r.slashDate})</span></td>
+                    <td class="p-2 text-center">${r.expCount || '—'}</td>
+                    <td class="p-2 text-right font-extrabold text-rose-200">${r.expKhr > 0 ? r.expKhr.toLocaleString('en-US') + ' ៛' : '—'}</td>
+                    <td class="p-2 text-right text-cream/80">${r.expUsd > 0 ? fmtUSD(r.expUsd) : '—'}</td>
+                  </tr>`).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-bgPanel border-t-2 border-rose-400/40 font-extrabold text-rose-200">
+                  <td class="p-2.5">Total</td>
+                  <td class="p-2.5 text-center">${ds.totals.expCount}</td>
+                  <td class="p-2.5 text-right">${ds.totals.expKhr.toLocaleString('en-US')} ៛</td>
+                  <td class="p-2.5 text-right">${fmtUSD(ds.totals.expUsd)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+    } else {
+      const activeDays = ds.days.filter(r => r.validDay);
+      wrap.innerHTML = `
+        <div class="bg-bgCard rounded-2xl border border-sky-400/35 overflow-hidden max-w-2xl mx-auto">
+          <div class="bg-amber-400 text-bgMain px-3 py-2 text-center font-extrabold text-sm">${escHtml(ds.headerTag)} — ABA ខែ${mStr}/${ds.year} (ពីបិទវេន)</div>
+          <div class="px-3 py-1.5 bg-bgPanel/70 text-[11px] text-sky-200 border-b border-white/10">
+            ${canEditAba ? '👆 ចុចលើថ្ងៃណាមួយដើម្បីបំពេញ ឬកែតួលេខ ABA ($ / ៛) ប្រចាំថ្ងៃនោះផ្ទាល់' : 'ℹ️ រើសផ្នែក «🌶️ មីហឹរ» ឬ «🍲 Hot Pot» ដើម្បីចុចកែតួលេខ ABA តាមថ្ងៃ'}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm">
+              <thead class="bg-bgPanel text-cream/70 text-xs">
+                <tr>
+                  <th class="p-2.5">ថ្ងៃទី</th>
+                  <th class="p-2.5 text-right text-sky-300">ABA ($ USD)</th>
+                  <th class="p-2.5 text-right text-cyan-300">ABA ប្រាក់រៀល (៛)</th>
+                  <th class="p-2.5 text-right">សរុបគិតជា $</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5">
+                ${activeDays.map(r => {
+                  const combinedUsd = r.abaUsd + (r.abaKhr / ds.rate);
+                  const clickAttr = canEditAba ? `onclick="openMonthlyDayAbaEdit('${escJs(r.isoDate)}','${escJs(ds.unit)}')"` : '';
+                  return `<tr class="${canEditAba ? 'hover:bg-sky-500/15 cursor-pointer' : 'hover:bg-white/5'} ${combinedUsd === 0 ? 'opacity-50' : ''}" ${clickAttr}>
+                    <td class="p-2 font-semibold">${r.dateLabel} <span class="text-[11px] text-cream/45">(${r.slashDate})</span></td>
+                    <td class="p-2 text-right font-bold text-sky-200">${r.abaUsd > 0 ? fmtUSD(r.abaUsd) : '—'}</td>
+                    <td class="p-2 text-right font-bold text-cyan-200">${r.abaKhr > 0 ? r.abaKhr.toLocaleString('en-US') + ' ៛' : '—'}</td>
+                    <td class="p-2 text-right font-bold text-goldBright">${combinedUsd > 0 ? fmtUSD(combinedUsd) : '—'}${canEditAba ? ' <span class="text-[10px] opacity-50">✏️</span>' : ''}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-bgPanel border-t-2 border-sky-400/40 font-extrabold text-goldBright">
+                  <td class="p-2.5">Total</td>
+                  <td class="p-2.5 text-right text-sky-200">${fmtUSD(ds.totals.abaUsd)}</td>
+                  <td class="p-2.5 text-right text-cyan-200">${ds.totals.abaKhr.toLocaleString('en-US')} ៛</td>
+                  <td class="p-2.5 text-right">${fmtUSD(ds.totals.abaUsd + (ds.totals.abaKhr / ds.rate))}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+    }
+  }
+
+  function openMonthlyDayAbaEdit(isoDate, unit) {
+    if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែតួលេខ!', 'error');
+    if (unit !== 'NOODLES' && unit !== 'HOTPOT') return;
+    const ledger = (state.settings && state.settings.shiftMonthlyLedger) || {};
+    const dayObj = ledger[isoDate] || {};
+    const uKey = unit === 'HOTPOT' ? 'H' : 'N';
+    const uRec = dayObj[uKey] || { au: 0, ak: 0 };
+    document.getElementById('mr-aba-edit-date').value = isoDate;
+    document.getElementById('mr-aba-edit-unit').value = unit;
+    document.getElementById('mr-aba-edit-title').textContent = `📱 កែ ABA (${unit === 'HOTPOT' ? 'Hot Pot' : 'មីហឹរ'}) — ${isoDate}`;
+    document.getElementById('mr-aba-edit-usd').value = Number(uRec.au) > 0 ? Number(uRec.au).toFixed(2) : '';
+    document.getElementById('mr-aba-edit-khr').value = Number(uRec.ak) > 0 ? Math.round(Number(uRec.ak)) : '';
+    openModal('modal-mr-aba-edit');
+  }
+
+  function saveMonthlyDayAbaEdit(e) {
+    e.preventDefault();
+    if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
+    const isoDate = document.getElementById('mr-aba-edit-date').value;
+    const unit = document.getElementById('mr-aba-edit-unit').value;
+    const au = Math.max(0, Number((parseFloat(document.getElementById('mr-aba-edit-usd').value) || 0).toFixed(2)));
+    const ak = Math.max(0, Math.round(parseFloat(document.getElementById('mr-aba-edit-khr').value) || 0));
+    if (!state.settings.shiftMonthlyLedger || typeof state.settings.shiftMonthlyLedger !== 'object') {
+      state.settings.shiftMonthlyLedger = {};
+    }
+    const existing = state.settings.shiftMonthlyLedger[isoDate] || { N: { au: 0, ak: 0, eu: 0, ek: 0 }, H: { au: 0, ak: 0, eu: 0, ek: 0 }, ts: Date.now() };
+    const uKey = unit === 'HOTPOT' ? 'H' : 'N';
+    const prevUnit = existing[uKey] || { au: 0, ak: 0, eu: 0, ek: 0 };
+    existing[uKey] = { au, ak, eu: Number(prevUnit.eu) || 0, ek: Math.round(Number(prevUnit.ek) || 0) };
+    existing.ts = Date.now();
+    state.settings.shiftMonthlyLedger[isoDate] = existing;
+    pruneShiftMonthlyLedger(state.settings.shiftMonthlyLedger);
+    saveState(false);
+    if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
+    closeModal('modal-mr-aba-edit');
+    enterMonthlyReportPreview(false);
+    showToast(`💾 បានរក្សាទុក ABA ថ្ងៃ ${isoDate} (${fmtUSD(au)} • ${ak.toLocaleString('en-US')} ៛)!`, 'success');
+  }
+
+  // ==================== PURE OFFLINE NATIVE EXCEL (.XLSX) GENERATOR ====================
+  const XLSX_CRC = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32Bytes(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = XLSX_CRC[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function makeXlsxZipBlob(entries) {
+    const enc = new TextEncoder();
+    const parts = [], cdParts = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+    entries.forEach(entry => {
+      const nb = enc.encode(entry.name);
+      const db = (typeof entry.content === 'string') ? enc.encode(entry.content) : entry.content;
+      const crc = crc32Bytes(db);
+
+      const lh = new Uint8Array(30 + nb.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, db.length, true);
+      lv.setUint32(22, db.length, true);
+      lv.setUint16(26, nb.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nb, 30);
+      parts.push(lh, db);
+
+      const cd = new Uint8Array(46 + nb.length);
+      const cv = new DataView(cd.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, db.length, true);
+      cv.setUint32(24, db.length, true);
+      cv.setUint16(28, nb.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cd.set(nb, 46);
+      cdParts.push(cd);
+
+      offset += lh.length + db.length;
+    });
+
+    const cdSize = cdParts.reduce((s, a) => s + a.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...parts, ...cdParts, eocd], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+  }
+
+  function xEsc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  function colL(i1) {
+    let s = '', n = i1;
+    while (n > 0) {
+      const m = (n - 1) % 26;
+      s = String.fromCharCode(65 + m) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  function buildMonthlyStylesXml() {
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="2">
+    <numFmt numFmtId="164" formatCode="#,##0"/>
+    <numFmt numFmtId="165" formatCode="&quot;$&quot; #,##0.00"/>
+  </numFmts>
+  <fonts count="4">
+    <font><sz val="10"/><color rgb="FF111827"/><name val="Kantumruy Pro"/></font>
+    <font><b/><sz val="10"/><color rgb="FF111827"/><name val="Kantumruy Pro"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Kantumruy Pro"/></font>
+    <font><b/><sz val="13"/><color rgb="FF111827"/><name val="Kantumruy Pro"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFACC15"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1F2937"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF374151"/></left>
+      <right style="thin"><color rgb="FF374151"/></right>
+      <top style="thin"><color rgb="FF374151"/></top>
+      <bottom style="thin"><color rgb="FF374151"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="13">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="165" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  }
+
+  function buildMonthlySheetXml(spec) {
+    const colsXml = '<cols>' + spec.colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+    const rowsXml = spec.rows.map((rObj, rIdx) => {
+      const rNum = rIdx + 1;
+      const htAttr = rObj.ht ? ` ht="${rObj.ht}" customHeight="1"` : '';
+      const cellsXml = (rObj.cells || []).map((c, cIdx) => {
+        if (!c) return '';
+        const ref = colL(cIdx + 1) + rNum;
+        const sAttr = c.s != null ? ` s="${c.s}"` : '';
+        if (c.f) {
+          const vXml = (c.v !== undefined && c.v !== null && c.v !== '') ? `<v>${xEsc(c.v)}</v>` : '';
+          return `<c r="${ref}"${sAttr}><f>${xEsc(c.f)}</f>${vXml}</c>`;
+        }
+        if (typeof c.v === 'number' && !isNaN(c.v)) {
+          return `<c r="${ref}"${sAttr}><v>${c.v}</v></c>`;
+        }
+        const txt = c.v == null ? '' : String(c.v);
+        if (!txt) return `<c r="${ref}"${sAttr}/>`;
+        return `<c r="${ref}" t="inlineStr"${sAttr}><is><t xml:space="preserve">${xEsc(txt)}</t></is></c>`;
+      }).join('');
+      return `<row r="${rNum}"${htAttr}>${cellsXml}</row>`;
+    }).join('');
+    const mergesXml = (spec.merges && spec.merges.length)
+      ? `<mergeCells count="${spec.merges.length}">${spec.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`
+      : '';
+    const orient = spec.landscape ? 'landscape' : 'portrait';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+  <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  ${colsXml}
+  <sheetData>${rowsXml}</sheetData>
+  ${mergesXml}
+  <pageMargins left="0.25" right="0.25" top="0.3" bottom="0.3" header="0.2" footer="0.2"/>
+  <pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="1"/>
+</worksheet>`;
+  }
+
+  function buildWorkbookBlobFromSpecs(sheets) {
+    const safeSheets = sheets.map((sh, i) => ({
+      ...sh,
+      cleanName: String(sh.name || ('Sheet' + (i + 1))).replace(/[\\/?*[\]:]/g, '').slice(0, 31)
+    }));
+    const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  ${safeSheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('\n  ')}
+</Types>`;
+    const rRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+    const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    ${safeSheets.map((sh, i) => `<sheet name="${xEsc(sh.cleanName)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('\n    ')}
+  </sheets>
+</workbook>`;
+    const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${safeSheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('\n  ')}
+  <Relationship Id="rId${safeSheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+    const entries = [
+      { name: '[Content_Types].xml', content: ct },
+      { name: '_rels/.rels', content: rRels },
+      { name: 'xl/workbook.xml', content: wb },
+      { name: 'xl/_rels/workbook.xml.rels', content: wbRels },
+      { name: 'xl/styles.xml', content: buildMonthlyStylesXml() }
+    ];
+    safeSheets.forEach((sh, i) => {
+      entries.push({ name: `xl/worksheets/sheet${i + 1}.xml`, content: buildMonthlySheetXml(sh) });
+    });
+    return makeXlsxZipBlob(entries);
+  }
+
+  function buildFourTablesSheetSpec(ds) {
+    const mStr = pad2(ds.month1);
+    const rows = [];
+    rows.push({
+      ht: 22,
+      cells: [
+        null,
+        { v: ds.headerTag, s: 1 }, { v: '', s: 1 }, null,
+        { v: ds.headerTag, s: 1 }, { v: '', s: 1 }, null,
+        { v: ds.headerTag, s: 1 }, { v: '', s: 1 }, null,
+        { v: ds.headerTag, s: 1 }, { v: '', s: 1 }
+      ]
+    });
+    rows.push({
+      ht: 20,
+      cells: [
+        null,
+        { v: `ចំណាយខែ${mStr}`, s: 2 }, { v: '', s: 2 }, null,
+        { v: `ចំណូលខែ${mStr}`, s: 2 }, { v: '', s: 2 }, null,
+        { v: `ABA ខែ${mStr}`, s: 2 }, { v: '', s: 2 }, null,
+        { v: `ABA ខែ${mStr}ប្រាក់រៀល`, s: 2 }, { v: '', s: 2 }
+      ]
+    });
+    ds.days.forEach(r => {
+      rows.push({
+        ht: 18,
+        cells: [
+          null,
+          { v: r.dateLabel, s: 3 }, { v: r.expKhr > 0 ? r.expKhr : '', s: 5 }, null,
+          { v: r.dateLabel, s: 3 }, { v: r.revUsd > 0 ? r.revUsd : '', s: 6 }, null,
+          { v: r.dateLabel, s: 3 }, { v: r.abaUsd > 0 ? r.abaUsd : '', s: 6 }, null,
+          { v: r.dateLabel, s: 3 }, { v: r.abaKhr > 0 ? r.abaKhr : '', s: 5 }
+        ]
+      });
+    });
+    rows.push({ ht: 10, cells: [] });
+    rows.push({
+      ht: 22,
+      cells: [
+        null,
+        { v: 'Total', s: 7 }, { f: 'SUM(C3:C33)', v: ds.totals.expKhr, s: 8 }, null,
+        { v: 'Total', s: 7 }, { f: 'SUM(F3:F33)', v: ds.totals.revUsd, s: 9 }, null,
+        { v: 'Total', s: 7 }, { f: 'SUM(I3:I33)', v: ds.totals.abaUsd, s: 9 }, null,
+        { v: 'Total', s: 7 }, { f: 'SUM(L3:L33)', v: ds.totals.abaKhr, s: 8 }
+      ]
+    });
+
+    return {
+      name: `ចំណូលចំណាយ_ខែ${mStr}`,
+      colWidths: [3, 12, 14, 3, 12, 14, 3, 12, 13, 3, 12, 15],
+      merges: ['B1:C1', 'B2:C2', 'E1:F1', 'E2:F2', 'H1:I1', 'H2:I2', 'K1:L1', 'K2:L2'],
+      rows,
+      landscape: true
+    };
+  }
+
+  function buildDailyRevenueSheetSpec(ds) {
+    const mStr = pad2(ds.month1);
+    const shopNm = String((state.settings && state.settings.shopName) || 'WuKong');
+    const shopPh = String((state.settings && state.settings.phone) || '');
+    const shopAd = String((state.settings && state.settings.address) || '');
+    const activeDays = ds.days.filter(r => r.validDay);
+    const rows = [
+      { ht: 18, cells: [null, { v: 'Shop:', s: 12 }, { v: `${shopNm} (${ds.unitLabel})`, s: 12 }] },
+      { ht: 18, cells: [null, { v: 'Phone:', s: 12 }, { v: shopPh, s: 0 }] },
+      { ht: 18, cells: [null, { v: 'Address:', s: 12 }, { v: shopAd, s: 0 }] },
+      { ht: 24, cells: [{ v: 'DAILY REVENUE MANAGEMENT REPORT', s: 11 }] },
+      { ht: 19, cells: [{ v: `From: 01/${mStr}/${ds.year} To: ${pad2(ds.daysInMonth)}/${mStr}/${ds.year}`, s: 12 }] },
+      {
+        ht: 22,
+        cells: ['No', 'Date', 'Number code', 'Total quantity', 'Total', 'Discount', 'Invoice amount', 'Payment amount']
+          .map(h => ({ v: h, s: 10 }))
+      }
+    ];
+    const startRow = 7;
+    activeDays.forEach((r, idx) => {
+      rows.push({
+        ht: 18,
+        cells: [
+          { v: idx + 1, s: 4 },
+          { v: r.slashDate, s: 4 },
+          { v: r.orderCount, s: 5 },
+          { v: r.totalQty, s: 5 },
+          { v: r.grossUsd, s: 6 },
+          { v: r.discountUsd, s: 6 },
+          { v: r.revUsd, s: 6 },
+          { v: r.revUsd, s: 6 }
+        ]
+      });
+    });
+    const endRow = startRow + activeDays.length - 1;
+    rows.push({
+      ht: 22,
+      cells: [
+        { v: 'Total', s: 7 },
+        { v: '', s: 7 },
+        { f: `SUM(C${startRow}:C${endRow})`, v: ds.totals.orderCount, s: 8 },
+        { f: `SUM(D${startRow}:D${endRow})`, v: ds.totals.totalQty, s: 8 },
+        { f: `SUM(E${startRow}:E${endRow})`, v: ds.totals.grossUsd, s: 9 },
+        { f: `SUM(F${startRow}:F${endRow})`, v: ds.totals.discountUsd, s: 9 },
+        { f: `SUM(G${startRow}:G${endRow})`, v: ds.totals.revUsd, s: 9 },
+        { f: `SUM(H${startRow}:H${endRow})`, v: ds.totals.revUsd, s: 9 }
+      ]
+    });
+    return {
+      name: `Daily_Revenue_${mStr}_${ds.year}`,
+      colWidths: [6, 14, 14, 15, 14, 13, 16, 16],
+      merges: ['A4:H4', 'A5:H5', 'A' + (endRow + 1) + ':B' + (endRow + 1)],
+      rows,
+      landscape: false
+    };
+  }
+
+  function buildExpensesOnlySheetSpec(ds) {
+    const mStr = pad2(ds.month1);
+    const activeDays = ds.days.filter(r => r.validDay);
+    const rows = [
+      { ht: 22, cells: [{ v: `${ds.headerTag} — ចំណាយខែ${mStr}/${ds.year}`, s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }] },
+      { ht: 20, cells: ['ថ្ងៃទី', 'ចំនួនមុខ', 'ចំណាយ (៛)', 'ចំណាយ ($)'].map(h => ({ v: h, s: 2 })) }
+    ];
+    activeDays.forEach(r => {
+      rows.push({
+        ht: 18,
+        cells: [
+          { v: r.dateLabel, s: 3 },
+          { v: r.expCount || '', s: 4 },
+          { v: r.expKhr > 0 ? r.expKhr : '', s: 5 },
+          { v: r.expUsd > 0 ? r.expUsd : '', s: 6 }
+        ]
+      });
+    });
+    const endR = 2 + activeDays.length;
+    rows.push({
+      ht: 22,
+      cells: [
+        { v: 'Total', s: 7 },
+        { f: `SUM(B3:B${endR})`, v: ds.totals.expCount, s: 8 },
+        { f: `SUM(C3:C${endR})`, v: ds.totals.expKhr, s: 8 },
+        { f: `SUM(D3:D${endR})`, v: ds.totals.expUsd, s: 9 }
+      ]
+    });
+    return {
+      name: `ចំណាយ_ខែ${mStr}`,
+      colWidths: [14, 12, 16, 14],
+      merges: ['A1:D1'],
+      rows,
+      landscape: false
+    };
+  }
+
+  function buildAbaOnlySheetSpec(ds) {
+    const mStr = pad2(ds.month1);
+    const activeDays = ds.days.filter(r => r.validDay);
+    const rows = [
+      { ht: 22, cells: [{ v: `${ds.headerTag} — ABA ខែ${mStr}/${ds.year}`, s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }] },
+      { ht: 20, cells: ['ថ្ងៃទី', `ABA ខែ${mStr} ($)`, `ABA ខែ${mStr} ប្រាក់រៀល (៛)`].map(h => ({ v: h, s: 2 })) }
+    ];
+    activeDays.forEach(r => {
+      rows.push({
+        ht: 18,
+        cells: [
+          { v: r.dateLabel, s: 3 },
+          { v: r.abaUsd > 0 ? r.abaUsd : '', s: 6 },
+          { v: r.abaKhr > 0 ? r.abaKhr : '', s: 5 }
+        ]
+      });
+    });
+    const endR = 2 + activeDays.length;
+    rows.push({
+      ht: 22,
+      cells: [
+        { v: 'Total', s: 7 },
+        { f: `SUM(B3:B${endR})`, v: ds.totals.abaUsd, s: 9 },
+        { f: `SUM(C3:C${endR})`, v: ds.totals.abaKhr, s: 8 }
+      ]
+    });
+    return {
+      name: `ABA_ខែ${mStr}`,
+      colWidths: [14, 16, 20],
+      merges: ['A1:C1'],
+      rows,
+      landscape: false
+    };
+  }
+
+  function exportMonthlyReportXlsx() {
+    const ds = mrState.lastComputed;
+    if (!ds) return showToast('⚠️ សូមចូលមើលទិន្នន័យជាមុនសិន!', 'error');
+    try {
+      let sheets = [];
+      if (mrState.reportType === 'FOUR_TABLES') {
+        sheets = [buildFourTablesSheetSpec(ds), buildDailyRevenueSheetSpec(ds)];
+      } else if (mrState.reportType === 'DAILY_REVENUE') {
+        sheets = [buildDailyRevenueSheetSpec(ds), buildFourTablesSheetSpec(ds)];
+      } else if (mrState.reportType === 'EXPENSES_ONLY') {
+        sheets = [buildExpensesOnlySheetSpec(ds)];
+      } else {
+        sheets = [buildAbaOnlySheetSpec(ds)];
+      }
+      const blob = buildWorkbookBlobFromSpecs(sheets);
+      const unitTag = ds.unit === 'NOODLES' ? 'Noodles' : (ds.unit === 'HOTPOT' ? 'HotPot' : 'All');
+      const fileName = `WuKong_${unitTag}_${ds.ym}_${mrState.reportType}.xlsx`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`📊 បាន Export Excel (${fileName}) ជោគជ័យ!`, 'success');
+    } catch (err) {
+      showToast('❌ Export Excel Error: ' + (err && err.message || err), 'error');
+    }
+  }
+
+  window.syncTodayShiftDraftToMonthlyLedger = syncTodayShiftDraftToMonthlyLedger;
+  window.initMonthlyReportView = initMonthlyReportView;
+  window.onMonthlyPickerChange = onMonthlyPickerChange;
+  window.pickMonthlyQuickOffset = pickMonthlyQuickOffset;
+  window.setMonthlyPickerUnit = setMonthlyPickerUnit;
+  window.setMonthlyPickerType = setMonthlyPickerType;
+  window.enterMonthlyReportPreview = enterMonthlyReportPreview;
+  window.backToMonthlyPicker = backToMonthlyPicker;
+  window.openMonthlyDayAbaEdit = openMonthlyDayAbaEdit;
+  window.saveMonthlyDayAbaEdit = saveMonthlyDayAbaEdit;
+  window.exportMonthlyReportXlsx = exportMonthlyReportXlsx;
 })();
   </script>
 </body>
