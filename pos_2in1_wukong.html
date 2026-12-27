@@ -405,7 +405,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v101</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v103</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1227,6 +1227,25 @@
                 <input id="set-void-pin" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="ទុកទំនេរ = រក្សាចាស់" class="w-full bg-bgPanel border border-red-400/35 rounded-xl px-3 py-2 text-sm text-cream placeholder:text-cream/40" />
               </div>
             </div>
+            <div class="p-3 rounded-xl bg-hotpot/10 border border-hotpot/35 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label for="set-hp-handmade-extra" class="block text-xs font-extrabold text-hotpot">🍲 ថ្លៃបន្ថែម មីធ្វើដោយដៃ Hot Pot (លំនាំដើម +៛)</label>
+                  <div class="text-[10.5px] text-cream/60">ខុសគ្នារវាង មីកញ្ចប់/មីសួរ និង មីធ្វើដោយដៃ (អាចកែដាច់តាមមុខនីមួយៗក្នុងផ្ទាំង «មុខម្ហូប» ក៏បាន)</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input id="set-hp-handmade-extra" type="number" step="500" min="0" inputmode="numeric" value="2000"
+                    class="w-28 bg-bgCard border border-hotpot/50 rounded-xl px-3 py-1.5 text-sm font-extrabold text-goldBright text-right focus:outline-none focus:border-gold" />
+                  <span class="text-xs font-bold text-cream/80">៛</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="text-cream/60">ជ្រើសរហ័ស៖</span>
+                <button type="button" onclick="pickSettingsHpExtra(1000)" class="px-2.5 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/85 font-bold hover:border-hotpot">+1,000 ៛</button>
+                <button type="button" onclick="pickSettingsHpExtra(2000)" class="px-2.5 py-0.5 rounded-lg bg-hotpot/20 border border-hotpot/50 text-emerald-300 font-extrabold hover:bg-hotpot/30">+2,000 ៛</button>
+                <button type="button" onclick="pickSettingsHpExtra(3000)" class="px-2.5 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/85 font-bold hover:border-hotpot">+3,000 ៛</button>
+              </div>
+            </div>
             <div class="text-[11px] text-cream/60 bg-bgPanel/60 px-3 py-2 rounded-xl border border-white/5">
               🔒 <b>បំបែកសិទ្ធិដាច់ពីគ្នា៖</b> លេខកូដ <b>Void PIN</b> ប្រើបានតែសម្រាប់លុបមី/មុខម្ហូបប៉ុណ្ណោះ <b>មិនអាចចូល Admin</b> (កែតម្លៃ មើលប្រាក់ចំណេញ ប្រាក់ខែ ឬ Settings) បានទេ!
             </div>
@@ -1906,7 +1925,7 @@
 
   <!-- ==================== MODAL: ADD/EDIT MENU ITEM ==================== -->
   <div id="modal-menu" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+    <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 id="menu-modal-title" class="font-bold text-goldBright">បន្ថែមមុខម្ហូបថ្មី</h3>
         <button onclick="closeModal('modal-menu')" class="text-cream/60 hover:text-white">✕</button>
@@ -1938,7 +1957,7 @@
           </div>
           <div class="col-span-3">
             <label class="block text-xs text-cream/70 mb-1">ឈ្មោះមុខម្ហូប (Khmer)</label>
-            <input id="mi-name" required type="text" placeholder="ឧ. មីហឹរសាច់គោ" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
+            <input id="mi-name" required type="text" oninput="updateMenuHotPotNoodleBoxVisibility()" placeholder="ឧ. មីហឹរសាច់គោ" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream" />
           </div>
         </div>
         <div class="p-2.5 rounded-xl bg-bgPanel/70 border border-gold/25 flex flex-col gap-2">
@@ -1960,6 +1979,37 @@
             <button type="button" onclick="nudgeMenuModalKhr(-500)" class="px-2 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/80 font-bold hover:border-gold">-500៛</button>
             <button type="button" onclick="nudgeMenuModalKhr(500)" class="px-2 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/80 font-bold hover:border-gold">+500៛</button>
             <button type="button" onclick="nudgeMenuModalKhr(1000)" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold hover:bg-emerald-500/25">+1,000៛</button>
+          </div>
+        </div>
+        <!-- Editable Hot Pot 3-Noodle Pricing Box (មីកញ្ចប់ / មីសួរ / មីធ្វើដោយដៃ) -->
+        <div id="mi-hp-noodle-box" class="hidden p-2.5 rounded-xl bg-hotpot/10 border border-hotpot/40 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-xs font-extrabold text-hotpot">🍲 តម្លៃមី ៣ ប្រភេទ (Hot Pot ស៊ីឈ័ន)</span>
+            <span id="mi-hp-diff-badge" class="text-[11px] font-extrabold text-goldBright">មីដៃ +2,000៛</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10.5px] text-cream/70 mb-0.5">🍜 មីកញ្ចប់ (៛)</label>
+              <input id="mi-hp-pack-khr" type="number" readonly tabindex="-1"
+                class="w-full bg-bgMain/70 border border-white/10 rounded-lg px-2 py-1.5 text-xs font-bold text-cream/75" />
+            </div>
+            <div>
+              <label class="block text-[10.5px] text-cream/75 mb-0.5">🥢 មីសួរ (៛)</label>
+              <input id="mi-hp-glass-khr" type="number" step="100" min="0" inputmode="numeric" oninput="onMenuHpNoodleCustomInput()"
+                class="w-full bg-bgCard border border-hotpot/35 rounded-lg px-2 py-1.5 text-xs font-bold text-cream focus:outline-none focus:border-hotpot" />
+            </div>
+            <div>
+              <label class="block text-[10.5px] text-emerald-300 font-bold mb-0.5">👐 មីធ្វើដោយដៃ (៛)</label>
+              <input id="mi-hp-handmade-khr" type="number" step="100" min="0" inputmode="numeric" oninput="onMenuHpNoodleCustomInput()"
+                class="w-full bg-bgCard border border-hotpot/55 rounded-lg px-2 py-1.5 text-xs font-extrabold text-goldBright focus:outline-none focus:border-gold" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="text-cream/60">មីធ្វើដោយដៃថ្លៃជាង៖</span>
+            <button type="button" onclick="setMenuHpHandmadeDiff(1000)" class="px-2 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/85 font-bold hover:border-hotpot">+1,000៛</button>
+            <button type="button" onclick="setMenuHpHandmadeDiff(2000)" class="px-2 py-0.5 rounded-lg bg-hotpot/20 border border-hotpot/50 text-emerald-300 font-extrabold hover:bg-hotpot/30">+2,000៛</button>
+            <button type="button" onclick="setMenuHpHandmadeDiff(3000)" class="px-2 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/85 font-bold hover:border-hotpot">+3,000៛</button>
+            <button type="button" onclick="setMenuHpHandmadeDiff(4000)" class="px-2 py-0.5 rounded-lg bg-bgCard border border-white/15 text-cream/85 font-bold hover:border-hotpot">+4,000៛</button>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3 items-end">
@@ -1988,7 +2038,7 @@
           </div>
           <div>
             <label class="block text-xs text-cream/70 mb-1">ផ្នែកហាង (Business)</label>
-            <select id="mi-unit" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream">
+            <select id="mi-unit" onchange="updateMenuHotPotNoodleBoxVisibility()" class="w-full bg-bgPanel border border-white/10 rounded-xl px-3 py-2 text-sm text-cream">
               <option value="NOODLES">🌶️ ហាងមីហឹរ</option>
               <option value="HOTPOT">🍲 ហាង Hot Pot</option>
             </select>
@@ -2540,7 +2590,7 @@
       { id: 'WK_HP_BEEF', name: 'ស៊ីឈ័នសាច់គោ', price: 2.50, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥩', image: '' },
       { id: 'WK_HP_CHICKEN', name: 'ស៊ីឈ័នមាន់ខ្មៅ', price: 2.50, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍗', image: '' },
       { id: 'WK_HP_SEAFOOD', name: 'ស៊ីឈ័នគ្រឿងសមុទ្រ', price: 3.00, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦐', image: '' },
-      { id: 'WK_HP_SPECIAL', name: 'ស៊ីឈ័នពិសេស', price: 3.75, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
+      { id: 'WK_HP_SPECIAL', name: 'ស៊ីឈ័នពិសេស', price: 4.00, category: 'Hot Pot (ស៊ីឈ័ន)', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👑', image: '' },
       { id: 'WK_ADD_ND_01', name: 'ហតដក (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🌭', image: '' },
       { id: 'WK_ADD_ND_02', name: 'ប្រហិតត្រី (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍢', image: '' },
       { id: 'WK_ADD_ND_03', name: 'ផ្សិតម្ជុល (ថែមមីហឹរ)', price: 0.75, category: 'គ្រឿងថែម មីហឹរ', businessUnit: 'NOODLES', printerStation: 'NOODLES', stock: 100, emoji: '🍄', image: '' },
@@ -2568,6 +2618,7 @@
       { id: 'WK_ADD_HP_14', name: 'មឹក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦑', image: '' },
       { id: 'WK_SN_01', name: 'នំតាកូយ៉ាគី', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
       { id: 'WK_SN_02', name: 'នំគីមប៉ាប់', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🍣', image: '' },
+      { id: 'WK_SN_03', name: 'នំពងក្រួច', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🍳', image: '' },
       { id: 'WK_SN_HP_01', name: 'មីគាវ (HP)', price: 2.00, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
       { id: 'WK_SN_HP_02', name: 'គាវចំហុយគ្រប់មុខ (HP)', price: 1.25, category: 'នំ / គាវ', businessUnit: 'HOTPOT', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
       { id: 'WK_DR_ND_01', name: 'តែដោះគោ (មីហឹរ)', price: 1.25, category: 'ភេសជ្ជៈ មីហឹរ', businessUnit: 'NOODLES', printerStation: 'DRINKS', stock: 100, emoji: '🧋', image: '' },
@@ -2605,6 +2656,8 @@
       address: 'ភ្នំពេញ / Phnom Penh',
       phone: '012 345 678',
       exchangeRate: 4000,
+      hotpotHandmadeExtraKhr: 2000,
+      hotpotNoodleDiffs: {},
       adminPinHash: '', // Salted SHA-256 hash (default 1234 migrated automatically on boot)
       voidPinHash: '', // Separate Void/Delete Item PIN hash (default 0000 — NEVER unlocks Admin!)
       bakongId: '',
@@ -2624,6 +2677,7 @@
       lastExpenseSyncTs: 0,
       lastBranchStoreUpdatedAt: '',
       seededNoodleAddonsV70: false,
+      seededQuailEggCakeV103: false,
       quickNotePresets: {
         noodle: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'អត់បន្លែ', 'អត់ហតដក', 'អត់ខ្ទឹម', 'សាច់គោសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'ហតដកសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ'],
         hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម'],
@@ -3063,7 +3117,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 101;
+    const APP_VERSION_NUM = 103;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3251,7 +3305,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=101', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=103', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3311,6 +3365,8 @@
           }
           state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
           state.settings.printers = Object.assign({}, DEFAULT_SETTINGS.printers, (parsed.settings && parsed.settings.printers) || {});
+          state.settings.hotpotNoodleDiffs = Object.assign({}, (parsed.settings && parsed.settings.hotpotNoodleDiffs) || {});
+          if (!Number.isFinite(Number(state.settings.hotpotHandmadeExtraKhr))) state.settings.hotpotHandmadeExtraKhr = 2000;
           const ps = parsed.pendingSync || {};
           state.pendingSync = {
             orders: Array.isArray(ps.orders) ? ps.orders : [],
@@ -4246,37 +4302,72 @@
     const HOTPOT_NOODLE_PRICE_TABLE = {
       WK_HP_BEEF:    { 'មីកញ្ចប់': 10000, 'មីសួរ': 10000, 'មីធ្វើដោយដៃ': 12000 },
       WK_HP_CHICKEN: { 'មីកញ្ចប់': 10000, 'មីសួរ': 10000, 'មីធ្វើដោយដៃ': 12000 },
-      WK_HP_SEAFOOD: { 'មីកញ្ចប់': 12000, 'មីសួរ': 12000, 'មីធ្វើដោយដៃ': 13000 },
-      WK_HP_SPECIAL: { 'មីកញ្ចប់': 15000, 'មីសួរ': 15000, 'មីធ្វើដោយដៃ': 16000 }
+      WK_HP_SEAFOOD: { 'មីកញ្ចប់': 12000, 'មីសួរ': 12000, 'មីធ្វើដោយដៃ': 14000 },
+      WK_HP_SPECIAL: { 'មីកញ្ចប់': 16000, 'មីសួរ': 16000, 'មីធ្វើដោយដៃ': 18000 }
     };
 
+    function getHotPotHandmadeDefaultExtraKhr() {
+      const raw = (typeof state !== 'undefined' && state.settings && state.settings.hotpotHandmadeExtraKhr !== undefined)
+        ? Number(state.settings.hotpotHandmadeExtraKhr)
+        : 2000;
+      if (!Number.isFinite(raw) || raw < 0) return 2000;
+      return Math.round(raw / 100) * 100;
+    }
+
+    function getHotPotItemNoodleDiff(id) {
+      const diffs = (typeof state !== 'undefined' && state.settings && state.settings.hotpotNoodleDiffs && typeof state.settings.hotpotNoodleDiffs === 'object')
+        ? state.settings.hotpotNoodleDiffs
+        : {};
+      const ov = id ? diffs[String(id)] : null;
+      const defExtra = getHotPotHandmadeDefaultExtraKhr();
+      const glassDiffKhr = (ov && Number.isFinite(Number(ov.glassDiffKhr))) ? Math.round(Number(ov.glassDiffKhr) / 100) * 100 : 0;
+      const handmadeDiffKhr = (ov && Number.isFinite(Number(ov.handmadeDiffKhr))) ? Math.round(Number(ov.handmadeDiffKhr) / 100) * 100 : defExtra;
+      return { glassDiffKhr, handmadeDiffKhr, hasOverride: Boolean(ov) };
+    }
+
+    function isHotPot3NoodleCandidate(it) {
+      if (!it) return false;
+      const id = String(it.id || '');
+      const nm = String(it.name || '');
+      const cat = String(it.category || '');
+      if (HOTPOT_NOODLE_PRICE_TABLE[id]) return true;
+      const diffs = (typeof state !== 'undefined' && state.settings && state.settings.hotpotNoodleDiffs) || {};
+      if (id && diffs[id]) return true;
+      if (/(គ្រឿងថែម|addon|topping|ភេសជ្ជ|drink|នំ|snack|គាវ|មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/i.test(nm + ' ' + cat)) return false;
+      if (/(ស៊ីឈ័ន|សុីឈន័|ស៊ុបល័រ)/.test(nm)) return true;
+      return false;
+    }
+
     function getHotPotNoodlePricesKhr(it) {
-      if (!it) return null;
+      if (!isHotPot3NoodleCandidate(it)) return null;
       const id = String(it.id || '');
       const nm = String(it.name || '');
       let preset = HOTPOT_NOODLE_PRICE_TABLE[id] || null;
-      if (!preset && /(ស៊ីឈ័ន|សុីឈន័|ស៊ុបល័រ)/.test(nm) && !/(មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/.test(nm)) {
+      if (!preset && /(ស៊ីឈ័ន|សុីឈន័|ស៊ុបល័រ)/.test(nm)) {
         if (/ពិសេស/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SPECIAL;
         else if (/គ្រឿងសមុទ្រ|សមុទ្យ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SEAFOOD;
         else if (/មាន់ខ្មៅ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_CHICKEN;
         else if (/សាច់គោ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_BEEF;
       }
-      if (!preset) return null;
-      // Always respect live Menu Admin base price while preserving handmade noodle surcharge!
       const menuRef = (typeof state !== 'undefined' && Array.isArray(state.menu))
-        ? state.menu.find(m => String(m.id) === id || (nm && String(m.name || '').trim() === nm.trim()))
+        ? state.menu.find(m => (id && String(m.id) === id) || (nm && String(m.name || '').trim() === nm.trim()))
         : null;
       const rate = (typeof state !== 'undefined' && state.settings && state.settings.exchangeRate) || 4000;
+      let liveBaseKhr = 0;
       if (menuRef && Number(menuRef.price) > 0) {
-        const liveBaseKhr = Math.round((Number(menuRef.price) * rate) / 100) * 100;
-        const handmadeExtra = Math.max(0, (preset['មីធ្វើដោយដៃ'] || 0) - (preset['មីកញ្ចប់'] || 0));
-        return {
-          'មីកញ្ចប់': liveBaseKhr,
-          'មីសួរ': liveBaseKhr,
-          'មីធ្វើដោយដៃ': liveBaseKhr + handmadeExtra
-        };
+        liveBaseKhr = Math.round((Number(menuRef.price) * rate) / 100) * 100;
+      } else if (preset && preset['មីកញ្ចប់'] > 0) {
+        liveBaseKhr = preset['មីកញ្ចប់'];
+      } else if (Number(it.price) > 0) {
+        liveBaseKhr = Math.round((Number(it.price) * rate) / 100) * 100;
       }
-      return preset;
+      const diffKey = (menuRef && menuRef.id) ? menuRef.id : id;
+      const { glassDiffKhr, handmadeDiffKhr } = getHotPotItemNoodleDiff(diffKey);
+      return {
+        'មីកញ្ចប់': Math.max(0, liveBaseKhr),
+        'មីសួរ': Math.max(0, liveBaseKhr + glassDiffKhr),
+        'មីធ្វើដោយដៃ': Math.max(0, liveBaseKhr + handmadeDiffKhr)
+      };
     }
 
     function getSelectedHotPotNoodleType(it) {
@@ -6741,6 +6832,7 @@
         }, 60000);
       }
       if (typeof ensureRequiredNoodleAddonsV70 === 'function') ensureRequiredNoodleAddonsV70();
+      if (typeof ensureRequiredSnacksV103 === 'function') ensureRequiredSnacksV103();
       if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(false);
       // Scheduled Daily Auto-Close Telegram Report (default 22:00, configurable in Settings)
       setTimeout(() => { if (typeof checkScheduledAutoCloseTelegram === 'function') checkScheduledAutoCloseTelegram(); }, 10000);
@@ -7334,6 +7426,16 @@ async function applyRemoteStoreSettings(sInfoObj, sSetObj, reRender = false) {
   if (sInfo.shopQR && state.settings.shopQR !== sInfo.shopQR) { state.settings.shopQR = sInfo.shopQR; changed = true; }
   if (parseFloat(sSet.exchangeRate) >= 1000 && state.settings.exchangeRate !== parseFloat(sSet.exchangeRate)) {
     state.settings.exchangeRate = parseFloat(sSet.exchangeRate); changed = true;
+  }
+  if (sSet.hotpotHandmadeExtraKhr !== undefined && Number.isFinite(Number(sSet.hotpotHandmadeExtraKhr)) && Number(sSet.hotpotHandmadeExtraKhr) >= 0) {
+    const nextHpEx = Math.round(Number(sSet.hotpotHandmadeExtraKhr) / 100) * 100;
+    if (state.settings.hotpotHandmadeExtraKhr !== nextHpEx) { state.settings.hotpotHandmadeExtraKhr = nextHpEx; changed = true; }
+  }
+  if (sSet.hotpotNoodleDiffs2in1 && typeof sSet.hotpotNoodleDiffs2in1 === 'object' && !Array.isArray(sSet.hotpotNoodleDiffs2in1)) {
+    if (JSON.stringify(state.settings.hotpotNoodleDiffs || {}) !== JSON.stringify(sSet.hotpotNoodleDiffs2in1)) {
+      state.settings.hotpotNoodleDiffs = Object.assign({}, sSet.hotpotNoodleDiffs2in1);
+      changed = true;
+    }
   }
   if (typeof sSet.voidPinHash2in1 === 'string' && sSet.voidPinHash2in1.startsWith('sha256:')) {
     if (state.settings.voidPinHash !== sSet.voidPinHash2in1) { state.settings.voidPinHash = sSet.voidPinHash2in1; delete state.settings.voidPin; changed = true; }
@@ -8147,6 +8249,82 @@ function ensureRequiredNoodleAddonsV70() {
     state.pendingSync.products.push(row);
   });
   if (state.settings) state.settings.seededNoodleAddonsV70 = true;
+  saveState(false);
+  if (typeof renderPosMenu === 'function') renderPosMenu();
+  if (ui && ui.activeTab === 'menu' && typeof renderMenuAdmin === 'function') renderMenuAdmin();
+}
+
+function ensureRequiredSnacksV103() {
+  if (!state || !Array.isArray(state.menu)) return;
+  if (state.settings && state.settings.seededQuailEggCakeV103) return;
+  const rate = (state.settings && state.settings.exchangeRate) || 4000;
+  const item = { id: 'WK_SN_03', name: 'នំពងក្រួច', khr: 9000, emoji: '🍳', matchRe: /ពងក្រួច/i };
+  const exists = state.menu.some(m =>
+    String(m.id || '') === item.id || item.matchRe.test(String(m.name || ''))
+  );
+  if (exists) {
+    if (state.settings) state.settings.seededQuailEggCakeV103 = true;
+    saveState(false);
+    return;
+  }
+  const priceUsd = Number((item.khr / rate).toFixed(2));
+  const nowIso = new Date().toISOString();
+  const newObj = {
+    id: item.id,
+    customId: item.id,
+    name: item.name,
+    price: priceUsd,
+    cost: 0,
+    unit: '',
+    description: '',
+    category: 'នំ / គាវ',
+    businessUnit: 'NOODLES',
+    printerStation: 'SNACKS',
+    stock: 100,
+    image: '',
+    emoji: item.emoji
+  };
+  const cloudRow = {
+    id: item.id,
+    branch_id: BRANCH_ID,
+    custom_id: item.id,
+    name: item.name,
+    category: 'នំ / គាវ',
+    cost: 0,
+    price: priceUsd,
+    riel: item.khr,
+    qty: 100,
+    unit: '',
+    image: '',
+    description: '',
+    business_unit: 'NOODLES',
+    printer_station: 'SNACKS',
+    updated_at: nowIso
+  };
+  // Insert right after នំគីមប៉ាប់ / last NOODLES snack in នំ / គាវ
+  let insertIdx = -1;
+  for (let i = state.menu.length - 1; i >= 0; i--) {
+    const m = state.menu[i];
+    if (String(m.id || '') === 'WK_SN_02' || (String(m.category || '').trim() === 'នំ / គាវ' && m.businessUnit === 'NOODLES')) {
+      insertIdx = i + 1;
+      break;
+    }
+  }
+  if (insertIdx < 0) {
+    for (let i = state.menu.length - 1; i >= 0; i--) {
+      if (String(state.menu[i].category || '').trim() === 'នំ / គាវ') {
+        insertIdx = i + 1;
+        break;
+      }
+    }
+  }
+  if (insertIdx >= 0) state.menu.splice(insertIdx, 0, newObj);
+  else state.menu.push(newObj);
+
+  ensurePendingSyncShape();
+  state.pendingSync.products = state.pendingSync.products.filter(p => String(p.id) !== item.id);
+  state.pendingSync.products.push(cloudRow);
+  if (state.settings) state.settings.seededQuailEggCakeV103 = true;
   saveState(false);
   if (typeof renderPosMenu === 'function') renderPosMenu();
   if (ui && ui.activeTab === 'menu' && typeof renderMenuAdmin === 'function') renderMenuAdmin();
@@ -13847,9 +14025,10 @@ function renderMenuAdmin() {
           ${m.businessUnit === 'HOTPOT' ? '🍲 Hot Pot' : '🌶️ មីហឹរ'}
         </td>
         <td class="p-3 text-xs text-cream/70">${escHtml(m.printerStation)}</td>
-        <td class="p-3 whitespace-nowrap cursor-pointer" onclick="openMenuModal('${escJs(m.id)}')" title="ចុចដើម្បីកែតម្លៃ / តម្លៃដើម">
+        <td class="p-3 whitespace-nowrap cursor-pointer" onclick="openMenuModal('${escJs(m.id)}')" title="ចុចដើម្បីកែតម្លៃ / មីធ្វើដោយដៃ / តម្លៃដើម">
           <div class="font-bold text-goldBright leading-tight">${fmtUSD(m.price)}</div>
           <div class="text-[11px] text-cream/65 font-medium">${fmtKHR(m.price)}</div>
+          ${(() => { const hp = getHotPotNoodlePricesKhr(m); if (!hp) return ''; const diff = hp['មីធ្វើដោយដៃ'] - hp['មីកញ្ចប់']; return `<div class="text-[10px] text-hotpot font-bold">👐 មីដៃ: ${hp['មីធ្វើដោយដៃ'].toLocaleString()}៛ (${diff >= 0 ? '+' : ''}${diff.toLocaleString()}៛)</div>`; })()}
           ${Number(m.cost) > 0 ? `<div class="text-[10px] text-emerald-300/80">ដើម: ${fmtUSD(m.cost)}</div>` : ''}
         </td>
         <td class="p-3 whitespace-nowrap">${statusCell}</td>
@@ -14222,7 +14401,66 @@ function openMenuModal(id = null) {
   document.getElementById('mi-image').value = m ? (m.image || '') : '';
   refreshMenuImagePreview();
   updateMenuStockInputVisibility();
+  initMenuHpNoodleFields(m);
   openModal('modal-menu');
+}
+
+let menuModalHpGlassDiff = 0;
+let menuModalHpHandmadeDiff = 2000;
+
+function initMenuHpNoodleFields(m) {
+  const diff = getHotPotItemNoodleDiff(m ? m.id : '');
+  menuModalHpGlassDiff = diff.glassDiffKhr;
+  menuModalHpHandmadeDiff = diff.handmadeDiffKhr;
+  syncMenuHpNoodleFieldsFromBase();
+  updateMenuHotPotNoodleBoxVisibility();
+}
+
+function updateMenuHotPotNoodleBoxVisibility() {
+  const box = document.getElementById('mi-hp-noodle-box');
+  if (!box) return;
+  const cand = {
+    id: (document.getElementById('mi-id')?.value || '').trim(),
+    name: (document.getElementById('mi-name')?.value || '').trim(),
+    category: (document.getElementById('mi-category')?.value || '').trim(),
+    businessUnit: (document.getElementById('mi-unit')?.value || '').trim(),
+    printerStation: (document.getElementById('mi-printer')?.value || '').trim()
+  };
+  const show = isHotPot3NoodleCandidate(cand);
+  box.classList.toggle('hidden', !show);
+  if (show) syncMenuHpNoodleFieldsFromBase();
+}
+
+function syncMenuHpNoodleFieldsFromBase() {
+  const baseKhr = Math.max(0, Math.round((parseFloat(document.getElementById('mi-price-khr')?.value) || 0) / 100) * 100);
+  const pEl = document.getElementById('mi-hp-pack-khr');
+  const gEl = document.getElementById('mi-hp-glass-khr');
+  const hEl = document.getElementById('mi-hp-handmade-khr');
+  if (pEl) pEl.value = baseKhr;
+  if (gEl) gEl.value = Math.max(0, baseKhr + menuModalHpGlassDiff);
+  if (hEl) hEl.value = Math.max(0, baseKhr + menuModalHpHandmadeDiff);
+  refreshMenuHpDiffBadge();
+}
+
+function onMenuHpNoodleCustomInput() {
+  const baseKhr = Math.max(0, Math.round((parseFloat(document.getElementById('mi-price-khr')?.value) || 0) / 100) * 100);
+  const gVal = parseFloat(document.getElementById('mi-hp-glass-khr')?.value);
+  const hVal = parseFloat(document.getElementById('mi-hp-handmade-khr')?.value);
+  if (Number.isFinite(gVal)) menuModalHpGlassDiff = Math.round((gVal - baseKhr) / 100) * 100;
+  if (Number.isFinite(hVal)) menuModalHpHandmadeDiff = Math.round((hVal - baseKhr) / 100) * 100;
+  refreshMenuHpDiffBadge();
+}
+
+function setMenuHpHandmadeDiff(diffKhr) {
+  menuModalHpHandmadeDiff = Math.max(0, Math.round((Number(diffKhr) || 0) / 100) * 100);
+  syncMenuHpNoodleFieldsFromBase();
+}
+
+function refreshMenuHpDiffBadge() {
+  const badge = document.getElementById('mi-hp-diff-badge');
+  if (!badge) return;
+  const d = menuModalHpHandmadeDiff;
+  badge.textContent = `មីដៃ ${d >= 0 ? '+' : ''}${d.toLocaleString('en-US')} ៛`;
 }
 
 function getItemPriceKhr(m) {
@@ -14236,6 +14474,7 @@ function onMenuUsdPriceInput() {
   const khrEl = document.getElementById('mi-price-khr');
   if (!khrEl) return;
   khrEl.value = isNaN(usd) ? '' : Math.round((usd * rate) / 100) * 100;
+  syncMenuHpNoodleFieldsFromBase();
 }
 
 function onMenuKhrPriceInput() {
@@ -14244,6 +14483,7 @@ function onMenuKhrPriceInput() {
   const usdEl = document.getElementById('mi-price');
   if (!usdEl) return;
   usdEl.value = isNaN(khr) ? '' : Number((khr / rate).toFixed(2)).toFixed(2);
+  syncMenuHpNoodleFieldsFromBase();
 }
 
 function nudgeMenuModalKhr(deltaKhr) {
@@ -14256,6 +14496,7 @@ function nudgeMenuModalKhr(deltaKhr) {
   const nextKhr = Math.max(0, Math.round((baseKhr + deltaKhr) / 100) * 100);
   khrEl.value = nextKhr;
   usdEl.value = Number((nextKhr / rate).toFixed(2)).toFixed(2);
+  syncMenuHpNoodleFieldsFromBase();
 }
 
 let bpSelectedIds = new Set();
@@ -14480,6 +14721,7 @@ function updateMenuStockInputVisibility() {
   const note = document.getElementById('mi-food-nostock-note');
   if (wrap) wrap.classList.toggle('hidden', !isDrink);
   if (note) note.classList.toggle('hidden', isDrink);
+  if (typeof updateMenuHotPotNoodleBoxVisibility === 'function') updateMenuHotPotNoodleBoxVisibility();
 }
 
 let isSavingMenuItem = false;
@@ -14539,10 +14781,32 @@ async function saveMenuItem(e) {
     amount: data.price,
     actor: 'ADMIN_PIN'
   });
+  let hpDiffChanged = false;
+  const hpBoxEl = document.getElementById('mi-hp-noodle-box');
+  if (hpBoxEl && !hpBoxEl.classList.contains('hidden')) {
+    if (!state.settings.hotpotNoodleDiffs || typeof state.settings.hotpotNoodleDiffs !== 'object') {
+      state.settings.hotpotNoodleDiffs = {};
+    }
+    const baseKhrSave = Math.max(0, Math.round((data.price * (state.settings.exchangeRate || 4000)) / 100) * 100);
+    const gInput = parseFloat(document.getElementById('mi-hp-glass-khr')?.value);
+    const hInput = parseFloat(document.getElementById('mi-hp-handmade-khr')?.value);
+    const nextGlassDiff = Number.isFinite(gInput) ? Math.round((gInput - baseKhrSave) / 100) * 100 : 0;
+    const nextHandmadeDiff = Number.isFinite(hInput) ? Math.round((hInput - baseKhrSave) / 100) * 100 : getHotPotHandmadeDefaultExtraKhr();
+    const defExtra = getHotPotHandmadeDefaultExtraKhr();
+    const prevJson = JSON.stringify(state.settings.hotpotNoodleDiffs[data.id] || null);
+    if (nextGlassDiff === 0 && nextHandmadeDiff === defExtra) {
+      delete state.settings.hotpotNoodleDiffs[data.id];
+    } else {
+      state.settings.hotpotNoodleDiffs[data.id] = { glassDiffKhr: nextGlassDiff, handmadeDiffKhr: nextHandmadeDiff };
+    }
+    const nextJson = JSON.stringify(state.settings.hotpotNoodleDiffs[data.id] || null);
+    if (prevJson !== nextJson) hpDiffChanged = true;
+  }
   saveState(false);
+  if (hpDiffChanged && typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
   closeModal('modal-menu');
   renderMenuAdmin();
-  if (ui.activeTab === 'pos') { renderPosCategories(); renderPosMenu(); }
+  if (ui.activeTab === 'pos') { renderPosCategories(); renderPosMenu(); renderCart(); }
 
   const rate = state.settings.exchangeRate || 4000;
   const prodCloudPayload = {
@@ -14841,6 +15105,8 @@ function pushAllSettingsToCloud(verifyPinHashOverride = null) {
   const settingsPatch = {
     quickNotePresets: state.settings.quickNotePresets,
     exchangeRate: state.settings.exchangeRate,
+    hotpotHandmadeExtraKhr: getHotPotHandmadeDefaultExtraKhr(),
+    hotpotNoodleDiffs2in1: (state.settings.hotpotNoodleDiffs && typeof state.settings.hotpotNoodleDiffs === 'object') ? state.settings.hotpotNoodleDiffs : {},
     storePinHash2in1: state.settings.adminPinHash || '',
     voidPinHash2in1: state.settings.voidPinHash || '',
     bakongId: state.settings.bakongId,
@@ -14939,6 +15205,8 @@ function renderSettings() {
   document.getElementById('set-bakong-id').value = s.bakongId || '';
   document.getElementById('set-bakong-name').value = s.bakongName || '';
   document.getElementById('set-rate').value = s.exchangeRate || 4000;
+  const hpExEl = document.getElementById('set-hp-handmade-extra');
+  if (hpExEl) hpExEl.value = getHotPotHandmadeDefaultExtraKhr();
   const pinEl = document.getElementById('set-pin'); if (pinEl) pinEl.value = '';
   const vPinEl = document.getElementById('set-void-pin'); if (vPinEl) vPinEl.value = '';
   document.getElementById('set-bridge-url').value = s.bridgeUrl || 'http://localhost:9100/print';
@@ -14992,6 +15260,11 @@ function renderSettings() {
   document.getElementById('set-np-drink').value = np.drink.join(', ');
 }
 
+function pickSettingsHpExtra(valKhr) {
+  const el = document.getElementById('set-hp-handmade-extra');
+  if (el) el.value = Math.max(0, Math.round((Number(valKhr) || 0) / 100) * 100);
+}
+
 function resetQuickNotePresets() {
   if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
   state.settings.quickNotePresets = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.quickNotePresets));
@@ -15043,6 +15316,13 @@ async function saveSettings(silent = false) {
   state.settings.bakongId = document.getElementById('set-bakong-id').value.trim();
   state.settings.bakongName = document.getElementById('set-bakong-name').value.trim();
   state.settings.exchangeRate = rawRate;
+  const hpExInp = document.getElementById('set-hp-handmade-extra');
+  if (hpExInp) {
+    const rawHpEx = parseInt(hpExInp.value, 10);
+    if (!isNaN(rawHpEx) && rawHpEx >= 0) {
+      state.settings.hotpotHandmadeExtraKhr = Math.round(rawHpEx / 100) * 100;
+    }
+  }
   const prevPinHash = state.settings.adminPinHash || '';
   const newPinRaw = (document.getElementById('set-pin')?.value || '').trim();
   const newVoidPinRaw = (document.getElementById('set-void-pin')?.value || '').trim();
@@ -15816,7 +16096,7 @@ function importBackupJSON(e) {
   {
     "id": "WK_HP_SPECIAL",
     "name": "ស៊ីឈ័នពិសេស",
-    "khr": 15000,
+    "khr": 16000,
     "category": "Hot Pot (ស៊ីឈ័ន)",
     "businessUnit": "HOTPOT",
     "printerStation": "HOTPOT",
@@ -16064,6 +16344,15 @@ function importBackupJSON(e) {
     "businessUnit": "NOODLES",
     "printerStation": "SNACKS",
     "emoji": "🍣"
+  },
+  {
+    "id": "WK_SN_03",
+    "name": "នំពងក្រួច",
+    "khr": 9000,
+    "category": "នំ / គាវ",
+    "businessUnit": "NOODLES",
+    "printerStation": "SNACKS",
+    "emoji": "🍳"
   },
   {
     "id": "WK_SN_HP_01",
@@ -17489,7 +17778,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v101'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v103'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
