@@ -403,7 +403,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v107</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v108</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -2814,6 +2814,13 @@
       { id: 'WK_ADD_HP_12', name: 'មីសួរ (HP)', price: 0.50, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥢', image: '' },
       { id: 'WK_ADD_HP_13', name: 'មីធ្វើដោយដៃ (HP)', price: 1.00, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '👐', image: '' },
       { id: 'WK_ADD_HP_14', name: 'មឹក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦑', image: '' },
+      { id: 'WK_ADD_HP_15', name: 'ប្រហិតពងត្រី (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍢', image: '' },
+      { id: 'WK_ADD_HP_16', name: 'ប្រហិតមឹក (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🦑', image: '' },
+      { id: 'WK_ADD_HP_17', name: 'ប្រហិតថង់លុយ (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥟', image: '' },
+      { id: 'WK_ADD_HP_18', name: 'តៅហ៊ូ (HP)', price: 0.75, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🧈', image: '' },
+      { id: 'WK_ADD_HP_19', name: 'ឈុតប្រហិត (HP)', price: 2.00, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🍢', image: '' },
+      { id: 'WK_ADD_HP_20', name: 'ឈុតបន្លែ (HP)', price: 1.00, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥬', image: '' },
+      { id: 'WK_ADD_HP_21', name: 'ឈុតសាច់ (HP)', price: 2.00, category: 'គ្រឿងថែម Hot Pot', businessUnit: 'HOTPOT', printerStation: 'HOTPOT', stock: 100, emoji: '🥩', image: '' },
       { id: 'WK_SN_01', name: 'នំតាកូយ៉ាគី', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🥟', image: '' },
       { id: 'WK_SN_02', name: 'នំគីមប៉ាប់', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🍣', image: '' },
       { id: 'WK_SN_03', name: 'នំពងក្រួច', price: 2.25, category: 'នំ / គាវ', businessUnit: 'NOODLES', printerStation: 'SNACKS', stock: 100, emoji: '🍳', image: '' },
@@ -2876,6 +2883,7 @@
       lastBranchStoreUpdatedAt: '',
       seededNoodleAddonsV70: false,
       seededQuailEggCakeV103: false,
+      seededHotPotPosterV108: false,
       quickNotePresets: {
         noodle: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'អត់បន្លែ', 'អត់ហតដក', 'អត់ខ្ទឹម', 'សាច់គោសុទ្ធ', 'ប្រហិតត្រីសុទ្ធ', 'ហតដកសុទ្ធ', 'បង្គាសុទ្ធ', 'មឹកសុទ្ធ'],
         hotpot: ['ខ្ចប់ឆៅ', 'ខ្ចប់ឆ្អិន', 'ទឹកស៊ុបដាច់', 'ហឹរតិច', 'ហឹរខ្លាំង', 'អត់បន្លែ', 'អត់ខ្ទឹម'],
@@ -3371,7 +3379,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 107;
+    const APP_VERSION_NUM = 108;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3559,7 +3567,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=107', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=108', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -5458,10 +5466,10 @@
 
     const NOTE_HOTPOT_MEATS = [
       'សាច់គោ', 'មាន់ខ្មៅ', 'បង្គា', 'មឹក', 'គ្រឿងសមុទ្រ', 'ហតដក',
-      'ប្រហិតកាំប្រម៉ា', 'ប្រហិតសាច់គោ', 'ប្រហិតគ្រប់មុខ', 'ឈាមទា'
+      'ប្រហិតពងត្រី', 'ប្រហិតមឹក', 'ប្រហិតថង់លុយ', 'ប្រហិតកាំប្រម៉ា', 'ប្រហិតសាច់គោ', 'ប្រហិតគ្រប់មុខ', 'ឈាមទា'
     ];
     const NOTE_HOTPOT_VEGS = [
-      'បន្លែ', 'ស្ពៃ', 'ពោត', 'ផ្សិតម្ជុល', 'សណ្តែកបណ្តុះ', 'ខ្ទឹម', 'ខ្ទឹមស', 'ស្លឹកខ្ទឹម', 'ម្ទេស', 'ប្រៃ', 'ទឹកស៊ុប'
+      'បន្លែ', 'តៅហ៊ូ', 'ស្ពៃ', 'ពោត', 'ផ្សិតម្ជុល', 'សណ្តែកបណ្តុះ', 'ខ្ទឹម', 'ខ្ទឹមស', 'ស្លឹកខ្ទឹម', 'ម្ទេស', 'ប្រៃ', 'ទឹកស៊ុប'
     ];
 
     const NOTE_ALL_INGREDIENTS = Array.from(new Set([
@@ -7182,6 +7190,7 @@
       }
       if (typeof ensureRequiredNoodleAddonsV70 === 'function') ensureRequiredNoodleAddonsV70();
       if (typeof ensureRequiredSnacksV103 === 'function') ensureRequiredSnacksV103();
+      if (typeof ensureRequiredHotPotItemsV108 === 'function') ensureRequiredHotPotItemsV108();
       if (typeof syncWuKongCloudData === 'function') syncWuKongCloudData(false);
       // Scheduled Daily Auto-Close Telegram Report (default 22:00, configurable in Settings)
       setTimeout(() => { if (typeof checkScheduledAutoCloseTelegram === 'function') checkScheduledAutoCloseTelegram(); }, 10000);
@@ -8695,6 +8704,94 @@ function ensureRequiredSnacksV103() {
   state.pendingSync.products = state.pendingSync.products.filter(p => String(p.id) !== item.id);
   state.pendingSync.products.push(cloudRow);
   if (state.settings) state.settings.seededQuailEggCakeV103 = true;
+  saveState(false);
+  if (typeof renderPosMenu === 'function') renderPosMenu();
+  if (ui && ui.activeTab === 'menu' && typeof renderMenuAdmin === 'function') renderMenuAdmin();
+}
+
+function ensureRequiredHotPotItemsV108() {
+  if (!state || !Array.isArray(state.menu)) return;
+  if (state.settings && state.settings.seededHotPotPosterV108) return;
+  const rate = (state.settings && state.settings.exchangeRate) || 4000;
+  const requiredItems = [
+    { id: 'WK_ADD_HP_15', name: 'ប្រហិតពងត្រី (HP)', khr: 3000, emoji: '🍢', matchRe: /ប្រហិតពងត្រី/i },
+    { id: 'WK_ADD_HP_16', name: 'ប្រហិតមឹក (HP)', khr: 3000, emoji: '🦑', matchRe: /ប្រហិតមឹក/i },
+    { id: 'WK_ADD_HP_17', name: 'ប្រហិតថង់លុយ (HP)', khr: 3000, emoji: '🥟', matchRe: /ប្រហិតថង់លុយ|ថង់លុយ/i },
+    { id: 'WK_ADD_HP_18', name: 'តៅហ៊ូ (HP)', khr: 3000, emoji: '🧈', matchRe: /តៅហ៊ូ/i },
+    { id: 'WK_ADD_HP_19', name: 'ឈុតប្រហិត (HP)', khr: 8000, emoji: '🍢', matchRe: /ឈុតប្រហិត/i },
+    { id: 'WK_ADD_HP_20', name: 'ឈុតបន្លែ (HP)', khr: 4000, emoji: '🥬', matchRe: /ឈុតបន្លែ/i },
+    { id: 'WK_ADD_HP_21', name: 'ឈុតសាច់ (HP)', khr: 8000, emoji: '🥩', matchRe: /ឈុតសាច់/i }
+  ];
+
+  const addedLocal = [];
+  const addedCloud = [];
+  const nowIso = new Date().toISOString();
+
+  requiredItems.forEach(item => {
+    const exists = state.menu.some(m => {
+      if (String(m.id || '') === item.id) return true;
+      const isHp = m.businessUnit === 'HOTPOT' || /hot\s*pot|ហតផត|\(hp\)/i.test(String(m.category || '') + ' ' + String(m.name || ''));
+      return isHp && item.matchRe.test(String(m.name || ''));
+    });
+    if (exists) return;
+    const priceUsd = Number((item.khr / rate).toFixed(2));
+    addedLocal.push({
+      id: item.id,
+      customId: item.id,
+      name: item.name,
+      price: priceUsd,
+      cost: 0,
+      unit: '',
+      description: '',
+      category: 'គ្រឿងថែម Hot Pot',
+      businessUnit: 'HOTPOT',
+      printerStation: 'HOTPOT',
+      stock: 100,
+      image: '',
+      emoji: item.emoji
+    });
+    addedCloud.push({
+      id: item.id,
+      branch_id: BRANCH_ID,
+      custom_id: item.id,
+      name: item.name,
+      category: 'គ្រឿងថែម Hot Pot',
+      cost: 0,
+      price: priceUsd,
+      riel: item.khr,
+      qty: 100,
+      unit: '',
+      image: '',
+      description: '',
+      business_unit: 'HOTPOT',
+      printer_station: 'HOTPOT',
+      updated_at: nowIso
+    });
+  });
+
+  if (!addedLocal.length) {
+    if (state.settings) state.settings.seededHotPotPosterV108 = true;
+    saveState(false);
+    return;
+  }
+
+  let insertIdx = -1;
+  for (let i = state.menu.length - 1; i >= 0; i--) {
+    const m = state.menu[i];
+    if (String(m.id || '') === 'WK_ADD_HP_14' || String(m.category || '').trim() === 'គ្រឿងថែម Hot Pot') {
+      insertIdx = i + 1;
+      break;
+    }
+  }
+  if (insertIdx >= 0) state.menu.splice(insertIdx, 0, ...addedLocal);
+  else state.menu.push(...addedLocal);
+
+  ensurePendingSyncShape();
+  addedCloud.forEach(row => {
+    state.pendingSync.products = state.pendingSync.products.filter(p => String(p.id) !== String(row.id));
+    state.pendingSync.products.push(row);
+  });
+  if (state.settings) state.settings.seededHotPotPosterV108 = true;
   saveState(false);
   if (typeof renderPosMenu === 'function') renderPosMenu();
   if (ui && ui.activeTab === 'menu' && typeof renderMenuAdmin === 'function') renderMenuAdmin();
@@ -16948,6 +17045,69 @@ function importBackupJSON(e) {
     "emoji": "🦑"
   },
   {
+    "id": "WK_ADD_HP_15",
+    "name": "ប្រហិតពងត្រី (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍢"
+  },
+  {
+    "id": "WK_ADD_HP_16",
+    "name": "ប្រហិតមឹក (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🦑"
+  },
+  {
+    "id": "WK_ADD_HP_17",
+    "name": "ប្រហិតថង់លុយ (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🥟"
+  },
+  {
+    "id": "WK_ADD_HP_18",
+    "name": "តៅហ៊ូ (HP)",
+    "khr": 3000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🧈"
+  },
+  {
+    "id": "WK_ADD_HP_19",
+    "name": "ឈុតប្រហិត (HP)",
+    "khr": 8000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🍢"
+  },
+  {
+    "id": "WK_ADD_HP_20",
+    "name": "ឈុតបន្លែ (HP)",
+    "khr": 4000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🥬"
+  },
+  {
+    "id": "WK_ADD_HP_21",
+    "name": "ឈុតសាច់ (HP)",
+    "khr": 8000,
+    "category": "គ្រឿងថែម Hot Pot",
+    "businessUnit": "HOTPOT",
+    "printerStation": "HOTPOT",
+    "emoji": "🥩"
+  },
+  {
     "id": "WK_SN_01",
     "name": "នំតាកូយ៉ាគី",
     "khr": 9000,
@@ -18398,7 +18558,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v107'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v108'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
