@@ -368,6 +368,14 @@
             <button onclick="openShiftCloseModal()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition mt-1">
               <span>✈️</span> <span>បិទបញ្ជីវេន (ផ្ញើ Telegram)</span>
             </button>
+            <button onclick="switchTab('monthly')" data-tab="monthly" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition mt-1">
+              <span>📅</span> <span>របាយការណ៍ប្រចាំខែ (Excel)</span>
+              <span id="nav-monthly-lock" class="ml-auto text-[11px] opacity-75">🔑</span>
+            </button>
+            <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+              <span>🍲</span> <span>មុខម្ហូប & ស្តុក (Menu)</span>
+              <span id="nav-menu-lock" class="ml-auto text-[11px] opacity-75">🔑</span>
+            </button>
           </nav>
         </div>
 
@@ -380,12 +388,6 @@
           <nav class="flex flex-col gap-1">
             <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>📊</span> <span>ផ្ទាំងម្ចាស់ហាង ២ ក្នុង ១</span>
-            </button>
-            <button onclick="switchTab('monthly')" data-tab="monthly" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <span>📅</span> <span>របាយការណ៍ប្រចាំខែ (Excel)</span>
-            </button>
-            <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <span>🍲</span> <span>មុខម្ហូប & ស្តុក (Menu)</span>
             </button>
             <button onclick="switchTab('audit')" data-tab="audit" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
               <span>📜</span> <span>ប្រវត្តិកែ-លុប (Audit Log)</span>
@@ -401,7 +403,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v105</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v106</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1409,7 +1411,7 @@
               </div>
             </div>
             <div class="text-[11px] text-cream/60 bg-bgPanel/60 px-3 py-2 rounded-xl border border-white/5">
-              🔒 <b>បំបែកសិទ្ធិដាច់ពីគ្នា៖</b> លេខកូដ <b>Void PIN</b> ប្រើបានតែសម្រាប់លុបមី/មុខម្ហូបប៉ុណ្ណោះ <b>មិនអាចចូល Admin</b> (កែតម្លៃ មើលប្រាក់ចំណេញ ប្រាក់ខែ ឬ Settings) បានទេ!
+              🔒 <b>បំបែកសិទ្ធិដាច់ពីគ្នា៖</b> លេខកូដ <b>Void PIN</b> ប្រើសម្រាប់លុបមី/មុខម្ហូប និងបើកផ្ទាំង <b>របាយការណ៍ខែ (Excel) + មុខម្ហូប (Menu)</b> បាន — ប៉ុន្តែ <b>មិនអាចចូលផ្ទាំងម្ចាស់ហាង</b> (Dashboard ចំណេញ, ប្រវត្តិ Audit Log, ប្រាក់ខែ ឬ Settings) បានទេ!
             </div>
             <div class="p-3 rounded-xl bg-bgPanel border border-white/10 flex items-center gap-3">
               <div class="w-20 h-16 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden border border-white/20">
@@ -1817,10 +1819,10 @@
   <div id="modal-pin" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-gold/30 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-goldBright">🔒 បញ្ចូលលេខកូដ PIN ម្ចាស់ហាង</h3>
+        <h3 id="pin-modal-title" class="font-bold text-goldBright">🔒 បញ្ចូលលេខកូដ PIN ម្ចាស់ហាង</h3>
         <button onclick="closeModal('modal-pin')" class="text-cream/60 hover:text-white">✕</button>
       </div>
-      <p class="text-xs text-cream/60 mb-3">តម្រូវឱ្យមានលេខកូដសម្ងាត់ម្ចាស់ហាងដើម្បីបើកផ្ទាំងគ្រប់គ្រង។</p>
+      <p id="pin-modal-desc" class="text-xs text-cream/60 mb-3">តម្រូវឱ្យមានលេខកូដសម្ងាត់ម្ចាស់ហាងដើម្បីបើកផ្ទាំងគ្រប់គ្រង។</p>
       <input id="pin-input" type="password" inputmode="numeric" autocomplete="new-password" data-lpignore="true" maxlength="8" placeholder="••••"
         onkeydown="if(event.key==='Enter') verifyPin()"
         class="pin-mask-input w-full text-center tracking-[0.5em] text-xl font-bold bg-bgPanel border border-white/15 rounded-xl py-3 mb-3 text-cream focus:outline-none focus:border-gold" />
@@ -2989,6 +2991,7 @@
     // ==================== ADMIN AUTH (SALTED SHA-256 + BRUTE-FORCE LOCK + 15m IDLE TIMEOUT) ====================
     const AdminAuth = (() => {
       let unlocked = false;
+      let mgrUnlocked = false;
       let lastActivityTs = 0;
       const LOCK_STORAGE_KEY = `SKM_ADMIN_LOCK_${BRANCH_ID}`;
       let failedAttempts = 0;
@@ -3130,17 +3133,71 @@
         if (!unlocked) return false;
         if (Date.now() - lastActivityTs > IDLE_LIMIT_MS) {
           unlocked = false;
+          mgrUnlocked = false;
           return false;
         }
         return true;
       }
 
+      function isMenuMonthlyUnlocked() {
+        if (isUnlocked()) return true;
+        if (!mgrUnlocked) return false;
+        if (Date.now() - lastActivityTs > IDLE_LIMIT_MS) {
+          mgrUnlocked = false;
+          return false;
+        }
+        return true;
+      }
+
+      function getActorRole() {
+        if (isUnlocked()) return 'ADMIN_PIN';
+        if (isMenuMonthlyUnlocked()) return 'VOID_PIN';
+        return 'STAFF';
+      }
+
       function touchActivity() {
-        if (unlocked) lastActivityTs = Date.now();
+        if (unlocked || mgrUnlocked) lastActivityTs = Date.now();
       }
 
       function lock() {
         unlocked = false;
+        mgrUnlocked = false;
+      }
+
+      async function verifyAndUnlockMenuMonthly(enteredPin) {
+        const now = Date.now();
+        if (now < lockedUntilTs) {
+          const secs = Math.ceil((lockedUntilTs - now) / 1000);
+          return { ok: false, locked: true, message: `🔒 បញ្ចូលខុសច្រើនដង! សូមរង់ចាំ ${secs} វិនាទីទៀត។` };
+        }
+        const adminHash = await ensureMigrated();
+        const voidHash = String((state.settings && state.settings.voidPinHash) || '');
+        if (await matchesHash(enteredPin, adminHash)) {
+          unlocked = true;
+          mgrUnlocked = true;
+          lastActivityTs = Date.now();
+          failedAttempts = 0;
+          lockedUntilTs = 0;
+          persistLockState();
+          return { ok: true, role: 'ADMIN_PIN' };
+        }
+        if (await matchesHash(enteredPin, voidHash)) {
+          mgrUnlocked = true;
+          lastActivityTs = Date.now();
+          failedAttempts = 0;
+          lockedUntilTs = 0;
+          persistLockState();
+          return { ok: true, role: 'VOID_PIN' };
+        }
+        failedAttempts += 1;
+        if (failedAttempts >= MAX_FAILS) {
+          failedAttempts = 0;
+          lockedUntilTs = Date.now() + LOCKOUT_MS;
+          persistLockState();
+          return { ok: false, locked: true, message: '🔒 បញ្ចូល PIN ខុស ៥ ដង — ផ្អាក ៣០ វិនាទី!' };
+        }
+        persistLockState();
+        return { ok: false, message: `លេខកូដ PIN មិនត្រឹមត្រូវទេ! (នៅសល់ ${MAX_FAILS - failedAttempts} ដង)` };
       }
 
       async function verifyAndUnlock(enteredPin) {
@@ -3240,7 +3297,7 @@
         return await matchesHash(pin, voidHash);
       }
 
-      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, touchActivity, lock, verifyAndUnlock, verifyPinOnly, verifyVoidPinOnly, matchesAdminPinSilent, matchesVoidPinSilent });
+      return Object.freeze({ hashPin, ensureMigrated, isUnlocked, isMenuMonthlyUnlocked, getActorRole, touchActivity, lock, verifyAndUnlock, verifyAndUnlockMenuMonthly, verifyPinOnly, verifyVoidPinOnly, matchesAdminPinSilent, matchesVoidPinSilent });
     })();
 
 
@@ -3311,7 +3368,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 105;
+    const APP_VERSION_NUM = 106;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3499,7 +3556,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=105', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=106', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3898,14 +3955,32 @@
       if (btn) btn.textContent = ui.cartCompact ? '▼' : '↕';
     }
 
+    function openPinPromptModal(targetTab, allowVoidPin = false) {
+      ui.pendingAdminTab = targetTab;
+      const tEl = document.getElementById('pin-modal-title');
+      const dEl = document.getElementById('pin-modal-desc');
+      if (allowVoidPin) {
+        if (tEl) tEl.textContent = '🔑 បញ្ចូលលេខកូដលុបមី ឬ Admin PIN';
+        if (dEl) dEl.textContent = 'អាចដាក់លេខកូដលុបមី (Void PIN) ឬ PIN ម្ចាស់ហាង ដើម្បីចូលផ្ទាំងរបាយការណ៍ខែ និងមុខម្ហូប (មិនបើកផ្ទាំងម្ចាស់ហាងផ្សេងទេ)។';
+      } else {
+        if (tEl) tEl.textContent = '🔒 បញ្ចូលលេខកូដ PIN ម្ចាស់ហាង';
+        if (dEl) dEl.textContent = 'តម្រូវឱ្យមានលេខកូដសម្ងាត់ម្ចាស់ហាងដើម្បីបើកផ្ទាំងគ្រប់គ្រង។';
+      }
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      openModal('modal-pin');
+      setTimeout(() => document.getElementById('pin-input').focus(), 100);
+    }
+
     function switchTab(tab) {
-      const adminTabs = ['dashboard', 'monthly', 'audit', 'menu', 'settings'];
-      if (adminTabs.includes(tab) && !AdminAuth.isUnlocked()) {
-        ui.pendingAdminTab = tab;
-        document.getElementById('pin-input').value = '';
-        document.getElementById('pin-error').classList.add('hidden');
-        openModal('modal-pin');
-        setTimeout(() => document.getElementById('pin-input').focus(), 100);
+      const strictAdminTabs = ['dashboard', 'audit', 'settings'];
+      const voidOrAdminTabs = ['monthly', 'menu'];
+      if (strictAdminTabs.includes(tab) && !AdminAuth.isUnlocked()) {
+        openPinPromptModal(tab, false);
+        return;
+      }
+      if (voidOrAdminTabs.includes(tab) && !AdminAuth.isMenuMonthlyUnlocked()) {
+        openPinPromptModal(tab, true);
         return;
       }
       ui.activeTab = tab;
@@ -3933,29 +4008,32 @@
     }
 
     function handleRoleToggle() {
-      if (AdminAuth.isUnlocked()) {
+      if (AdminAuth.isUnlocked() || AdminAuth.isMenuMonthlyUnlocked()) {
         AdminAuth.lock();
-        showToast('បានចាក់សោត្រឡប់ទៅផ្ទាំងបុគ្គលិកវិញ', 'info');
+        showToast('🔒 បានចាក់សោត្រឡប់ទៅផ្ទាំងបុគ្គលិកវិញ', 'info');
         updateRoleUI();
         if (['dashboard', 'monthly', 'audit', 'menu', 'settings'].includes(ui.activeTab)) switchTab('pos');
       } else {
         toggleSidebar(false);
-        ui.pendingAdminTab = 'dashboard';
-        document.getElementById('pin-input').value = '';
-        document.getElementById('pin-error').classList.add('hidden');
-        openModal('modal-pin');
-        setTimeout(() => document.getElementById('pin-input').focus(), 100);
+        openPinPromptModal('dashboard', false);
       }
     }
 
     async function verifyPin() {
       const entered = document.getElementById('pin-input').value.trim();
       const errEl = document.getElementById('pin-error');
-      const res = await AdminAuth.verifyAndUnlock(entered);
+      const allowVoid = ['monthly', 'menu'].includes(ui.pendingAdminTab);
+      const res = allowVoid
+        ? await AdminAuth.verifyAndUnlockMenuMonthly(entered)
+        : await AdminAuth.verifyAndUnlock(entered);
       if (res.ok) {
         closeModal('modal-pin');
         updateRoleUI();
-        showToast('🔓 បានដោះសោសិទ្ធិម្ចាស់ហាងជោគជ័យ (ចាក់សោអូតូក្រោយ ១៥ នាទីមិនប្រើ)!', 'success');
+        if (res.role === 'VOID_PIN') {
+          showToast('🔓 បានដោះសោចូលផ្ទាំងរបាយការណ៍ខែ & មុខម្ហូប (Void PIN • ចាក់សោអូតូក្រោយ ១៥ នាទី)!', 'success');
+        } else {
+          showToast('🔓 បានដោះសោសិទ្ធិម្ចាស់ហាងជោគជ័យ (ចាក់សោអូតូក្រោយ ១៥ នាទីមិនប្រើ)!', 'success');
+        }
         if (ui.pendingAdminTab) {
           const next = ui.pendingAdminTab;
           ui.pendingAdminTab = null;
@@ -3984,11 +4062,19 @@
       }
       const lockIcon = document.getElementById('admin-lock-icon');
       if (lockIcon) lockIcon.textContent = AdminAuth.isUnlocked() ? '🔓' : '🔒';
+      const mLock = document.getElementById('nav-monthly-lock');
+      const mnLock = document.getElementById('nav-menu-lock');
+      const mmOpen = AdminAuth.isMenuMonthlyUnlocked();
+      if (mLock) mLock.textContent = mmOpen ? '🔓' : '🔑';
+      if (mnLock) mnLock.textContent = mmOpen ? '🔓' : '🔑';
       const sbBtn = document.getElementById('sidebar-role-btn');
       const mobBtn = document.getElementById('mobile-role-btn');
       if (AdminAuth.isUnlocked()) {
         sbBtn.innerHTML = '<span>🔒</span> <span>ចាក់សោ (ត្រឡប់ជាបុគ្គលិក)</span>';
         mobBtn.textContent = '👑 ម្ចាស់ហាង';
+      } else if (mmOpen) {
+        sbBtn.innerHTML = '<span>🔒</span> <span>ចាក់សោ (Menu / របាយការណ៍ខែ)</span>';
+        mobBtn.textContent = '🔑 គ្រប់គ្រង';
       } else {
         sbBtn.innerHTML = '<span>🔓</span> <span>បើកសោម្ចាស់ហាង (PIN)</span>';
         mobBtn.textContent = 'បុគ្គលិក';
@@ -4138,7 +4224,7 @@
     }
 
     function toggleItemSoldOut(id) {
-      if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីបិទ/បើកមុខម្ហូប!', 'error');
+      if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីបិទ/បើកមុខម្ហូប!', 'error');
       const m = state.menu.find(x => String(x.id) === String(id));
       if (!m) return;
       if (!Array.isArray(state.settings.soldOutIds)) state.settings.soldOutIds = [];
@@ -4155,7 +4241,7 @@
         title: exists ? '🟢 បើកលក់មុខម្ហូបវិញ' : '🔴 បិទមុខម្ហូប (Sold Out)',
         target: m.name,
         details: exists ? 'ប្តូរស្ថានភាពមកមានលក់' : 'ប្តូរស្ថានភាពទៅអស់ (Sold Out)',
-        actor: 'ADMIN_PIN'
+        actor: AdminAuth.getActorRole()
       });
       saveState(false);
       pushAllSettingsToCloud();
@@ -7041,10 +7127,12 @@
         document.addEventListener(evt, () => AdminAuth.touchActivity(), { passive: true });
       });
       setInterval(() => {
-        if (!AdminAuth.isUnlocked() && ['dashboard', 'audit', 'menu', 'settings'].includes(ui.activeTab)) {
+        const lockedStrict = !AdminAuth.isUnlocked() && ['dashboard', 'audit', 'settings'].includes(ui.activeTab);
+        const lockedShared = !AdminAuth.isMenuMonthlyUnlocked() && ['monthly', 'menu'].includes(ui.activeTab);
+        if (lockedStrict || lockedShared) {
           updateRoleUI();
           switchTab('pos');
-          showToast('🔒 បានចាក់សោផ្ទាំងម្ចាស់ហាងស្វ័យប្រវត្តិ (មិនប្រើលើស ១៥ នាទី)', 'info');
+          showToast('🔒 បានចាក់សោផ្ទាំងគ្រប់គ្រងស្វ័យប្រវត្តិ (មិនប្រើលើស ១៥ នាទី)', 'info');
         }
       }, 60000);
 
@@ -14263,7 +14351,7 @@ function renderMenuAdmin() {
 }
 
 function restockItem(id, add) {
-  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីបន្ថែមស្តុក!', 'error');
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីបន្ថែមស្តុក!', 'error');
   const m = state.menu.find(x => x.id === id);
   if (m) {
     const delta = parseInt(add, 10) || 0;
@@ -14278,7 +14366,7 @@ function restockItem(id, add) {
       title: '📦 កែស្តុកភេសជ្ជៈ',
       target: m.name,
       details: `${delta >= 0 ? '+' : ''}${delta} ➔ ស្តុកថ្មី ${m.stock}`,
-      actor: 'ADMIN_PIN'
+      actor: AdminAuth.getActorRole()
     });
     renderMenuAdmin();
     showToast(`${delta >= 0 ? '+' : ''}${delta} ស្តុកសម្រាប់ ${m.name} (សរុប ${m.stock})`, 'success');
@@ -14464,7 +14552,7 @@ function triggerQuickRowImage(menuId) {
 }
 
 async function handleQuickRowImageSelect(ev) {
-  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN!', 'error');
   const file = ev.target && ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file || !quickRowImageTargetId) return;
@@ -14530,7 +14618,7 @@ async function handleQuickRowImageSelect(ev) {
 }
 
 async function optimizeAllBase64MenuImages() {
-  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN!', 'error');
   const targets = state.menu.filter(m => String(m.image || '').startsWith('data:image/'));
   if (!targets.length) {
     showToast('✅ រូបភាពទាំងអស់ជា Link Cloud រួចហើយ!', 'info');
@@ -14851,7 +14939,7 @@ function renderBulkPricePreview() {
 }
 
 async function applyBulkPriceChange() {
-  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែតម្លៃរួម!', 'error');
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីកែតម្លៃរួម!', 'error');
   const rate = state.settings.exchangeRate || 4000;
   const deltaKhr = parseInt(document.getElementById('bp-delta-khr')?.value, 10) || 0;
   if (deltaKhr === 0) return showToast('⚠️ សូមបញ្ចូលចំនួនប្រាក់រៀលដែលត្រូវដំឡើង ឬបន្ថយ!', 'error');
@@ -14928,7 +15016,7 @@ async function applyBulkPriceChange() {
     title: '⚡ កែតម្លៃម៉ឺនុយរួម',
     target: `${updatedRows.length} មុខ`,
     details: `កែតម្លៃ ${signStr} លើ ${updatedRows.map(x => x.name).slice(0, 5).join(', ')}${updatedRows.length > 5 ? '...' : ''}`,
-    actor: 'ADMIN_PIN'
+    actor: AdminAuth.getActorRole()
   });
   showToast(`✅ បានកែតម្លៃ ${updatedRows.length} មុខ (${signStr}) និង Sync ឡើង Cloud ជោគជ័យ!`, 'success');
 }
@@ -14948,7 +15036,7 @@ let isSavingMenuItem = false;
 async function saveMenuItem(e) {
   e.preventDefault();
   if (isSavingMenuItem) return;
-  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែសម្រួលមុខម្ហូប!', 'error');
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីកែសម្រួលមុខម្ហូប!', 'error');
   if (isUploadingMenuImage) {
     showToast('⏳ សូមរង់ចាំបន្តិច កំពុងបញ្ចូលរូបឡើង Cloud...', 'info');
     return;
@@ -14999,7 +15087,7 @@ async function saveMenuItem(e) {
       ? (oldPrice !== data.price ? `ដូរតម្លៃ ${fmtUSD(oldPrice)} (${fmtKHR(oldPrice)}) ➔ ${fmtUSD(data.price)} (${fmtKHR(data.price)}) • ${data.category}` : `កែព័ត៌មាន (${data.category} • ${data.printerStation})`)
       : `បង្កើតថ្មី ${fmtUSD(data.price)} (${fmtKHR(data.price)}) • ${data.category}`,
     amount: data.price,
-    actor: 'ADMIN_PIN'
+    actor: AdminAuth.getActorRole()
   });
   let hpDiffChanged = false;
   const hpBoxEl = document.getElementById('mi-hp-noodle-box');
@@ -15077,7 +15165,7 @@ async function saveMenuItem(e) {
 }
 
 function deleteMenuItem(id) {
-  if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីលុបមុខម្ហូប!', 'error');
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីលុបមុខម្ហូប!', 'error');
   showConfirm('លុបមុខម្ហូប?', 'តើអ្នកចង់លុបមុខម្ហូបនេះចេញពីបញ្ជីមែនទេ?', () => {
     const target = state.menu.find(x => x.id === id);
     if (target) {
@@ -15088,7 +15176,7 @@ function deleteMenuItem(id) {
         target: target.name,
         details: `${target.category} • តម្លៃ ${fmtUSD(target.price)}`,
         amount: Number(target.price) || 0,
-        actor: 'ADMIN_PIN'
+        actor: AdminAuth.getActorRole()
       });
     }
     state.menu = state.menu.filter(x => x.id !== id);
@@ -15156,9 +15244,9 @@ function parseCleanNumber(raw) {
 }
 
 function importMenuCSV(ev) {
-  if (!AdminAuth.isUnlocked()) {
+  if (!AdminAuth.isMenuMonthlyUnlocked()) {
     ev.target.value = '';
-    return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បី Import CSV!', 'error');
+    return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បី Import CSV!', 'error');
   }
   const file = ev.target.files[0];
   if (!file) return;
@@ -17999,7 +18087,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v105'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v106'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
@@ -18960,7 +19048,7 @@ function importBackupJSON(e) {
   }
 
   function openMonthlyDayAbaEdit(isoDate, unit) {
-    if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាងដើម្បីកែតួលេខ!', 'error');
+    if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីកែតួលេខ!', 'error');
     if (unit !== 'NOODLES' && unit !== 'HOTPOT') return;
     const ledger = (state.settings && state.settings.shiftMonthlyLedger) || {};
     const dayObj = ledger[isoDate] || {};
@@ -18976,7 +19064,7 @@ function importBackupJSON(e) {
 
   function saveMonthlyDayAbaEdit(e) {
     e.preventDefault();
-    if (!AdminAuth.isUnlocked()) return showToast('🔒 ត្រូវការ PIN ម្ចាស់ហាង!', 'error');
+    if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN!', 'error');
     const isoDate = document.getElementById('mr-aba-edit-date').value;
     const unit = document.getElementById('mr-aba-edit-unit').value;
     const au = Math.max(0, Number((parseFloat(document.getElementById('mr-aba-edit-usd').value) || 0).toFixed(2)));
@@ -18991,6 +19079,15 @@ function importBackupJSON(e) {
     existing.ts = Date.now();
     state.settings.shiftMonthlyLedger[isoDate] = existing;
     pruneShiftMonthlyLedger(state.settings.shiftMonthlyLedger);
+    recordAuditLog({
+      category: 'EDIT',
+      action: 'EDIT_MONTHLY_ABA',
+      title: '📱 កែតួលេខ ABA ប្រចាំថ្ងៃ',
+      target: `${unit === 'HOTPOT' ? 'Hot Pot' : 'មីហឹរ'} (${isoDate})`,
+      details: `ABA $: ${fmtUSD(au)} • ABA ៛: ${ak.toLocaleString('en-US')} ៛`,
+      amount: Number((au + (ak / ((state.settings && state.settings.exchangeRate) || 4000))).toFixed(2)),
+      actor: AdminAuth.getActorRole()
+    });
     saveState(false);
     if (typeof pushAllSettingsToCloud === 'function') pushAllSettingsToCloud();
     closeModal('modal-mr-aba-edit');
