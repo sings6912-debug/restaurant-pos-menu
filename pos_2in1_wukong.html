@@ -403,7 +403,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v106</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v107</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -1204,6 +1204,9 @@
             <input id="quick-row-img-input" type="file" accept="image/*" onchange="handleQuickRowImageSelect(event)" class="hidden" />
             <button id="btn-optimize-base64" onclick="optimizeAllBase64MenuImages()" class="hidden px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold text-xs sm:text-sm hover:bg-emerald-500/25 transition">
               ☁️ បម្លែងរូប WebP (0)
+            </button>
+            <button id="btn-master-free-promo" onclick="handleMasterFreePromoBtn()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 font-bold text-xs sm:text-sm hover:bg-emerald-500/25 transition">
+              🎁 បង្កើត Free Hot Pot (4)
             </button>
             <button onclick="openBulkPriceModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 font-bold text-xs sm:text-sm hover:bg-amber-500/25 transition">
               ⚡ កែតម្លៃរួម (+/- ៛)
@@ -3368,7 +3371,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 106;
+    const APP_VERSION_NUM = 107;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3556,7 +3559,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=106', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=107', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -3876,6 +3879,7 @@
 
     function resolveEmoji(cat, unit) {
       const c = String(cat || '').toLowerCase();
+      if (/free|កូប៉ុង|🎁/i.test(c)) return '🎁';
       if (/hot\s*pot|ហតផត/i.test(c) || unit === 'HOTPOT') return '🍲';
       if (/ភេសជ្ជៈ|drink|tea|តែ|កូកា|ស្ទីង/i.test(c)) return '🥤';
       if (/គ្រឿងថែម|addon|topping/i.test(c)) return '🥢';
@@ -4195,19 +4199,57 @@
       renderPosMenu();
     }
 
+    const FREE_PROMO_CATEGORY = '🎁 Free / កូប៉ុង';
+
+    function getFreeCloneId(baseId) {
+      const raw = String(baseId || '').trim();
+      return raw.startsWith('FREE_') ? raw : ('FREE_' + raw);
+    }
+
+    function isFreePromoItem(it) {
+      if (!it) return false;
+      const sid = String(it.id || '').trim();
+      const cat = String(it.category || '').trim();
+      const nm = String(it.name || '').trim();
+      if (sid.startsWith('FREE_')) return true;
+      if (cat === FREE_PROMO_CATEGORY) return true;
+      if (Number(it.price) === 0 && /(\(free\)|🎁|កូប៉ុង)/i.test(nm)) return true;
+      return false;
+    }
+
+    function isFreePromoHidden(it) {
+      return isFreePromoItem(it) && isItemSoldOut(it.id);
+    }
+
     function renderPosCategories() {
-      const baseCats = ['មីហឹរ', 'Hot Pot (ស៊ីឈ័ន)', 'គ្រឿងថែម មីហឹរ', 'គ្រឿងថែម Hot Pot', 'នំ / គាវ', 'ភេសជ្ជៈ មីហឹរ', 'ភេសជ្ជៈ Hot Pot'];
-      const dynamicCats = state.menu.map(m => String(m.category || '').trim()).filter(Boolean);
+      const hasActiveFree = state.menu.some(m => isFreePromoItem(m) && !isItemSoldOut(m.id));
+      const baseCats = hasActiveFree
+        ? [FREE_PROMO_CATEGORY, 'មីហឹរ', 'Hot Pot (ស៊ីឈ័ន)', 'គ្រឿងថែម មីហឹរ', 'គ្រឿងថែម Hot Pot', 'នំ / គាវ', 'ភេសជ្ជៈ មីហឹរ', 'ភេសជ្ជៈ Hot Pot']
+        : ['មីហឹរ', 'Hot Pot (ស៊ីឈ័ន)', 'គ្រឿងថែម មីហឹរ', 'គ្រឿងថែម Hot Pot', 'នំ / គាវ', 'ភេសជ្ជៈ មីហឹរ', 'ភេសជ្ជៈ Hot Pot'];
+      const dynamicCats = state.menu
+        .filter(m => !isFreePromoHidden(m))
+        .map(m => String(m.category || '').trim())
+        .filter(Boolean);
       const merged = [];
       [...baseCats, ...dynamicCats].forEach(c => {
         if (!merged.some(x => x.toLowerCase() === c.toLowerCase())) merged.push(c);
       });
+      if (!hasActiveFree && String(ui.activeCategory).trim() === FREE_PROMO_CATEGORY) {
+        ui.activeCategory = 'ទាំងអស់';
+      }
       const cats = ['ទាំងអស់', ...merged];
       const el = document.getElementById('pos-categories');
       el.innerHTML = cats.map(c => {
         const active = String(ui.activeCategory).toLowerCase() === String(c).toLowerCase();
+        const isFreeCat = c === FREE_PROMO_CATEGORY;
+        const inactiveCls = isFreeCat
+          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/50 hover:bg-emerald-500/25'
+          : 'bg-bgCard text-cream/85 border border-white/10 hover:text-cream';
+        const activeCls = isFreeCat
+          ? 'bg-emerald-400 text-bgMain shadow'
+          : 'bg-goldBright text-bgMain shadow';
         return `<button onclick="ui.activeCategory='${escJs(c)}'; renderPosMenu(); renderPosCategories();"
-          class="px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold whitespace-nowrap transition ${active ? 'bg-goldBright text-bgMain shadow' : 'bg-bgCard text-cream/85 border border-white/10 hover:text-cream'}">
+          class="px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold whitespace-nowrap transition ${active ? activeCls : inactiveCls}">
           ${escHtml(c)}
         </button>`;
       }).join('');
@@ -4261,6 +4303,7 @@
 
       const q = (document.getElementById('pos-search').value || '').toLowerCase().trim();
       const filtered = state.menu.filter(m => {
+        if (isFreePromoHidden(m)) return false;
         const matchUnit = ui.unitFilter === 'ALL' || m.businessUnit === ui.unitFilter;
         const matchCat = ui.activeCategory === 'ទាំងអស់' || String(m.category || '').trim().toLowerCase() === String(ui.activeCategory).trim().toLowerCase();
         const matchQ = !q || String(m.name || '').toLowerCase().includes(q);
@@ -4275,26 +4318,35 @@
 
       grid.innerHTML = filtered.map(m => {
         const isHP = m.businessUnit === 'HOTPOT';
+        const isFree = isFreePromoItem(m);
         const badgeCls = isHP ? 'bg-hotpot/15 text-hotpot border-hotpot/30' : 'bg-noodle/15 text-noodle border-noodle/30';
         const unitLabel = isHP ? 'Hot Pot' : 'មីហឹរ';
         const soldOut = isItemSoldOut(m.id);
         const isDrink = isDrinkStockTracked(m);
         const drinkStock = parseInt(m.stock, 10) || 0;
-        const drinkStockTag = isDrink
+        const drinkStockTag = (isDrink && !isFree)
           ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${drinkStock <= 5 ? 'bg-red-500/20 text-red-300' : 'bg-sky-500/15 text-sky-300'}">🥤 ស្តុក ${drinkStock}</span>`
           : '';
         const hpMap = getHotPotNoodlePricesKhr(m);
-        const khrLabel = hpMap
-          ? `${(hpMap['មីកញ្ចប់'] || 0).toLocaleString()}៛ - ${(hpMap['មីធ្វើដោយដៃ'] || 0).toLocaleString()}៛`
-          : fmtKHR(m.price);
+        const khrLabel = (isFree && Number(m.price) === 0 && (!hpMap || (hpMap['មីកញ្ចប់'] === 0 && hpMap['មីធ្វើដោយដៃ'] === 0)))
+          ? '0 ៛ (Free)'
+          : (hpMap
+              ? `${(hpMap['មីកញ្ចប់'] || 0).toLocaleString()}៛ - ${(hpMap['មីធ្វើដោយដៃ'] || 0).toLocaleString()}៛`
+              : fmtKHR(m.price));
         const thumb = m.image
           ? `<img src="${escHtml(m.image)}" alt="" class="w-14 h-14 rounded-xl object-cover border border-white/15 bg-bgPanel shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-3xl">${escHtml(m.emoji || '🍜')}</span>`
-          : `<span class="text-3xl">${escHtml(m.emoji || '🍜')}</span>`;
+          : `<span class="text-3xl">${escHtml(m.emoji || (isFree ? '🎁' : '🍜'))}</span>`;
+        const cardStyleCls = soldOut
+          ? 'bg-bgCard border-red-500/40 opacity-55'
+          : (isFree
+              ? 'bg-emerald-950/35 hover:bg-emerald-950/55 border-emerald-400/55 hover:border-emerald-300'
+              : 'bg-bgCard hover:bg-bgPanel border-white/10 hover:border-gold/50');
         return `
-          <button onclick="addToCart('${escJs(m.id)}')" class="text-left bg-bgCard hover:bg-bgPanel border ${soldOut ? 'border-red-500/40 opacity-55' : 'border-white/10 hover:border-gold/50'} rounded-2xl p-3 flex flex-col justify-between gap-2.5 active:scale-[0.98] transition relative min-h-[126px]">
+          <button onclick="addToCart('${escJs(m.id)}')" class="text-left border ${cardStyleCls} rounded-2xl p-3 flex flex-col justify-between gap-2.5 active:scale-[0.98] transition relative min-h-[126px]">
             <div class="flex items-start justify-between gap-1.5">
               ${thumb}
               <div class="flex flex-col items-end gap-1">
+                ${isFree ? '<span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-400 text-bgMain font-extrabold shadow">🎁 FREE</span>' : ''}
                 <span class="text-xs px-2.5 py-0.5 rounded-full border font-extrabold ${badgeCls}">${unitLabel}</span>
                 ${soldOut ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold">🔴 អស់</span>' : drinkStockTag}
               </div>
@@ -4303,8 +4355,8 @@
               <div class="font-extrabold text-base sm:text-[17px] text-cream leading-snug line-clamp-2 ${soldOut ? 'line-through text-cream/55' : ''}">${escHtml(m.name)}</div>
               ${hpMap ? '<div class="text-xs text-emerald-300 font-bold mt-0.5">🍜 រើសមី ៣ ប្រភេទក្នុងកន្ត្រក</div>' : ''}
               <div class="flex flex-wrap items-baseline justify-between gap-1 mt-1.5">
-                <span class="font-extrabold text-base sm:text-lg text-goldBright">${fmtUSD(m.price)}</span>
-                <span class="text-xs sm:text-sm font-bold text-gold/90">${khrLabel}</span>
+                <span class="font-extrabold text-base sm:text-lg ${isFree ? 'text-emerald-300' : 'text-goldBright'}">${isFree && Number(m.price) === 0 ? '$0.00' : fmtUSD(m.price)}</span>
+                <span class="text-xs sm:text-sm font-bold ${isFree ? 'text-emerald-300/90' : 'text-gold/90'}">${khrLabel}</span>
               </div>
             </div>
           </button>`;
@@ -4323,7 +4375,7 @@
         ? 'គ្រឿងថែមនឹងជាប់ជាមួយចាននេះផ្ទាល់ ដើម្បីឱ្យផ្ទះបាយដឹងច្បាស់'
         : 'ចុចបន្ថែមជាមុខដាច់ដោយឡែកចូលតុ';
 
-      let addons = state.menu.filter(m => /គ្រឿងថែម|addon|topping/i.test(String(m.category || '')));
+      let addons = state.menu.filter(m => !isFreePromoHidden(m) && /គ្រឿងថែម|addon|topping/i.test(String(m.category || '')));
       if (targetBowl && targetBowl.businessUnit) {
         const unitAddons = addons.filter(m => m.businessUnit === targetBowl.businessUnit);
         if (unitAddons.length) addons = unitAddons;
@@ -4609,9 +4661,10 @@
     function isHotPot3NoodleCandidate(it) {
       if (!it) return false;
       const id = String(it.id || '');
+      const baseId = id.replace(/^FREE_/, '');
       const nm = String(it.name || '');
       const cat = String(it.category || '');
-      if (HOTPOT_NOODLE_PRICE_TABLE[id]) return true;
+      if (HOTPOT_NOODLE_PRICE_TABLE[id] || HOTPOT_NOODLE_PRICE_TABLE[baseId]) return true;
       const diffs = (typeof state !== 'undefined' && state.settings && state.settings.hotpotNoodleDiffs) || {};
       if (id && diffs[id]) return true;
       if (/(គ្រឿងថែម|addon|topping|ភេសជ្ជ|drink|នំ|snack|គាវ|មីកញ្ចប់|មីសួរ|មីធ្វើដោយដៃ)/i.test(nm + ' ' + cat)) return false;
@@ -4622,18 +4675,31 @@
     function getHotPotNoodlePricesKhr(it) {
       if (!isHotPot3NoodleCandidate(it)) return null;
       const id = String(it.id || '');
+      const baseId = id.replace(/^FREE_/, '');
       const nm = String(it.name || '');
-      let preset = HOTPOT_NOODLE_PRICE_TABLE[id] || null;
+      const menuRef = (typeof state !== 'undefined' && Array.isArray(state.menu))
+        ? state.menu.find(m => (id && String(m.id) === id) || (nm && String(m.name || '').trim() === nm.trim()))
+        : null;
+      const isFree = isFreePromoItem(it) || (menuRef && isFreePromoItem(menuRef));
+      const rate = (typeof state !== 'undefined' && state.settings && state.settings.exchangeRate) || 4000;
+      const diffKey = (menuRef && menuRef.id) ? menuRef.id : id;
+      const { glassDiffKhr, handmadeDiffKhr, hasOverride } = getHotPotItemNoodleDiff(diffKey);
+
+      if (isFree && Number(menuRef ? menuRef.price : it.price) === 0) {
+        return {
+          'មីកញ្ចប់': 0,
+          'មីសួរ': hasOverride ? Math.max(0, glassDiffKhr) : 0,
+          'មីធ្វើដោយដៃ': hasOverride ? Math.max(0, handmadeDiffKhr) : 0
+        };
+      }
+
+      let preset = HOTPOT_NOODLE_PRICE_TABLE[id] || HOTPOT_NOODLE_PRICE_TABLE[baseId] || null;
       if (!preset && /(ស៊ីឈ័ន|សុីឈន័|ស៊ុបល័រ)/.test(nm)) {
         if (/ពិសេស/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SPECIAL;
         else if (/គ្រឿងសមុទ្រ|សមុទ្យ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_SEAFOOD;
         else if (/មាន់ខ្មៅ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_CHICKEN;
         else if (/សាច់គោ/.test(nm)) preset = HOTPOT_NOODLE_PRICE_TABLE.WK_HP_BEEF;
       }
-      const menuRef = (typeof state !== 'undefined' && Array.isArray(state.menu))
-        ? state.menu.find(m => (id && String(m.id) === id) || (nm && String(m.name || '').trim() === nm.trim()))
-        : null;
-      const rate = (typeof state !== 'undefined' && state.settings && state.settings.exchangeRate) || 4000;
       let liveBaseKhr = 0;
       if (menuRef && Number(menuRef.price) > 0) {
         liveBaseKhr = Math.round((Number(menuRef.price) * rate) / 100) * 100;
@@ -4642,8 +4708,6 @@
       } else if (Number(it.price) > 0) {
         liveBaseKhr = Math.round((Number(it.price) * rate) / 100) * 100;
       }
-      const diffKey = (menuRef && menuRef.id) ? menuRef.id : id;
-      const { glassDiffKhr, handmadeDiffKhr } = getHotPotItemNoodleDiff(diffKey);
       return {
         'មីកញ្ចប់': Math.max(0, liveBaseKhr),
         'មីសួរ': Math.max(0, liveBaseKhr + glassDiffKhr),
@@ -4664,7 +4728,7 @@
       if (!it) return;
       const priceMap = getHotPotNoodlePricesKhr(it);
       const rate = state.settings.exchangeRate || 4000;
-      if (priceMap && priceMap[noodleLabel]) {
+      if (priceMap && priceMap[noodleLabel] !== undefined) {
         it.price = Number((priceMap[noodleLabel] / rate).toFixed(2));
       }
       it.noodleType = noodleLabel;
@@ -5377,7 +5441,8 @@
 
       if (st === 'DRINKS' || /ភេសជ្ជៈ|drink|tea|តែ|កូកា|ស្ទីង/i.test(cat)) return 'DRINK';
       if (/^នំ|snack|គីមប៉ាប់|តាកូយ៉ាគី|cake/i.test(cat) || /^នំ|គីមប៉ាប់|តាកូយ៉ាគី|takoyaki|kimbap/i.test(name)) return 'SNACK';
-      if (idStr.startsWith('WK_ADD_') || /គ្រឿងថែម|addon|topping|ថែម/i.test(cat + ' ' + name)) return 'ADDON';
+      const baseIdStr = idStr.replace(/^FREE_/, '');
+      if (baseIdStr.startsWith('WK_ADD_') || /គ្រឿងថែម|addon|topping|ថែម/i.test(cat + ' ' + name)) return 'ADDON';
       if (st === 'SNACKS') return 'SNACK';
       if (bUnit === 'HOTPOT' || /hot\s*pot|ហតផត|ស៊ុប/i.test(cat)) return 'HOTPOT';
       return 'NOODLE';
@@ -6803,7 +6868,9 @@
 
       // Deduct stock locally & on Supabase (including nested add-ons)
       const deductProductStock = (prodId, usedQty) => {
-        const m = state.menu.find(x => String(x.id) === String(prodId));
+        const sid = String(prodId || '');
+        const realId = sid.startsWith('FREE_') ? sid.slice(5) : sid;
+        const m = state.menu.find(x => String(x.id) === realId) || state.menu.find(x => String(x.id) === sid);
         if (m && isDrinkStockTracked(m) && usedQty > 0) {
           m.stock = Math.max(0, (parseInt(m.stock, 10) || 0) - usedQty);
           if (typeof adjustDrinkStockCloud === 'function') {
@@ -14300,31 +14367,66 @@ function renderMenuAdmin() {
     optBtn.textContent = `☁️ បម្លែងរូបជា WebP (${b64Count})`;
   }
 
+  const allFreeItems = state.menu.filter(m => isFreePromoItem(m));
+  const activeFreeCount = allFreeItems.filter(m => !isItemSoldOut(m.id)).length;
+  const masterFreeBtn = document.getElementById('btn-master-free-promo');
+  if (masterFreeBtn) {
+    if (!allFreeItems.length) {
+      masterFreeBtn.className = 'px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 font-bold text-xs sm:text-sm hover:bg-emerald-500/25 transition';
+      masterFreeBtn.textContent = '🎁 បង្កើត Free Hot Pot (4)';
+      masterFreeBtn.title = 'Clone មុខ Hot Pot ទាំង ៤ ជា $0.00 សម្រាប់កូប៉ុងប្រូម៉ូសិន';
+    } else if (activeFreeCount > 0) {
+      masterFreeBtn.className = 'px-3.5 py-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-extrabold text-xs sm:text-sm hover:bg-emerald-500/35 transition';
+      masterFreeBtn.textContent = `🎁 បិទ Free ទាំងអស់ (${activeFreeCount}/${allFreeItems.length})`;
+      masterFreeBtn.title = 'ចុច ១ ដងដើម្បីបិទ/លាក់មុខ Free ទាំងអស់ចេញពីផ្ទាំងលក់ POS';
+    } else {
+      masterFreeBtn.className = 'px-3.5 py-2.5 rounded-xl bg-bgPanel border border-amber-400/45 text-amber-300 font-bold text-xs sm:text-sm hover:bg-white/10 transition';
+      masterFreeBtn.textContent = `🎁 បើក Free ទាំងអស់ (0/${allFreeItems.length})`;
+      masterFreeBtn.title = 'ចុច ១ ដងដើម្បីបើកបង្ហាញមុខ Free ទាំងអស់លើផ្ទាំងលក់ POS';
+    }
+  }
+
   const tbody = document.getElementById('menu-admin-tbody');
   if (!filtered.length) {
     tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-cream/40">មិនមានមុខម្ហូបដែលស្វែងរកទេ</td></tr>`;
     return;
   }
   tbody.innerHTML = filtered.map(m => {
+    const isFree = isFreePromoItem(m);
     const isDrink = isDrinkStockTracked(m);
     const soldOut = isItemSoldOut(m.id);
     const stockVal = parseInt(m.stock, 10) || 0;
-    const lowStock = isDrink && stockVal <= 5;
-    const statusCell = isDrink
-      ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${lowStock ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'}">🥤 ${stockVal}${lowStock ? ' ⚠️' : ''}</span>`
-      : `<button onclick="toggleItemSoldOut('${escJs(m.id)}')" title="ចុចដើម្បីប្តូរ មានលក់ / អស់" class="px-2.5 py-1 rounded-full text-xs font-bold transition ${soldOut ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'}">${soldOut ? '🔴 អស់ (Sold Out)' : '🟢 មានលក់'}</button>`;
+    const lowStock = isDrink && !isFree && stockVal <= 5;
+    const freeClone = !isFree ? state.menu.find(x => String(x.id) === getFreeCloneId(m.id)) : null;
+    const freeCloneActive = Boolean(freeClone && !isItemSoldOut(freeClone.id));
+
+    const statusCell = isFree
+      ? `<button onclick="toggleFreePromoItemState('${escJs(m.id)}')" title="ចុចដើម្បីបើកបង្ហាញ ឬបិទលាក់មុខ Free នេះពីផ្ទាំងលក់ POS" class="px-2.5 py-1 rounded-full text-xs font-extrabold transition ${soldOut ? 'bg-bgPanel text-amber-300 border border-amber-400/45 hover:bg-white/10' : 'bg-emerald-500/25 text-emerald-200 border border-emerald-400 hover:bg-emerald-500/35'}">${soldOut ? '⏸️ បិទ (លាក់ពី POS)' : '🟢 បើក Free លើ POS'}</button>`
+      : (isDrink
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${lowStock ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'}">🥤 ${stockVal}${lowStock ? ' ⚠️' : ''}</span>`
+          : `<button onclick="toggleItemSoldOut('${escJs(m.id)}')" title="ចុចដើម្បីប្តូរ មានលក់ / អស់" class="px-2.5 py-1 rounded-full text-xs font-bold transition ${soldOut ? 'bg-red-500/20 text-red-300 border border-red-400/40' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'}">${soldOut ? '🔴 អស់ (Sold Out)' : '🟢 មានលក់'}</button>`);
+
+    const freeActionBtn = isFree
+      ? ''
+      : (freeClone
+          ? `<button onclick="toggleOrCloneFreeItem('${escJs(m.id)}')" title="${freeCloneActive ? 'មុខ Free $0 កំពុងបើកលើ POS — ចុចដើម្បីបិទលាក់' : 'មុខ Free $0 កំពុងបិទ — ចុចដើម្បីបើកលើ POS'}" class="px-2 py-1 rounded-lg text-xs font-extrabold border transition ${freeCloneActive ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 hover:bg-emerald-500/35' : 'bg-bgPanel border-amber-400/45 text-amber-300 hover:bg-white/10'}">${freeCloneActive ? '🎁 Free: បើក' : '🎁 Free: បិទ'}</button>`
+          : `<button onclick="toggleOrCloneFreeItem('${escJs(m.id)}')" title="Clone មុខនេះចេញជា $0.00 (Free / កូប៉ុង) ហើយអាចបិទ/បើកបានគ្រប់ពេល" class="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition">🎁 +Free</button>`);
+
     return `
-      <tr class="hover:bg-white/5">
+      <tr class="hover:bg-white/5 ${isFree ? 'bg-emerald-950/20' : ''}">
         <td class="p-3 font-medium text-cream flex items-center gap-2">
           <button type="button" onclick="triggerQuickRowImage('${escJs(m.id)}')" title="ចុចដាក់/ប្តូររូបភាពរហ័ស (បម្លែង WebP អូតូ)"
             class="relative w-9 h-9 rounded-lg bg-bgPanel border border-white/15 hover:border-goldBright flex items-center justify-center overflow-hidden shrink-0 group transition">
             ${m.image
               ? `<img src="${escHtml(m.image)}" class="w-full h-full object-cover" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-base">${escHtml(m.emoji || '🍽️')}</span>`
-              : `<span class="text-base">${escHtml(m.emoji || '🍽️')}</span>`}
+              : `<span class="text-base">${escHtml(m.emoji || (isFree ? '🎁' : '🍽️'))}</span>`}
             <span class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center text-[11px] transition">📸</span>
           </button>
           <div class="min-w-0">
-            <div class="${soldOut ? 'line-through text-cream/45' : ''} truncate">${escHtml(m.name)}</div>
+            <div class="flex items-center gap-1.5">
+              <span class="${soldOut ? 'line-through text-cream/45' : ''} truncate">${escHtml(m.name)}</span>
+              ${isFree ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-extrabold shrink-0">FREE $0</span>' : ''}
+            </div>
             ${String(m.image || '').startsWith('data:image/') ? '<div class="text-[9px] text-amber-300">រូបក្នុងម៉ាស៊ីន (Base64)</div>' : ''}
           </div>
         </td>
@@ -14334,20 +14436,229 @@ function renderMenuAdmin() {
         </td>
         <td class="p-3 text-xs text-cream/70">${escHtml(m.printerStation)}</td>
         <td class="p-3 whitespace-nowrap cursor-pointer" onclick="openMenuModal('${escJs(m.id)}')" title="ចុចដើម្បីកែតម្លៃ / មីធ្វើដោយដៃ / តម្លៃដើម">
-          <div class="font-bold text-goldBright leading-tight">${fmtUSD(m.price)}</div>
+          <div class="font-bold ${isFree ? 'text-emerald-300' : 'text-goldBright'} leading-tight">${fmtUSD(m.price)}</div>
           <div class="text-[11px] text-cream/65 font-medium">${fmtKHR(m.price)}</div>
           ${(() => { const hp = getHotPotNoodlePricesKhr(m); if (!hp) return ''; const diff = hp['មីធ្វើដោយដៃ'] - hp['មីកញ្ចប់']; return `<div class="text-[10px] text-hotpot font-bold">👐 មីដៃ: ${hp['មីធ្វើដោយដៃ'].toLocaleString()}៛ (${diff >= 0 ? '+' : ''}${diff.toLocaleString()}៛)</div>`; })()}
           ${Number(m.cost) > 0 ? `<div class="text-[10px] text-emerald-300/80">ដើម: ${fmtUSD(m.cost)}</div>` : ''}
         </td>
         <td class="p-3 whitespace-nowrap">${statusCell}</td>
         <td class="p-3 text-right space-x-1 whitespace-nowrap">
-          ${isDrink ? `<button onclick="restockItem('${escJs(m.id)}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs font-bold">+10</button>` : ''}
+          ${freeActionBtn}
+          ${(isDrink && !isFree) ? `<button onclick="restockItem('${escJs(m.id)}', 10)" class="px-2 py-1 rounded-lg bg-hotpot/20 text-hotpot text-xs font-bold">+10</button>` : ''}
           <button onclick="triggerQuickRowImage('${escJs(m.id)}')" title="ដាក់រូបរហ័ស (WebP)" class="px-2 py-1 rounded-lg bg-gold/15 border border-gold/30 text-gold text-xs hover:bg-gold/25">📸</button>
           <button onclick="openMenuModal('${escJs(m.id)}')" class="px-2.5 py-1 rounded-lg bg-bgPanel border border-white/10 text-xs">កែ</button>
           <button onclick="deleteMenuItem('${escJs(m.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs">លុប</button>
         </td>
       </tr>`;
   }).join('');
+}
+
+async function createFreeCloneFromMenuItem(orig, silent = false) {
+  if (!orig || isFreePromoItem(orig)) return null;
+  const freeId = getFreeCloneId(orig.id);
+  const existing = state.menu.find(x => String(x.id) === freeId);
+  if (existing) return existing;
+
+  const cleanName = String(orig.name || '').replace(/^🎁\s*/, '').replace(/\s*\(free\)\s*$/i, '').trim();
+  const freeItem = {
+    id: freeId,
+    customId: freeId,
+    name: `🎁 ${cleanName} (Free)`,
+    price: 0,
+    cost: parseFloat(orig.cost) || 0,
+    unit: orig.unit || '',
+    description: `Free / កូប៉ុង ពី ${orig.name}`,
+    category: FREE_PROMO_CATEGORY,
+    businessUnit: orig.businessUnit || 'NOODLES',
+    printerStation: orig.printerStation || (orig.businessUnit === 'HOTPOT' ? 'HOTPOT' : 'NOODLES'),
+    stock: parseInt(orig.stock, 10) || 100,
+    image: orig.image || '',
+    emoji: '🎁'
+  };
+
+  const origIdx = state.menu.findIndex(x => String(x.id) === String(orig.id));
+  if (origIdx >= 0) state.menu.splice(origIdx + 1, 0, freeItem);
+  else state.menu.push(freeItem);
+
+  if (Array.isArray(state.settings.soldOutIds)) {
+    state.settings.soldOutIds = state.settings.soldOutIds.filter(x => String(x) !== freeId);
+  }
+
+  const cloudRow = {
+    id: freeId,
+    branch_id: BRANCH_ID,
+    custom_id: freeId,
+    name: freeItem.name,
+    category: freeItem.category,
+    cost: freeItem.cost,
+    price: 0,
+    riel: 0,
+    qty: freeItem.stock,
+    unit: freeItem.unit,
+    image: freeItem.image,
+    description: freeItem.description,
+    business_unit: freeItem.businessUnit,
+    printer_station: freeItem.printerStation,
+    updated_at: new Date().toISOString()
+  };
+
+  if (sb && navigator.onLine) {
+    const { error } = await sbSafe(sb.from('pos_products').upsert(cloudRow, { onConflict: 'id' }));
+    if (error) {
+      ensurePendingSyncShape();
+      state.pendingSync.products = state.pendingSync.products.filter(x => String(x.id) !== freeId);
+      state.pendingSync.products.push(cloudRow);
+    }
+  } else {
+    ensurePendingSyncShape();
+    state.pendingSync.products = state.pendingSync.products.filter(x => String(x.id) !== freeId);
+    state.pendingSync.products.push(cloudRow);
+  }
+
+  if (!silent) {
+    recordAuditLog({
+      category: 'EDIT',
+      action: 'ADD_FREE_PROMO',
+      title: '🎁 Clone មុខម្ហូប Free ($0)',
+      target: freeItem.name,
+      details: `បង្កើតពី ${orig.name} (${fmtUSD(orig.price)}) ➔ $0.00 • ព្រីនទៅ ${freeItem.printerStation}`,
+      amount: 0,
+      actor: AdminAuth.getActorRole()
+    });
+    saveState(false);
+    if (sb && navigator.onLine && typeof enqueueBranchStoreSysUpdate === 'function') {
+      enqueueBranchStoreSysUpdate({
+        rpcParams: null,
+        fallbackMutate: (curSys) => { curSys.menuUpdatedAt2in1 = Date.now(); return true; }
+      });
+    }
+    pushAllSettingsToCloud();
+    renderMenuAdmin();
+    renderPosCategories();
+    renderPosMenu();
+    showToast(`🎁 បានបង្កើត "${freeItem.name}" ($0.00) ហើយបើកលើ POS រួចរាល់!`, 'success');
+  }
+  return freeItem;
+}
+
+function toggleFreePromoItemState(freeId) {
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីបើក/បិទមុខ Free!', 'error');
+  const sid = String(freeId);
+  const freeItem = state.menu.find(x => String(x.id) === sid);
+  if (!freeItem) return;
+  if (!Array.isArray(state.settings.soldOutIds)) state.settings.soldOutIds = [];
+  const wasOff = state.settings.soldOutIds.includes(sid);
+  if (wasOff) {
+    state.settings.soldOutIds = state.settings.soldOutIds.filter(x => String(x) !== sid);
+  } else {
+    state.settings.soldOutIds.push(sid);
+  }
+  recordAuditLog({
+    category: 'EDIT',
+    action: 'TOGGLE_FREE_PROMO',
+    title: wasOff ? '🟢 បើកមុខ Free ($0) លើ POS' : '⏸️ បិទមុខ Free ($0) ពី POS',
+    target: freeItem.name,
+    details: wasOff ? 'បង្ហាញលើផ្ទាំងលក់ POS' : 'លាក់ចេញពីផ្ទាំងលក់ POS',
+    amount: 0,
+    actor: AdminAuth.getActorRole()
+  });
+  saveState(false);
+  pushAllSettingsToCloud();
+  renderMenuAdmin();
+  renderPosCategories();
+  renderPosMenu();
+  showToast(wasOff ? `🟢 បានបើក "${freeItem.name}" លើផ្ទាំង POS!` : `⏸️ បានបិទ/លាក់ "${freeItem.name}" ចេញពីផ្ទាំង POS!`, wasOff ? 'success' : 'info');
+}
+
+async function toggleOrCloneFreeItem(origId) {
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN ដើម្បីបង្កើត/បិទបើកមុខ Free!', 'error');
+  const orig = state.menu.find(x => String(x.id) === String(origId));
+  if (!orig) return;
+  if (isFreePromoItem(orig)) {
+    toggleFreePromoItemState(orig.id);
+    return;
+  }
+  const freeId = getFreeCloneId(orig.id);
+  const existingFree = state.menu.find(x => String(x.id) === freeId);
+  if (existingFree) {
+    toggleFreePromoItemState(freeId);
+  } else {
+    await createFreeCloneFromMenuItem(orig, false);
+  }
+}
+
+async function handleMasterFreePromoBtn() {
+  if (!AdminAuth.isMenuMonthlyUnlocked()) return showToast('🔒 ត្រូវការលេខកូដលុបមី ឬ Admin PIN!', 'error');
+  const allFreeItems = state.menu.filter(m => isFreePromoItem(m));
+
+  // If no Free items exist yet: 1-click clone all main Hot Pot dishes for Hot Pot coupon!
+  if (!allFreeItems.length) {
+    const hpTargets = state.menu.filter(m => !isFreePromoItem(m) && isHotPot3NoodleCandidate(m));
+    if (!hpTargets.length) {
+      showToast('ℹ️ សូមចុចប៊ូតុង «🎁 +Free» លើមុខម្ហូបណាដែលអ្នកចង់ Clone ជា $0.00!', 'info');
+      return;
+    }
+    const created = [];
+    for (const hp of hpTargets) {
+      const c = await createFreeCloneFromMenuItem(hp, true);
+      if (c) created.push(c);
+    }
+    recordAuditLog({
+      category: 'EDIT',
+      action: 'ADD_FREE_PROMO',
+      title: '🎁 បង្កើតកូប៉ុង Free Hot Pot ទាំងអស់',
+      target: `${created.length} មុខ`,
+      details: created.map(x => x.name).join(', '),
+      amount: 0,
+      actor: AdminAuth.getActorRole()
+    });
+    saveState(false);
+    if (sb && navigator.onLine && typeof enqueueBranchStoreSysUpdate === 'function') {
+      enqueueBranchStoreSysUpdate({
+        rpcParams: null,
+        fallbackMutate: (curSys) => { curSys.menuUpdatedAt2in1 = Date.now(); return true; }
+      });
+    }
+    pushAllSettingsToCloud();
+    renderMenuAdmin();
+    renderPosCategories();
+    renderPosMenu();
+    showToast(`🎁 បាន Clone មុខ Hot Pot Free ($0.00) ចំនួន ${created.length} មុខ ហើយបើកលើ POS រួចរាល់!`, 'success');
+    return;
+  }
+
+  // Otherwise toggle ALL Free promo items ON or OFF in 1 tap!
+  if (!Array.isArray(state.settings.soldOutIds)) state.settings.soldOutIds = [];
+  const activeCount = allFreeItems.filter(m => !isItemSoldOut(m.id)).length;
+  const turnOffAll = activeCount > 0;
+  const freeIds = allFreeItems.map(m => String(m.id));
+  if (turnOffAll) {
+    freeIds.forEach(fid => {
+      if (!state.settings.soldOutIds.includes(fid)) state.settings.soldOutIds.push(fid);
+    });
+  } else {
+    state.settings.soldOutIds = state.settings.soldOutIds.filter(x => !freeIds.includes(String(x)));
+  }
+  recordAuditLog({
+    category: 'EDIT',
+    action: 'TOGGLE_FREE_PROMO',
+    title: turnOffAll ? '⏸️ បិទមុខ Free ($0) ទាំងអស់' : '🟢 បើកមុខ Free ($0) ទាំងអស់',
+    target: `${allFreeItems.length} មុខ`,
+    details: turnOffAll ? 'លាក់មុខ Free ទាំងអស់ពីផ្ទាំង POS' : 'បង្ហាញមុខ Free ទាំងអស់លើផ្ទាំង POS',
+    amount: 0,
+    actor: AdminAuth.getActorRole()
+  });
+  saveState(false);
+  pushAllSettingsToCloud();
+  renderMenuAdmin();
+  renderPosCategories();
+  renderPosMenu();
+  showToast(
+    turnOffAll
+      ? `⏸️ បានបិទ/លាក់មុខ Free ទាំង ${allFreeItems.length} មុខចេញពីផ្ទាំង POS!`
+      : `🟢 បានបើកមុខ Free ទាំង ${allFreeItems.length} មុខលើផ្ទាំង POS រួចរាល់!`,
+    turnOffAll ? 'info' : 'success'
+  );
 }
 
 function restockItem(id, add) {
@@ -14821,15 +15132,15 @@ function isNoodleBowlItem(m) {
 
 function getBulkPriceFilteredItems() {
   const mode = document.getElementById('bp-filter')?.value || 'NOODLE_10000';
-  if (mode === 'NOODLE_10000') return state.menu.filter(m => isNoodleBowlItem(m) && getItemPriceKhr(m) === 10000);
-  if (mode === 'NOODLE_11000') return state.menu.filter(m => isNoodleBowlItem(m) && getItemPriceKhr(m) === 11000);
-  if (mode === 'NOODLE_ALL') return state.menu.filter(m => isNoodleBowlItem(m));
-  if (mode === 'ALL') return state.menu.slice();
+  if (mode === 'NOODLE_10000') return state.menu.filter(m => !isFreePromoItem(m) && isNoodleBowlItem(m) && getItemPriceKhr(m) === 10000);
+  if (mode === 'NOODLE_11000') return state.menu.filter(m => !isFreePromoItem(m) && isNoodleBowlItem(m) && getItemPriceKhr(m) === 11000);
+  if (mode === 'NOODLE_ALL') return state.menu.filter(m => !isFreePromoItem(m) && isNoodleBowlItem(m));
+  if (mode === 'ALL') return state.menu.filter(m => !isFreePromoItem(m));
   if (mode.startsWith('CAT:')) {
     const targetCat = mode.slice(4);
     return state.menu.filter(m => String(m.category || '').trim() === targetCat);
   }
-  return state.menu.slice();
+  return state.menu.filter(m => !isFreePromoItem(m));
 }
 
 function openBulkPriceModal() {
@@ -18087,7 +18398,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v106'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v107'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
