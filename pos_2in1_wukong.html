@@ -200,8 +200,8 @@
         display: block !important;
         visibility: visible !important;
         position: static !important;
-        width: 72mm !important;
-        max-width: 72mm !important;
+        width: 68mm !important;
+        max-width: 68mm !important;
         margin: 0 auto !important;
         padding: 2mm 2.5mm !important;
         background: #ffffff !important;
@@ -330,7 +330,7 @@
           <button onclick="toggleSidebar(false)" class="lg:hidden px-2 py-1.5 rounded-lg bg-bgPanel border border-white/15 text-cream/80 hover:text-white text-xs font-bold shrink-0">✕ បិទ</button>
         </div>
 
-        <!-- Cloud Status -->
+        <!-- Cloud Status & Per-Device Receipt Printer Mode (Cashier vs Drink Station Phone) -->
         <div class="flex flex-col gap-1.5">
           <div class="px-3 py-1.5 rounded-xl bg-bgPanel border border-white/5 flex items-center justify-between text-xs">
             <div class="flex items-center gap-2">
@@ -338,6 +338,16 @@
               <span id="cloud-status-text" class="text-cream/80">Cloud: WuKong</span>
             </div>
             <button onclick="syncWuKongCloudData(true)" class="text-gold hover:underline text-[11px]">Sync</button>
+          </div>
+          <div class="p-2 rounded-xl bg-bgPanel/80 border border-sky-400/25 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-[10.5px] font-bold text-cream/70 px-0.5">
+              <span>🖨️ ព្រីនបុងលើឧបករណ៍នេះ៖</span>
+              <span id="sb-device-station-lbl" class="text-goldBright">Cashier</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1 text-[11px] font-extrabold">
+              <button type="button" id="sb-devst-CASHIER" onclick="setDeviceReceiptStation('CASHIER')" class="py-1.5 px-2 rounded-lg bg-goldBright text-bgMain transition">🧾 Cashier</button>
+              <button type="button" id="sb-devst-DRINKS" onclick="setDeviceReceiptStation('DRINKS', { focusDrinks: true })" class="py-1.5 px-2 rounded-lg bg-bgCard border border-sky-400/35 text-sky-300 hover:bg-sky-500/20 transition">🥤 កន្លែងទឹក</button>
+            </div>
           </div>
         </div>
 
@@ -403,7 +413,7 @@
       <!-- Bottom App Install, Update Check & Role Switcher -->
       <div class="p-3.5 border-t border-white/10 flex flex-col gap-2">
         <div class="px-2.5 py-1.5 rounded-xl bg-bgPanel/70 border border-white/5 flex items-center justify-between text-[11px]">
-          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v108</b></span>
+          <span class="text-cream/60">កំណែ App: <b id="sb-app-version" class="text-goldBright">v109</b></span>
           <button type="button" onclick="checkRemoteAppVersion(true)" class="text-sky-300 hover:underline font-semibold">🔄 ពិនិត្យ Update</button>
         </div>
         <button id="sidebar-install-app-btn" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
@@ -432,6 +442,20 @@
 
       <!-- ==================== VIEW 1: POS SELLING ==================== -->
       <section id="view-pos" class="view-section">
+        <!-- Drink Station / Remote Counter Mode Active Strip (Per-Device Only) -->
+        <div id="device-station-mode-banner" class="hidden mb-3 p-2.5 sm:p-3 rounded-2xl bg-sky-950/90 border border-sky-400/60 shadow-lg flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg shrink-0">🥤</span>
+            <div class="min-w-0">
+              <div id="device-station-banner-title" class="font-extrabold text-sky-200">របៀបកន្លែងធ្វើទឹក (Drink Station Phone)</div>
+              <div class="text-[11px] text-sky-100/80 truncate">ចុចលក់ &amp; គិតលុយលើទូរស័ព្ទនេះ ➔ ចូល System អូតូ &amp; ព្រីនបុងចេញលើ <b>2. ម៉ាស៊ីនទឹក (DRINKS)</b></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="quickStartDrinkCounterSale()" class="px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-bgMain font-extrabold text-xs active:scale-95 transition">🥤 លក់ទឹកថ្មី (MV)</button>
+            <button type="button" onclick="setDeviceReceiptStation('CASHIER')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-cream/90 font-bold text-xs">🔄 ត្រឡប់ Cashier</button>
+          </div>
+        </div>
         <!-- Sticky Failed LAN Print Recovery Banner (Hidden unless a print job fails) -->
         <div id="failed-print-banner" class="hidden mb-3 p-2.5 sm:p-3 rounded-2xl bg-red-950/90 border-2 border-red-400/80 shadow-xl flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 min-w-0">
@@ -1995,6 +2019,14 @@
         <div id="co-khqr-caption" class="text-[11px] text-cream/70"></div>
       </div>
 
+      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/30 mb-3 text-xs">
+        <span class="font-bold text-cream/85 shrink-0">🖨️ ព្រីនបុងចេញ៖</span>
+        <div class="grid grid-cols-2 gap-1.5 flex-1 max-w-[230px] font-extrabold">
+          <button type="button" id="co-rst-CASHIER" onclick="setDeviceReceiptStation('CASHIER')" class="py-1.5 px-2 rounded-lg bg-goldBright text-bgMain text-[11px] transition">🧾 Cashier</button>
+          <button type="button" id="co-rst-DRINKS" onclick="setDeviceReceiptStation('DRINKS')" class="py-1.5 px-2 rounded-lg bg-bgCard border border-sky-400/35 text-sky-300 text-[11px] transition">🥤 ម៉ាស៊ីនទឹក</button>
+        </div>
+      </div>
+
       <label id="co-print-receipt-box" class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-bgPanel border border-white/10 mb-3 cursor-pointer">
         <div class="min-w-0">
           <div id="co-print-receipt-label" class="text-xs font-extrabold text-cream">🖨️ ព្រីនបុងភ្ញៀវពេលបិទតុ</div>
@@ -2600,7 +2632,14 @@
       <div class="flex-1 overflow-y-auto bg-bgMain p-3 rounded-xl">
         <div id="checkbill-preview-area" class="w-[295px] mx-auto h-fit bg-white text-black p-3.5 rounded-lg shadow font-sans text-xs leading-relaxed"></div>
       </div>
-      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/30 mt-2.5 cursor-pointer text-xs">
+      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/30 mt-2.5 text-xs">
+        <span class="font-bold text-cream/85 shrink-0">🖨️ ព្រីនបុងចេញ៖</span>
+        <div class="grid grid-cols-2 gap-1.5 flex-1 max-w-[230px] font-extrabold">
+          <button type="button" id="cb-rst-CASHIER" onclick="setDeviceReceiptStation('CASHIER')" class="py-1 px-2 rounded-lg bg-goldBright text-bgMain text-[11px] transition">🧾 Cashier</button>
+          <button type="button" id="cb-rst-DRINKS" onclick="setDeviceReceiptStation('DRINKS')" class="py-1 px-2 rounded-lg bg-bgCard border border-sky-400/35 text-sky-300 text-[11px] transition">🥤 ម៉ាស៊ីនទឹក</button>
+        </div>
+      </div>
+      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bgPanel border border-sky-400/30 mt-2 cursor-pointer text-xs">
         <span class="font-bold text-sky-200">📱 បង្ហាញ QR ទូទាត់លើបុងភ្ញៀវ (បិទ = លាក់ QR)</span>
         <input id="cb-show-qr-toggle" type="checkbox" checked onchange="setReceiptQrQuick(this.checked, true)" class="w-5 h-5 accent-sky-400 shrink-0" />
       </label>
@@ -3323,6 +3362,81 @@
       }
     }
 
+    function getDeviceReceiptStation() {
+      const prefs = getLocalDevicePrefs();
+      const st = String(prefs.receiptPrinterStation || 'CASHIER').toUpperCase();
+      return ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].includes(st) ? st : 'CASHIER';
+    }
+
+    function syncDeviceReceiptStationUI() {
+      const st = getDeviceReceiptStation();
+      const isDrinks = st === 'DRINKS';
+      const lbl = document.getElementById('sb-device-station-lbl');
+      if (lbl) {
+        lbl.textContent = isDrinks ? '🥤 ម៉ាស៊ីនទឹក' : (st === 'CASHIER' ? '🧾 Cashier' : st);
+        lbl.className = isDrinks ? 'text-sky-300 font-extrabold' : 'text-goldBright';
+      }
+      ['sb-devst', 'co-rst', 'cb-rst'].forEach(prefix => {
+        const bC = document.getElementById(`${prefix}-CASHIER`);
+        const bD = document.getElementById(`${prefix}-DRINKS`);
+        if (bC) {
+          bC.className = !isDrinks
+            ? 'py-1.5 px-2 rounded-lg bg-goldBright text-bgMain text-[11px] font-extrabold transition'
+            : 'py-1.5 px-2 rounded-lg bg-bgCard border border-white/15 text-cream/75 hover:text-white text-[11px] font-bold transition';
+        }
+        if (bD) {
+          bD.className = isDrinks
+            ? 'py-1.5 px-2 rounded-lg bg-sky-400 text-bgMain text-[11px] font-extrabold shadow transition'
+            : 'py-1.5 px-2 rounded-lg bg-bgCard border border-sky-400/35 text-sky-300 hover:bg-sky-500/20 text-[11px] font-bold transition';
+        }
+      });
+      const banner = document.getElementById('device-station-mode-banner');
+      if (banner) banner.classList.toggle('hidden', !isDrinks);
+    }
+
+    function quickStartDrinkCounterSale() {
+      // Pick the first free Takeaway MV slot (or stay on current MV if already empty) so Drink Station never mixes with dine-in tables
+      const cur = getActiveTable();
+      let target = (cur && cur.zone === 'TAKEAWAY' && (!cur.items || !cur.items.length)) ? cur : null;
+      if (!target) {
+        target = state.tables.find(t => t.zone === 'TAKEAWAY' && (!t.items || !t.items.length))
+          || state.tables.find(t => t.zone === 'TAKEAWAY');
+      }
+      if (target) {
+        ui.tableZone = 'TAKEAWAY';
+        selectTable(target.id, true);
+      }
+      ui.unitFilter = 'ALL';
+      const drinkCat = state.menu.find(m => !isFreePromoHidden(m) && isDrinkStockTracked(m))?.category || 'ភេសជ្ជៈ មីហឹរ';
+      ui.activeCategory = drinkCat;
+      if (ui.activeTab !== 'pos') switchTab('pos');
+      else {
+        renderPosCategories();
+        renderPosMenu();
+        renderInlineTableStrip();
+      }
+      showToast(`🥤 រួចរាល់សម្រាប់លក់ទឹក (${target ? target.name : ''}) — ជ្រើសទឹករួចចុច «✅ ចេញបុង & បិទតុ»!`, 'success');
+    }
+
+    function setDeviceReceiptStation(station, opts = null) {
+      const clean = ['CASHIER', 'DRINKS', 'NOODLES', 'SNACKS', 'HOTPOT'].includes(String(station || '').toUpperCase())
+        ? String(station).toUpperCase()
+        : 'CASHIER';
+      const prefs = getLocalDevicePrefs();
+      prefs.receiptPrinterStation = clean;
+      try { localStorage.setItem(DEVICE_PREF_KEY, JSON.stringify(prefs)); } catch (_) {}
+      syncDeviceReceiptStationUI();
+      if (clean === 'DRINKS') {
+        showToast('🥤 បានបើករបៀប «កន្លែងធ្វើទឹក» — រាល់បុងភ្ញៀវពីឧបករណ៍នេះនឹងព្រីនចេញលើម៉ាស៊ីនទឹក (DRINKS)!', 'success');
+        if (opts && opts.focusDrinks) {
+          toggleSidebar(false);
+          quickStartDrinkCounterSale();
+        }
+      } else {
+        showToast('🧾 បានត្រឡប់ការព្រីនបុងទៅ «1. Cashier» វិញ!', 'info');
+      }
+    }
+
     function toggleLocalDevicePref(key, val) {
       const prefs = getLocalDevicePrefs();
       prefs[key] = Boolean(val);
@@ -3379,7 +3493,7 @@
     }
 
     // ==================== IN-APP AUTO-UPDATE BANNER (PWA / BROWSER / ELECTRON) ====================
-    const APP_VERSION_NUM = 108;
+    const APP_VERSION_NUM = 109;
     const APP_VERSION_LABEL = 'v' + APP_VERSION_NUM;
     let pendingSwRegistration = null;
     let swWaitingWorker = null;
@@ -3567,7 +3681,7 @@
 
     function registerPosServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw_2in1.js?v=108', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw_2in1.js?v=109', { updateViaCache: 'none' })
           .then((reg) => {
             pendingSwRegistration = reg;
             if (reg.waiting) {
@@ -7151,6 +7265,7 @@
         }
       } catch (_) {}
       applyFeatureVisibility();
+      if (typeof syncDeviceReceiptStationUI === 'function') syncDeviceReceiptStationUI();
       switchTab('pos');
       const appEnv = (typeof isRunningInNativeApp === 'function')
         ? isRunningInNativeApp()
@@ -9303,7 +9418,7 @@ async function acceptOnlineOrder(idx) {
 
 // ==================== 1. PRINT CONFIG (កែតម្រូវរហ័សនៅត្រង់នេះ) ====================
 const PRINT_CONFIG = {
-  paperWidthMm: 72,              // ទទឹងផ្ទៃព្រីនសម្រាប់ក្រដាស 80mm (72mm ស្អាតមិនកាត់គែម)
+  paperWidthMm: 68,              // ទទឹងផ្ទៃព្រីនសម្រាប់ក្រដាស 80mm (68mm សុវត្ថិភាពមិនកាត់គែមខាងស្ដាំ)
   logoWidthPx: 146,              // ទំហំ Logo វូកុងលើក្បាលវិក្កយបត្រ (px)
   mergeSamePrinter: true,        // បើស្ថានីយ៍ផ្ទះបាយច្រើនដាក់ឈ្មោះម៉ាស៊ីនព្រីនដូចគ្នា ➔ រួមចូល ១ សន្លឹកតែមួយ
   mergeCashierWithKitchen: true, // បើ Cashier & ផ្ទះបាយប្រើម៉ាស៊ីនព្រីនដូចគ្នា ➔ រួមចូល ១ សន្លឹក (មានបន្ទាត់កាត់ ✂)
@@ -9510,9 +9625,9 @@ function buildGroupedKitchenTicketHtml(group) {
       </div>
       ${isTakeaway ? '<div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
       ${isAddonRound ? '<div style="text-align:center; border:2px dashed #000; font-size:14px; font-weight:800; padding:3px; margin-bottom:5px;">⚠️ ហៅថែម (ADD-ON ROUND)</div>' : ''}
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; border-bottom:1.5px solid #000; padding-bottom:4px;">
-        <span style="font-size:18px; font-weight:900;">${escHtml(first.tableName)}</span>
-        <span style="font-size:13px; font-weight:800;">${escHtml(first.time)}</span>
+      <div style="text-align:center; border:2px solid #000; border-radius:4px; padding:5px 4px; margin:4px 0 6px 0;">
+        <div style="font-size:26px; font-weight:900; line-height:1.18; letter-spacing:0.3px;">${escHtml(first.tableName)}</div>
+        <div style="font-size:12px; font-weight:800; margin-top:2px;">ម៉ោង៖ ${escHtml(first.time)}</div>
       </div>
       <div>${sectionsHtml}</div>
       ${totalBowlsAll > 0 ? `<div style="display:flex; justify-content:space-between; font-size:16px; font-weight:900; padding-top:5px;"><span>សរុបចានទាំងអស់៖</span><span>${totalBowlsAll} ចាន</span></div>` : ''}
@@ -9528,9 +9643,9 @@ function buildDepartmentVoidTicketHtml(tableName, station, items, reason = '') {
       <div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; padding:6px; margin-bottom:6px;">
         <div style="font-size:17px; font-weight:900;">❌ លុបចោល — ${escHtml(title)}</div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #000; padding-bottom:4px; margin-bottom:5px;">
-        <span style="font-size:17px; font-weight:900;">${escHtml(tableName)} (PIN ✓)</span>
-        <span style="font-size:13px; font-weight:800;">${escHtml(timeStr)}</span>
+      <div style="text-align:center; border:2px solid #000; border-radius:4px; padding:5px 4px; margin:4px 0 6px 0;">
+        <div style="font-size:24px; font-weight:900; line-height:1.18;">${escHtml(tableName)}</div>
+        <div style="font-size:12px; font-weight:800; margin-top:2px;">PIN ✓ • ម៉ោង៖ ${escHtml(timeStr)}</div>
       </div>
       <div>${rowsHtml}</div>
       ${reason ? `<div style="font-size:13px; font-weight:800; margin-top:5px;">📝 មូលហេតុ៖ ${escHtml(reason)}</div>` : ''}
@@ -9564,9 +9679,9 @@ function buildGroupedVoidTicketHtml(tableName, grp, reason = '') {
       <div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; padding:6px; margin-bottom:6px;">
         <div style="font-size:16px; font-weight:900;">❌ លុបចោលសរុប — ${escHtml(bannerTitle)}</div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #000; padding-bottom:4px; margin-bottom:5px;">
-        <span style="font-size:17px; font-weight:900;">${escHtml(tableName)} (PIN ✓)</span>
-        <span style="font-size:13px; font-weight:800;">${escHtml(timeStr)}</span>
+      <div style="text-align:center; border:2px solid #000; border-radius:4px; padding:5px 4px; margin:4px 0 6px 0;">
+        <div style="font-size:24px; font-weight:900; line-height:1.18;">${escHtml(tableName)}</div>
+        <div style="font-size:12px; font-weight:800; margin-top:2px;">PIN ✓ • ម៉ោង៖ ${escHtml(timeStr)}</div>
       </div>
       <div>${sectionsHtml}</div>
       ${reason ? `<div style="font-size:13px; font-weight:800; margin-top:5px;">📝 មូលហេតុ៖ ${escHtml(reason)}</div>` : ''}
@@ -9717,16 +9832,22 @@ async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = [], opts = 
     }
     return { defaultStation: 'CASHIER', skippedCashierPrint: true };
   }
+  const receiptStation = (typeof getDeviceReceiptStation === 'function') ? getDeviceReceiptStation() : 'CASHIER';
+  const isCustomStationReceipt = receiptStation !== 'CASHIER';
   const cashierHtml = buildCashierTicketHtml(invoice, false);
-  const cashierPrinter = getNormalizedPrinterName('CASHIER');
-  const cashierKey = getPrinterMatchKey(cashierPrinter);
+  const receiptPrinter = getNormalizedPrinterName(receiptStation);
+  const receiptKey = getPrinterMatchKey(receiptPrinter);
   const mergeWithCashier = isMergeCashierWithKitchenEnabled();
-  const kitchenGroups = groupKitchenTicketsByPrinter(unsentKitchenTickets);
+  // When Drink Station self-checks out & prints receipt on DRINKS printer, skip duplicate DRINKS kitchen ticket on the same printer (still print other food stations!)
+  const filteredKitchenTickets = isCustomStationReceipt
+    ? (Array.isArray(unsentKitchenTickets) ? unsentKitchenTickets.filter(tk => String(tk.station || '').toUpperCase() !== receiptStation) : [])
+    : (Array.isArray(unsentKitchenTickets) ? unsentKitchenTickets : []);
+  const kitchenGroups = groupKitchenTicketsByPrinter(filteredKitchenTickets);
 
   let mergedCashierHtml = cashierHtml;
   const separateGroups = [];
   kitchenGroups.forEach(grp => {
-    if (mergeWithCashier && grp.matchKey === cashierKey) {
+    if (mergeWithCashier && grp.matchKey === receiptKey) {
       mergedCashierHtml = buildCombinedCashierAndKitchenHtml(mergedCashierHtml, buildGroupedKitchenTicketHtml(grp));
     } else {
       separateGroups.push(grp);
@@ -9742,8 +9863,9 @@ async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = [], opts = 
       sendToLocalPrintBridge({
         type: 'CASHIER_RECEIPT',
         tableName: invoice.tableName || '',
-        station: 'CASHIER',
-        printer: cashierPrinter,
+        station: receiptStation,
+        allowStationReceipt: isCustomStationReceipt,
+        printer: receiptPrinter,
         invoice,
         html: mergedCashierHtml
       }),
@@ -9766,11 +9888,15 @@ async function dispatchCheckoutPrint(invoice, unsentKitchenTickets = [], opts = 
       jobId,
       createdAt: nowTs,
       type: 'CASHIER_RECEIPT',
-      station: 'CASHIER',
+      station: receiptStation,
+      allowStationReceipt: isCustomStationReceipt,
       tableName: invoice.tableName,
       html: compressHtmlForCloudRelay(cashierHtml),
-      tickets: unsentKitchenTickets
+      tickets: filteredKitchenTickets
     });
+    if (isCustomStationReceipt) {
+      showToast(`☁️ បានបញ្ជូនបុងទៅម៉ាស៊ីន ${receiptStation} (${invoice.tableName}) ដើម្បីព្រីន!`, 'success');
+    }
     return { defaultStation: 'CASHIER' };
   }
   // PC without Print Bridge: do NOT push ghost jobs to cloud queue; open Receipt Modal on 'ALL' when kitchen tickets exist
@@ -9887,7 +10013,7 @@ function isMobileOrApkDevice() {
   return env.isCapacitor || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 }
 
-function relayHtmlToCashierHost({ type, station = 'CASHIER', printer = '', isVoid = false, beep = undefined, tableName = '', html: ticketHtml = '', silentToast = false }) {
+function relayHtmlToCashierHost({ type, station = 'CASHIER', allowStationReceipt = false, printer = '', isVoid = false, beep = undefined, tableName = '', html: ticketHtml = '', silentToast = false }) {
   if (!ticketHtml || !sb || !navigator.onLine) return false;
   const nowTs = Date.now();
   const jobId = 'JOB-' + nowTs + '-' + Math.random().toString(36).slice(2, 6);
@@ -9897,6 +10023,7 @@ function relayHtmlToCashierHost({ type, station = 'CASHIER', printer = '', isVoi
     createdAt: nowTs,
     type: type || 'CASHIER_RECEIPT',
     station,
+    allowStationReceipt: Boolean(allowStationReceipt),
     printer: String(printer || '').trim(),
     isVoid: Boolean(isVoid),
     beep,
@@ -9904,7 +10031,8 @@ function relayHtmlToCashierHost({ type, station = 'CASHIER', printer = '', isVoi
     html: compressHtmlForCloudRelay(ticketHtml)
   });
   if (!silentToast) {
-    showToast(`☁️ បានបញ្ជូនបុងទៅម៉ាស៊ីន Cashier (${tableName || station}) ដើម្បីព្រីន!`, 'success');
+    const destLbl = station === 'DRINKS' ? 'ម៉ាស៊ីនទឹក (DRINKS)' : (station === 'CASHIER' ? 'Cashier' : station);
+    showToast(`☁️ បានបញ្ជូនបុងទៅ ${destLbl} (${tableName || station}) ដើម្បីព្រីន!`, 'success');
   }
   return true;
 }
@@ -10017,6 +10145,7 @@ async function handleIncomingCloudPrintJobs(sysObj) {
       await sendToLocalPrintBridge({
         type: job.type || 'CASHIER_RECEIPT',
         station: job.station || primaryStation,
+        allowStationReceipt: Boolean(job.allowStationReceipt),
         tableName: job.tableName || '',
         isVoid: Boolean(job.isVoid || job.type === 'KITCHEN_VOID'),
         beep: job.beep !== undefined ? Boolean(job.beep) : Boolean(job.isVoid || job.type === 'KITCHEN_VOID'),
@@ -10057,9 +10186,9 @@ function buildSingleKitchenTicketHtml(tk) {
       </div>
       ${isTakeaway ? '<div class="print-dark-banner" style="text-align:center; background:#000; color:#fff; font-size:15px; font-weight:800; padding:3px; margin-bottom:5px;">🛍️ ខ្ចប់ (TAKEAWAY)</div>' : ''}
       ${isAddonRound ? '<div style="text-align:center; border:2px dashed #000; font-size:14px; font-weight:800; padding:3px; margin-bottom:5px;">⚠️ ហៅថែម (ADD-ON ROUND)</div>' : ''}
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; border-bottom:1.5px solid #000; padding-bottom:4px;">
-        <span style="font-size:18px; font-weight:900;">${escHtml(tk.tableName)}</span>
-        <span style="font-size:13px; font-weight:800;">${escHtml(tk.time)}</span>
+      <div style="text-align:center; border:2px solid #000; border-radius:4px; padding:5px 4px; margin:4px 0 6px 0;">
+        <div style="font-size:26px; font-weight:900; line-height:1.18; letter-spacing:0.3px;">${escHtml(tk.tableName)}</div>
+        <div style="font-size:12px; font-weight:800; margin-top:2px;">ម៉ោង៖ ${escHtml(tk.time)}</div>
       </div>
       <div>
         ${items.map((it, idx) => renderKitchenItemRowHtml(it, idx, tk.station, false)).join('')}
@@ -10195,11 +10324,14 @@ function buildCashierTicketHtml(inv, isDuplicateCopy = false, isCheckBill = fals
         <div style="font-size:11.5px; font-weight:600;">${escHtml(state.settings.address)} • Tel: ${escHtml(state.settings.phone)}</div>
         <div style="font-weight:800; font-size:13px; margin-top:3px;">${titleText}</div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:600; margin-bottom:6px;">
-        <span>${seqBadge}<b>${escHtml(inv.tableName)}</b></span>
-        <span>${dt}</span>
+      <div style="text-align:center; border:2px solid #000; border-radius:4px; padding:5px 4px; margin:4px 0 6px 0;">
+        <div style="font-size:24px; font-weight:900; line-height:1.18; letter-spacing:0.3px;">${escHtml(inv.tableName)}</div>
+        ${inv.dailyNo ? `<div style="font-size:13px; font-weight:800; margin-top:2px;">លេខរៀង៖ ${escHtml(inv.dailyNo)}</div>` : ''}
       </div>
-      <div style="font-size:11.5px; margin-bottom:4px; color:#000; font-weight:600;">លេខបុង: #${escHtml(inv.id)}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:11px; font-weight:600; margin-bottom:5px; color:#000;">
+        <span>បុង: #${escHtml(inv.id)}</span>
+        <span style="white-space:nowrap;">${dt}</span>
+      </div>
       <div style="border-top:1.5px dashed #000; border-bottom:1.5px dashed #000; padding:5px 0; margin-bottom:6px;">
         ${inv.items.map(it => {
           const baseSub = (Number(it.price) || 0) * (Number(it.qty) || 1);
@@ -10316,20 +10448,23 @@ async function printCheckBillDirect() {
         if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
           await checkPrintBridge(false);
         }
+        const recSt = (typeof getDeviceReceiptStation === 'function') ? getDeviceReceiptStation() : 'CASHIER';
+        const allowStRec = recSt !== 'CASHIER';
         if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
           showToast(`🧾 កំពុងព្រីនបុងភ្ញៀវ (${tblNameSnap})...`, 'info');
           const r = await sendToLocalPrintBridge({
             type: 'CHECK_BILL',
             tableName: tblNameSnap,
-            station: 'CASHIER',
-            printer: state.settings.printers.CASHIER,
+            station: recSt,
+            allowStationReceipt: allowStRec,
+            printer: getNormalizedPrinterName(recSt),
             html: htmlStr
           });
           if (r && r.ok) {
             showToast(`🧾 បានចេញបុងភ្ញៀវ (${tblNameSnap}) រួចរាល់ — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'success');
           }
         } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
-          relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tblNameSnap, html: htmlStr });
+          relayHtmlToCashierHost({ type: 'CHECK_BILL', station: recSt, allowStationReceipt: allowStRec, tableName: tblNameSnap, html: htmlStr });
         } else {
           printHtmlViaRoot(htmlStr);
           showToast(`🧾 កំពុងចេញបុងភ្ញៀវ (${tblNameSnap}) — ពេលភ្ញៀវបង់លុយ ចុច «🔒 បិទតុ (មិនចេញបុង)»!`, 'info');
@@ -10473,12 +10608,15 @@ async function printCheckBillNow() {
   if (!ui.bridgeConnected && (isRunningInNativeApp().isElectron || getLocalDevicePrefs().autoConnectBridge || getLocalDevicePrefs().isPrintHost)) {
     await checkPrintBridge(false);
   }
+  const recStNow = (typeof getDeviceReceiptStation === 'function') ? getDeviceReceiptStation() : 'CASHIER';
+  const allowStRecNow = recStNow !== 'CASHIER';
   if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     const r = await sendToLocalPrintBridge({
       type: 'CHECK_BILL',
-      station: 'CASHIER',
+      station: recStNow,
+      allowStationReceipt: allowStRecNow,
       tableName: tbl ? tbl.name : '',
-      printer: state.settings.printers.CASHIER,
+      printer: getNormalizedPrinterName(recStNow),
       html: htmlStr
     });
     if (r && r.ok) {
@@ -10486,7 +10624,7 @@ async function printCheckBillNow() {
       showToast(`🧾 បានព្រីនបុងជូនភ្ញៀវមើល (${tbl ? tbl.name : ''}) — តុនៅបើករង់ចាំបង់លុយ!`, 'success');
     }
   } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
-    relayHtmlToCashierHost({ type: 'CHECK_BILL', station: 'CASHIER', tableName: tbl ? tbl.name : '', html: htmlStr });
+    relayHtmlToCashierHost({ type: 'CHECK_BILL', station: recStNow, allowStationReceipt: allowStRecNow, tableName: tbl ? tbl.name : '', html: htmlStr });
     closeModal('modal-checkbill');
   } else {
     printHtmlViaRoot(htmlStr);
@@ -10563,7 +10701,7 @@ function renderReceiptModal() {
 }
 
 function buildStandalonePrintDoc(innerHtml) {
-  const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
+  const wMm = Number(PRINT_CONFIG.paperWidthMm) || 68;
   return `<!DOCTYPE html>
 <html lang="km">
 <head>
@@ -10596,7 +10734,7 @@ function buildStandalonePrintDoc(innerHtml) {
     }
     .print-sheet {
       width: ${wMm}mm;
-      padding: 1.5mm 2mm 4mm 2mm;
+      padding: 1.5mm 2.5mm 4mm 1.5mm;
       background: #ffffff;
       color: #000000;
     }
@@ -10854,18 +10992,21 @@ async function printCustomerCopyTicket() {
   if (!ui.bridgeConnected && isRunningInNativeApp().isElectron) {
     await checkPrintBridge(false);
   }
+  const recStCopy = (typeof getDeviceReceiptStation === 'function') ? getDeviceReceiptStation() : 'CASHIER';
+  const allowStRecCopy = recStCopy !== 'CASHIER';
   if (ui.bridgeConnected || isDesktopLocalBridgeHost()) {
     const r = await sendToLocalPrintBridge({
       type: 'CASHIER_RECEIPT',
-      station: 'CASHIER',
+      station: recStCopy,
+      allowStationReceipt: allowStRecCopy,
       copy: true,
-      printer: state.settings.printers.CASHIER,
+      printer: getNormalizedPrinterName(recStCopy),
       invoice: inv,
       html: copyHtml
     });
     if (r && r.ok) showToast('📄 បានព្រីនបុងភ្ញៀវ ១ សន្លឹកទៀត (Copy) រួចរាល់!', 'success');
   } else if (isMobileOrApkDevice() && sb && navigator.onLine) {
-    relayHtmlToCashierHost({ type: 'CASHIER_RECEIPT', station: 'CASHIER', tableName: inv.tableName, html: copyHtml });
+    relayHtmlToCashierHost({ type: 'CASHIER_RECEIPT', station: recStCopy, allowStationReceipt: allowStRecCopy, tableName: inv.tableName, html: copyHtml });
   } else {
     printHtmlViaRoot(copyHtml);
   }
@@ -11411,10 +11552,11 @@ async function sendToLocalPrintBridge(payload) {
   const url = ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port)
     ? `${location.origin}/print`
     : (state.settings.bridgeUrl || PRINT_CONFIG.defaultBridgeUrl);
-  const wMm = Number(PRINT_CONFIG.paperWidthMm) || 72;
+  const wMm = Number(PRINT_CONFIG.paperWidthMm) || 68;
   const rawHtml = payload && payload.html ? String(payload.html) : '';
   const isCashierDocType = /^(CASHIER_RECEIPT|CHECK_BILL|SHIFT_REPORT)$/i.test(String((payload && payload.type) || ''));
-  const lockCashierOnly = isCashierDocType && !(state.settings && state.settings.lockCashierReceiptOnly === false);
+  const allowExplicitStationReceipt = Boolean(payload && payload.allowStationReceipt && payload.station && String(payload.station).toUpperCase() !== 'CASHIER');
+  const lockCashierOnly = isCashierDocType && !allowExplicitStationReceipt && !(state.settings && state.settings.lockCashierReceiptOnly === false);
   let safePrinterTarget = String((payload && payload.printer) || '').trim();
   if (lockCashierOnly) {
     // Hard lock: if Cashier box was accidentally set to a Kitchen LAN IP or Kitchen Driver, refuse to print customer bill to kitchen!
@@ -11433,12 +11575,12 @@ async function sendToLocalPrintBridge(payload) {
   const enrichedPayload = {
     ...payload,
     printer: safePrinterTarget || (payload && payload.printer) || '',
-    station: isCashierDocType ? 'CASHIER' : ((payload && payload.station) || ''),
+    station: (isCashierDocType && !allowExplicitStationReceipt) ? 'CASHIER' : ((payload && payload.station) || ''),
     lockCashierOnly,
     timeoutMs: 4500,
     paperWidthMm: wMm,
     html: rawHtml
-      ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
+      ? `<div style="background:#ffffff;color:#000000;width:${wMm}mm;max-width:${wMm}mm;margin:0;padding:1.5mm 2.5mm 2mm 1.5mm;font-family:'Kantumruy Pro','Khmer OS Battambang',sans-serif;">${rawHtml}</div>`
       : '',
     fullHtml: rawHtml ? buildStandalonePrintDoc(rawHtml) : '',
     text: buildPlainTextFallback(payload)
@@ -17409,10 +17551,9 @@ function importBackupJSON(e) {
         <div style="font-size:19px; font-weight:900; letter-spacing:1px;">❌ លុបចោល / VOID ❌</div>
         <div style="font-size:14px; font-weight:800;">ឈប់ធ្វើមុខម្ហូបនេះភ្លាម!</div>
       </div>
-      <div style="font-size:15px; font-weight:800; border-bottom:2px dashed #000; padding-bottom:5px; margin-bottom:6px;">
-        <div>តុ / លេខ៖ ${esc(tableName)}</div>
-        <div>ផ្នែក៖ ${esc(stationLabel)}</div>
-        <div style="font-size:12px;">ម៉ោង៖ ${esc(nowStr)}</div>
+      <div style="text-align:center; border:2px solid #000; border-radius:4px; padding:5px 4px; margin-bottom:6px;">
+        <div style="font-size:24px; font-weight:900; line-height:1.18;">${esc(tableName)}</div>
+        <div style="font-size:12px; font-weight:800; margin-top:2px;">ផ្នែក៖ ${esc(stationLabel)} • ${esc(nowStr)}</div>
       </div>
       <div style="border:2px solid #000; padding:8px; margin-bottom:6px; background:#fff;">
         <div style="font-size:18px; font-weight:900; text-decoration:line-through; text-decoration-thickness:3px;">
@@ -18558,7 +18699,7 @@ function importBackupJSON(e) {
     bar.innerHTML = `
       <div id="wk-v50-drawer" style="display:none;position:fixed;background:#221c19;border:1px solid rgba(251,191,36,0.45);border-radius:16px;padding:10px;width:270px;max-width:calc(100vw - 16px);max-height:78vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.72);z-index:9991;">
         <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v108'}</span>
+          <span>⚡ WuKong POS Pro ${typeof APP_VERSION_LABEL !== 'undefined' ? APP_VERSION_LABEL : 'v109'}</span>
           <span style="font-size:10px;color:#6ee7b7;">អូសរំកិលបាន ✥</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:6px;">
